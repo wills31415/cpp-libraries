@@ -208,14 +208,16 @@ def tables():
 
     # ln 2 en virgule fixe pour la voie précise de l'arrondi correct (Ziv) : floor(ln2 · 2^1024),
     # en 16 mots de 64 bits, du plus fort au plus faible (ln 2 = Σ w_i 2^(-64(i+1)), tronqué).
-    with mp.workprec(1200):
-        bits = int(mp.floor(mp.log(2) * mpf(2) ** 1024))
-    words = [(bits >> (64 * (15 - i))) & (2 ** 64 - 1) for i in range(16)]
-    out.append("\n    // ln 2 tronqué à 2^-1024, en mots de 64 bits du plus fort au plus faible.\n")
-    out.append("    inline constexpr unsigned long long ln2_words[16] = {\n")
-    for i in range(0, 16, 4):
-        out.append("        " + " ".join(f"0x{w:016x}ull," for w in words[i:i + 4]) + "\n")
-    out.append("    };\n")
+    # ln 10 = 2 + Σ w_i 2^(-64(i+1)) de même (partie entière à part).
+    for name, value, integer in (("ln2", lambda: mp.log(2), 0), ("ln10", lambda: mp.log(10), 2)):
+        with mp.workprec(1200):
+            bits = int(mp.floor((value() - integer) * mpf(2) ** 1024))
+        words = [(bits >> (64 * (15 - i))) & (2 ** 64 - 1) for i in range(16)]
+        out.append(f"\n    // {name} − {integer} tronqué à 2^-1024, en mots de 64 bits du plus fort au plus faible.\n")
+        out.append(f"    inline constexpr unsigned long long {name}_words[16] = {{\n")
+        for i in range(0, 16, 4):
+            out.append("        " + " ".join(f"0x{w:016x}ull," for w in words[i:i + 4]) + "\n")
+        out.append("    };\n")
     out.append("}\n")
     return "".join(out)
 
@@ -1550,16 +1552,16 @@ def reference_file():
     for name, xs, f, rounder, ulp, fmt, ctype in (
             ("exp_double", exp_points_double() + near_midpoints(mp.exp, lambda g: g.uniform(-745.13, 709.78), 60000, 150),
              mp.exp, round_double, ulp_double, hexd, "double"),
-            ("log_double", log_points_double(), mp.log, round_double, ulp_double, hexd, "double"),
+            ("log_double", log_points_double() + near_midpoints(mp.log, lambda g: g.uniform(0.1, 10.0) * 2.0 ** g.randint(-1000, 1000), 60003, 150), mp.log, round_double, ulp_double, hexd, "double"),
             ("exp_float", exp_points_float(), mp.exp, round_float, ulp_float, hexf, "float"),
             ("log_float", log_points_float(), mp.log, round_float, ulp_float, hexf, "float"),
             ("exp2_double", exp2_points_double() + near_midpoints(lambda x: mp.power(2, x), lambda g: g.uniform(-1074.0, 1023.9), 60001, 150),
              lambda x: mp.power(2, x), round_double, ulp_double, hexd, "double"),
             ("expm1_double", expm1_points_double() + near_midpoints(mp.expm1, lambda g: math.copysign(2.0 ** g.uniform(-54, 9.4), g.choice((-1, 1))), 60002, 150),
              mp.expm1, round_double, ulp_double, hexd, "double"),
-            ("log2_double", log_points_double(), lambda x: mp.log(x, 2), round_double, ulp_double, hexd, "double"),
-            ("log10_double", log_points_double(), mp.log10, round_double, ulp_double, hexd, "double"),
-            ("log1p_double", log1p_points_double(), mp.log1p, round_double, ulp_double, hexd, "double"),
+            ("log2_double", log_points_double() + near_midpoints(lambda x: mp.log(x, 2), lambda g: g.uniform(0.1, 10.0) * 2.0 ** g.randint(-1000, 1000), 60004, 150), lambda x: mp.log(x, 2), round_double, ulp_double, hexd, "double"),
+            ("log10_double", log_points_double() + near_midpoints(mp.log10, lambda g: g.uniform(0.1, 10.0) * 2.0 ** g.randint(-1000, 1000), 60005, 150), mp.log10, round_double, ulp_double, hexd, "double"),
+            ("log1p_double", log1p_points_double() + near_midpoints(mp.log1p, lambda g: 2.0 ** g.uniform(-54, 9.4) if g.random() < 0.5 else -(2.0 ** g.uniform(-54, -0.02)), 60006, 150), mp.log1p, round_double, ulp_double, hexd, "double"),
             ("exp2_float", exp2_points_float(), lambda x: mp.power(2, x), round_float, ulp_float, hexf, "float"),
             ("expm1_float", expm1_points_float(), mp.expm1, round_float, ulp_float, hexf, "float"),
             ("log2_float", log_points_float(), lambda x: mp.log(x, 2), round_float, ulp_float, hexf, "float"),

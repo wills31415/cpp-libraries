@@ -10,7 +10,7 @@ namespace ef = wsl::elementary_functions;
 double f(double x)
 {
 #if CASE == 1
-    return ef::log(x, wsl::exact);                     // erreur < 0,51 ulp : pas l'arrondi correct
+    return ef::cos(x, wsl::exact);                     // erreur < 0,51 ulp : pas l'arrondi correct
 #elif CASE == 2
     return ef::sin(x, wsl::portable, wsl::exact);
 #elif CASE == 3

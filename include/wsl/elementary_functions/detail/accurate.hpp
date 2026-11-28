@@ -30,6 +30,12 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions::detail::accurate
 {
     using namespace floating_point_arithmetic::detail;
 
+    // 2^n exact, |n| <= 1000.
+    constexpr double power_of_two_exact(int n) noexcept
+    {
+        return std::bit_cast<double>(static_cast<std::uint64_t>(n + 1023) << 52);
+    }
+
     template <int L>
     constexpr fixed<L> ln2() noexcept
     {
@@ -169,6 +175,163 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions::detail::accurate
         return r;
     }
 
+    // ---- Logarithmes -------------------------------------------------------------------
+    //
+    // 1 + x = 2^e m, m dans [0,68 ; 1,46) (e d'après fl(1 + x)), m en virgule fixe exacte à u près ;
+    // log(1 + x) = e ln 2 + 2 atanh(s), s = (m − 1)/(m + 1), |s| < 0,19 : série de atanh,
+    // termes s^(2n+1)/(2n+1), au plus F/4 termes à deux troncatures : erreur ≤ (F/2 + 4) u,
+    // doublée, plus s (u) et e ln 2 (≤ 1076 u) : ≤ (F + 1090) u ≤ 2100 u (F ≤ 1008). Près de 0
+    // (|1 + x − 1| < 2^-4 avec e = 0), en relatif : log(1 + t) = t h(t), h(t) = Σ (−t)^n/(n+1),
+    // erreur de h ≤ (F/2 + 8) u. log2 et log10 : division par ln 2, ln 10 (u de plus, et
+    // l'erreur divisée par 0,69 au plus).
+
+    template <int L>
+    constexpr fixed<L> ln10() noexcept
+    {
+        static_assert(L <= 16, "ln 10 n'est tabulé que sur 16 mots (1024 bits)");
+        fixed<L> r = from_integer<L>(2);
+        for (int i = 0; i < L; ++i)
+            r.w[i] |= (i == 0 ? 0 : ln10_words[i - 1] << 48) | (ln10_words[i] >> 16);
+        return r;
+    }
+
+    enum class log_base
+    {
+        e,
+        two,
+        ten
+    };
+
+    template <log_base Base, int L>
+    constexpr fixed<L> to_base(fixed<L> const& v) noexcept
+    {
+        if constexpr (Base == log_base::two)
+            return divide(v, ln2<L>());
+        else if constexpr (Base == log_base::ten)
+            return divide(v, ln10<L>());
+        else
+            return v;
+    }
+
+    // Mantisse m 2^-53 d'un double a > 0 en virgule fixe (exacte), et son exposant q : a = m 2^q.
+    template <int L>
+    constexpr fixed<L> normalized_mantissa(double a, int& q) noexcept
+    {
+        std::uint64_t const b = std::bit_cast<std::uint64_t>(a);
+        int const biased = static_cast<int>(b >> 52);
+        std::uint64_t const m = biased == 0 ? (b & ((std::uint64_t{1} << 52) - 1)) : ((b & ((std::uint64_t{1} << 52) - 1)) | (std::uint64_t{1} << 52));
+        q = biased == 0 ? -1074 : biased - 1075;
+        fixed<L> M;
+        M.w[0] = m >> 5;
+        if (L > 1)
+            M.w[1] = m << 59;
+        return M;
+    }
+
+    // Signe du résultat posé sur une décision.
+    template <binary_format Format>
+    constexpr decision with_sign(decision d, bool negative) noexcept
+    {
+        if (negative && d.bits != 0)
+            d.bits |= std::uint64_t{1} << (Format.precision == 53 ? 63 : 31);
+        return d;
+    }
+
+    // log_Base(1 + x), x > −1 fini, 1 + x ≠ 1 (one_plus : vrai pour log1p, faux si l'argument
+    // est 1 + x = x0 lui-même, x0 > 0).
+    // x 2^n exact (résultat normal), n quelconque : par pas de 2^±1000.
+    constexpr double scale_exact(double x, int n) noexcept
+    {
+        while (n > 1000)
+        {
+            x *= power_of_two_exact(1000);
+            n -= 1000;
+        }
+        while (n < -1000)
+        {
+            x *= power_of_two_exact(-1000);
+            n += 1000;
+        }
+        return x * power_of_two_exact(n);
+    }
+
+    // log_Base(1 + x) (one_plus) ou log_Base(x), argument > 0 fini et ≠ 1.
+    template <binary_format Format, log_base Base, int L>
+    constexpr decision log_at(double x, bool one_plus) noexcept
+    {
+        if (one_plus && x <= -0.5)                                  // 1 + x exact (Sterbenz)
+        {
+            x = 1.0 + x;
+            one_plus = false;
+        }
+        // e : 1 + x (ou x) = 2^e m, m dans [√2/2, √2) d'après le double fl(1 + x) ; m peut sortir
+        // un peu de l'intervalle (arrondi de fl), sans effet sur les bornes.
+        double whole = one_plus ? 1.0 + x : x;
+        int bias = 0;
+        if (whole < 0x1p-1022)                                      // sous-normal : · 2^64, exact
+        {
+            whole *= 0x1p64;
+            bias = 64;
+        }
+        std::uint64_t const wb = std::bit_cast<std::uint64_t>(whole);
+        int e = static_cast<int>(wb >> 52) - 1023 - bias;
+        if ((wb & ((std::uint64_t{1} << 52) - 1)) > 0x6a09e667f3bcdull)   // mantisse > √2 : m/2
+            ++e;
+        fixed<L> m;
+        if (one_plus)                                               // x > −0,5 : e >= −1
+            m = add(from_double<L>(scale_exact(x, -e)), e >= 0 ? shift_right(from_integer<L>(1), e) : from_integer<L>(2));
+        else
+            m = from_double<L>(scale_exact(x, -e));                 // exact
+        fixed<L> const one = from_integer<L>(1);
+        fixed<L> const t = subtract(m, one);
+        // Près de 0, en relatif (e = 0 et |t| < 2^-4) : t h(t), t exact en double.
+        if (e == 0 && compare_magnitude(t, shift_right(one, 4)) < 0)
+        {
+            double const td = one_plus ? x : x - 1.0;               // exact (Sterbenz pour log)
+            double const ta = td < 0 ? -td : td;
+            fixed<L> const T = from_double<L>(td);
+            fixed<L> power = one, h = one;
+            for (std::uint64_t n = 1; !power.is_zero(); ++n)
+            {
+                power = multiply(power, T);
+                power.negative = !power.negative && !power.is_zero();   // (−t)^n
+                h = add(h, divide(power, n + 1));
+            }
+            int q = 0;
+            fixed<L> const M = normalized_mantissa<L>(ta, q);
+            fixed<L> const p = to_base<Base>(multiply(h, M));
+            return with_sign<Format>(decide<Format>(p, 4096, q + 53), td < 0);
+        }
+        fixed<L> const s = divide(t, add(m, one));
+        fixed<L> const s2 = multiply(s, s);
+        fixed<L> power = s, sum = s;
+        for (std::uint64_t n = 1; !power.is_zero(); ++n)
+        {
+            power = multiply(power, s2);
+            sum = add(sum, divide(power, 2 * n + 1));
+        }
+        fixed<L> value = add(sum, sum);                             // log m
+        if (e != 0)
+        {
+            fixed<L> el = multiply(from_integer<L>(e < 0 ? -e : e), ln2<L>());
+            el.negative = e < 0;
+            value = add(el, value);
+        }
+        value = to_base<Base>(value);
+        bool const negative = value.negative;
+        value.negative = false;
+        return with_sign<Format>(decide<Format>(value, 8192, 0), negative);
+    }
+
+    template <binary_format Format, int L>
+    constexpr decision log_e_at(double x) noexcept { return log_at<Format, log_base::e, L>(x, false); }
+    template <binary_format Format, int L>
+    constexpr decision log2_at(double x) noexcept { return log_at<Format, log_base::two, L>(x, false); }
+    template <binary_format Format, int L>
+    constexpr decision log10_at(double x) noexcept { return log_at<Format, log_base::ten, L>(x, false); }
+    template <binary_format Format, int L>
+    constexpr decision log1p_at(double x) noexcept { return log_at<Format, log_base::e, L>(x, true); }
+
     // Boucle de Ziv : précision doublée jusqu'à la décision.
 #define WSL_EF_ZIV(name)                                                                                       \
     template <binary_format Format>                                                                            \
@@ -187,5 +350,9 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions::detail::accurate
     WSL_EF_ZIV(exp)
     WSL_EF_ZIV(exp2)
     WSL_EF_ZIV(expm1)
+    WSL_EF_ZIV(log_e)
+    WSL_EF_ZIV(log2)
+    WSL_EF_ZIV(log10)
+    WSL_EF_ZIV(log1p)
 #undef WSL_EF_ZIV
 }

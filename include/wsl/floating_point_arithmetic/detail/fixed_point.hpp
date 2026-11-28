@@ -142,6 +142,55 @@ namespace wsl::inline WSL_DEFAULTS::floating_point_arithmetic::detail
         return r;
     }
 
+    // a / b (b ≠ 0), tronqué : division longue, bit par bit (voie précise seulement).
+    template <int L>
+    constexpr fixed<L> divide(fixed<L> const& a, fixed<L> const& b) noexcept
+    {
+        // Q = floor(A · 2^F / B) : le reste parcourt les bits de A suivis de F zéros.
+        constexpr int F = fixed<L>::fraction_bits;
+        fixed<L> quotient;
+        std::array<std::uint64_t, L + 1> r{};                       // reste sur L + 1 mots
+        std::array<std::uint64_t, L + 1> d{};
+        for (int i = 0; i < L; ++i)
+            d[i + 1] = b.w[i];
+        auto shift_in = [&](std::uint64_t bit) {
+            for (int i = 0; i < L; ++i)
+                r[i] = (r[i] << 1) | (r[i + 1] >> 63);
+            r[L] = (r[L] << 1) | bit;
+        };
+        auto at_least = [&]() {
+            for (int i = 0; i <= L; ++i)
+                if (r[i] != d[i])
+                    return r[i] > d[i];
+            return true;
+        };
+        auto take = [&]() {
+            std::uint64_t borrow = 0;
+            for (int i = L; i >= 0; --i)
+            {
+                uint128 const t = uint128{r[i]} - d[i] - borrow;
+                r[i] = static_cast<std::uint64_t>(t);
+                borrow = (t >> 64) != 0 ? 1 : 0;
+            }
+        };
+        int const total = 64 * L + F;                               // bits de A, puis F zéros
+        for (int k = 0; k < total; ++k)
+        {
+            std::uint64_t bit = 0;
+            if (k < 64 * L)
+                bit = (a.w[k / 64] >> (63 - k % 64)) & 1;
+            shift_in(bit);
+            bool const one = at_least();
+            if (one)
+                take();
+            int const position = total - 1 - k;                     // poids 2^position dans Q
+            if (one && position < 64 * L)
+                quotient.w[L - 1 - position / 64] |= std::uint64_t{1} << (position % 64);
+        }
+        quotient.negative = (a.negative != b.negative) && !quotient.is_zero();
+        return quotient;
+    }
+
     // a · 2^-s (s >= 0), tronqué.
     template <int L>
     constexpr fixed<L> shift_right(fixed<L> const& a, int s) noexcept

@@ -661,6 +661,155 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
     }
 
     // -----------------------------------------------------------------------
+    // log, log2, log10, log1p correctement arrondies (wsl::exact ; méthode de Ziv).
+    //
+    // Voie rapide : log_accurate (double-double, environ 2^-80 en absolu et 2^-72 en relatif
+    // près de 1, d'après son analyse) ; la borne retenue est seize fois plus large : 2^-66 en
+    // relatif plus 2^-76 en absolu (près de 1, le terme absolu fait échouer le test : voie
+    // précise). log1p près de 0 : Taylor en double-double (ε ≤ 2^-88).
+    // -----------------------------------------------------------------------
+    namespace detail
+    {
+        template <reproducibility_mode R>
+        constexpr bool log_decided(double h, double l, double absolute) noexcept
+        {
+            double const d = mul<R>(h < 0 ? -h : h, 0x1p-66) + absolute;
+            return h + (l - d) == h && h + (l + d) == h;
+        }
+
+        // (h, l) · (c_hi + c_lo) en double-double.
+        template <reproducibility_mode R>
+        constexpr double_double times_dd(double h, double l, double c_hi, double c_lo) noexcept
+        {
+            auto const [p, p_error] = two_product(h, c_hi);
+            auto const [hh, ll] = fast_two_sum(p, p_error + (mul<R>(h, c_lo) + mul<R>(l, c_hi)));
+            return {hh, ll};
+        }
+
+        template <reproducibility_mode R>
+        constexpr double log_exact(double x) noexcept
+        {
+            std::uint64_t ix = 0;
+            double special = 0;
+            if (log_special_case(x, ix, special))
+                return special;
+            if (x == 1.0)
+                return 0.0;
+            auto const [h, l] = log_accurate<R>(ix);
+            if (log_decided<R>(h, l, 0x1p-76))
+                return h;
+            return from_bits(accurate::log_e<binary64>(x));
+        }
+
+        template <reproducibility_mode R>
+        constexpr double log2_exact(double x) noexcept
+        {
+            std::uint64_t ix = 0;
+            double special = 0;
+            if (log_special_case(x, ix, special))
+                return special;
+            if (x == 1.0)
+                return 0.0;
+            auto const [h0, l0] = log_accurate<R>(ix);
+            auto const [h, l] = times_dd<R>(h0, l0, inv_ln2_hi, inv_ln2_lo);
+            if (log_decided<R>(h, l, 0x1p-75))
+                return h;
+            return from_bits(accurate::log2<binary64>(x));
+        }
+
+        template <reproducibility_mode R>
+        constexpr double log10_exact(double x) noexcept
+        {
+            std::uint64_t ix = 0;
+            double special = 0;
+            if (log_special_case(x, ix, special))
+                return special;
+            if (x == 1.0)
+                return 0.0;
+            auto const [h0, l0] = log_accurate<R>(ix);
+            auto const [h, l] = times_dd<R>(h0, l0, inv_ln10_hi, inv_ln10_lo);
+            if (log_decided<R>(h, l, 0x1p-76))
+                return h;
+            return from_bits(accurate::log10<binary64>(x));
+        }
+
+        template <reproducibility_mode R>
+        constexpr double log1p_exact(double x) noexcept
+        {
+            if (!(x == x))
+                return opaque(x + x);
+            if (x == 0)
+                return x;                                           // garde le signe de −0
+            if (x < -1.0)
+                return quiet_nan;
+            if (x == -1.0)
+                return -infinity;
+            if (x == infinity)
+                return x;
+            double const a = x < 0 ? -x : x;
+            if (a < 0x1p-54)
+                return x;                                           // x − x²/2 s'arrondit à x
+            double h = 0, l = 0;
+            if (a < 0x1p-4)
+            {
+                // x Σ_{k<24} (−x)^k/(k+1), Horner en double-double : 1/(n+1) en
+                // double-double, reste < 2^-90.
+                double s_hi = 1.0 / 24.0;
+                auto const [sp, sp_error] = two_product(s_hi, 24.0);
+                double s_lo = ((1.0 - sp) - sp_error) / 24.0;
+                for (int n = 22; n >= 0; --n)
+                {
+                    double const d = static_cast<double>(n + 1);
+                    double const c_hi = 1.0 / d;
+                    auto const [cp, cp_error] = two_product(c_hi, d);
+                    double const c_lo = ((1.0 - cp) - cp_error) / d;
+                    auto const [p, p_error] = two_product(x, s_hi);
+                    double const p_lo = p_error + mul<R>(x, s_lo);
+                    auto const [v, v_error] = two_sum(c_hi, -p);
+                    auto const [w, w_lo] = fast_two_sum(v, v_error + (c_lo - p_lo));
+                    s_hi = w;
+                    s_lo = w_lo;
+                }
+                auto const [p, p_error] = two_product(x, s_hi);     // |x| >= 2^-54 : exact
+                auto const [hh, ll] = fast_two_sum(p, p_error + mul<R>(x, s_lo));
+                h = hh;
+                l = ll;
+                if (rounding_decided<R>(h, l, 0x1p-88))
+                    return h;
+                return from_bits(accurate::log1p<binary64>(x));
+            }
+            auto const [u, u_error] = two_sum(1.0, x);              // u >= 0,5 : normal
+            auto const [h0, l0] = log_accurate<R>(bits(u));
+            auto const [hh, ll] = fast_two_sum(h0, l0 + u_error / u);
+            if (log_decided<R>(hh, ll, 0x1p-76))
+                return hh;
+            return from_bits(accurate::log1p<binary64>(x));
+        }
+
+        template <reproducibility_mode R>
+        constexpr float log_exact_float(float x) noexcept
+        {
+            double const d = log_exact<R>(static_cast<double>(x));
+            if (!float_midpoint(d))
+                return static_cast<float>(d);
+            return std::bit_cast<float>(static_cast<std::uint32_t>(accurate::log_e<binary32>(static_cast<double>(x))));
+        }
+#define WSL_EF_EXACT_FLOAT_LOG(name)                                                                           \
+        template <reproducibility_mode R>                                                                      \
+        constexpr float name##_exact_float(float x) noexcept                                                   \
+        {                                                                                                      \
+            double const d = name##_exact<R>(static_cast<double>(x));                                          \
+            if (!float_midpoint(d))                                                                            \
+                return static_cast<float>(d);                                                                  \
+            return std::bit_cast<float>(static_cast<std::uint32_t>(accurate::name<binary32>(static_cast<double>(x)))); \
+        }
+        WSL_EF_EXACT_FLOAT_LOG(log2)
+        WSL_EF_EXACT_FLOAT_LOG(log10)
+        WSL_EF_EXACT_FLOAT_LOG(log1p)
+#undef WSL_EF_EXACT_FLOAT_LOG
+    }
+
+    // -----------------------------------------------------------------------
     // pow
     //
     // x^y = exp(y log x). Une erreur relative ε sur log x devient une erreur
@@ -764,10 +913,10 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
     WSL_EF_UNARY_EXACT(exp, detail::to_float)
     WSL_EF_UNARY_EXACT(exp2, detail::to_float)
     WSL_EF_UNARY_EXACT(expm1, detail::to_float)
-    WSL_EF_UNARY(log, static_cast<float>, false)
-    WSL_EF_UNARY(log2, static_cast<float>, false)
-    WSL_EF_UNARY(log10, static_cast<float>, false)
-    WSL_EF_UNARY(log1p, static_cast<float>, false)
+    WSL_EF_UNARY_EXACT(log, static_cast<float>)
+    WSL_EF_UNARY_EXACT(log2, static_cast<float>)
+    WSL_EF_UNARY_EXACT(log10, static_cast<float>)
+    WSL_EF_UNARY_EXACT(log1p, static_cast<float>)
     WSL_EF_BINARY(pow, detail::to_float, false)
 
     // long double n'a pas la même taille partout (64, 80 ou 128 bits) : aucun

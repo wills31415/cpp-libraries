@@ -7,6 +7,13 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 ## [Non publié]
 
 ### elementary_functions
+- Nouveauté : **`log`, `log2`, `log10` et `log1p` correctement arrondies** sur `wsl::exact`,
+  en `double` et en `float` (méthode de Ziv). Voie rapide par le noyau double-double de
+  `pow` (borne retenue : 2^-66 en relatif plus 2^-76 en absolu), Taylor en double-double
+  pour `log1p` près de 0 ; voie précise : `2 atanh((m − 1)/(m + 1))` en virgule fixe (division
+  longue ajoutée à `fixed_point.hpp`), série relative près de 1, ln 10 sur 1024 bits engendré.
+  Coût mesuré : `log` exacte 21 ns (11 approchée), `log1p` 58 ns (13). 150 points proches
+  d'un milieu par fonction dans les références.
 - Nouveauté : **`exp`, `exp2` et `expm1` correctement arrondies** sur `wsl::exact` (méthode de
   Ziv, décision 41), en `double` et en `float`, dans les deux modes (l'arrondi correct est
   unique : même résultat partout). Voie rapide en double-double (erreur relative ≤ 2^-64,
