@@ -83,8 +83,15 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
             auto const [q2, q2_error] = two_product(a[4], tt);
             auto const [s1, e1] = two_sum(a[0], q1);
             auto const [s2, e2] = two_sum(s1, q2);
+            // y_lo entre par la dérivée au point, lgamma'(c + t) = a_1 + 2 a_2 t + 3 a_3 t² + … (jusqu'à
+            // 8 a_8 t⁷ : reste < 2^-14 relativement, soit < 2^-67 une fois multiplié par y_lo) ; la
+            // dérivée au centre, a_1 seul, laissait 2 a_2 t y_lo, jusqu'à 2^-55 (ticket #31).
+            double slope = 8.0 * a[11];
+            for (int n = 7; n >= 3; --n)
+                slope = mul<R>(static_cast<double>(n), a[n + 3]) + mul<R>(t, slope);
+            slope = a[2] + mul<R>(t, mul<R>(2.0, a[4]) + mul<R>(t, slope));
             double const tail = ((e1 + e2) + (a[1] + (q1_error + q2_error)))
-                              + ((mul<R>(a[3], t) + (mul<R>(a[4], tt_error) + mul<R>(a[5], tt))) + mul<R>(a[2], y_lo))
+                              + ((mul<R>(a[3], t) + (mul<R>(a[4], tt_error) + mul<R>(a[5], tt))) + mul<R>(slope, y_lo))
                               + mul<R>(t * tt, h);
             auto const [hi, lo] = fast_two_sum(s2, tail);
             return {hi, lo};

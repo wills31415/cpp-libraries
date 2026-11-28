@@ -17,6 +17,14 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   parmi 60 000 pour leur proximité d'un milieu (voie précise). `wsl::exact` reste refusé par
   les autres fonctions ; sous `WSL_EXACT`, exp, exp2 et expm1 compilent désormais.
 
+### special_functions
+- Correction : `lgamma` et `tgamma` en double perdaient jusqu'à 2^-55 en absolu quand
+  l'argument du développement porte une partie basse (petits x, par lgamma(1 + x) − log x,
+  et réflexion pour x < 0) : la partie basse était corrigée par la dérivée au centre du
+  développement, et non au point. `tgamma` atteignait 0,53 ulp (x = 0x1.5d38bf87a0771p-3),
+  au-delà de sa borne ; erreur maximale mesurée revenue à 0,507 ulp (#31). Rupture :
+  empreintes de `lgamma` et `tgamma` en double changées.
+
 ### Toutes les bibliothèques
 - CI : une PR de Dependabot en retard sur main est recalée et sa CI relancée automatiquement.
 - CI : Dependabot trimestriel ; ses PR renommées selon la convention et fusionnées
