@@ -10,12 +10,12 @@ namespace ef = wsl::elementary_functions;
 double f(double x)
 {
 #if CASE == 1
-    return ef::exp(x, wsl::exact);                     // erreur < 0,51 ulp : pas l'arrondi correct
+    return ef::log(x, wsl::exact);                     // erreur < 0,51 ulp : pas l'arrondi correct
 #elif CASE == 2
     return ef::sin(x, wsl::portable, wsl::exact);
 #elif CASE == 3
     return ef::pow(x, 2.0, wsl::exact);
 #else
-    return ef::sqrt(x, wsl::exact) + ef::exp(x, wsl::approximate);   // sqrt est exacte ; approximate permis
+    return ef::sqrt(x, wsl::exact) + ef::exp(x, wsl::exact) + ef::exp(x, wsl::approximate);   // sqrt et exp le sont
 #endif
 }

@@ -44,6 +44,33 @@
         return name(static_cast<double>(x), m...);                                                             \
     }
 
+// Fonction correctement arrondie sur wsl::exact : detail::nom_exact<R> et detail::nom_exact_float<R>.
+#define WSL_EF_UNARY_EXACT(name, to_single)                                                                    \
+    template <class... M>                                                                                      \
+        requires mode_set<M...>                                                                                \
+    constexpr double name(double x, M...) noexcept                                                             \
+    {                                                                                                          \
+        if constexpr (std::is_same_v<algorithm_of<M...>, exact_t>)                                             \
+            return detail::name##_exact<reproducibility_of<M...>>(x);                                          \
+        else                                                                                                   \
+            return detail::name<reproducibility_of<M...>>(x);                                                  \
+    }                                                                                                          \
+    template <class... M>                                                                                      \
+        requires mode_set<M...>                                                                                \
+    constexpr float name(float x, M... m) noexcept                                                             \
+    {                                                                                                          \
+        if constexpr (std::is_same_v<algorithm_of<M...>, exact_t>)                                             \
+            return detail::name##_exact_float<reproducibility_of<M...>>(x);                                    \
+        else                                                                                                   \
+            return to_single(name(static_cast<double>(x), m...));                                              \
+    }                                                                                                          \
+    template <std::integral I, class... M>                                                                     \
+        requires mode_set<M...>                                                                                \
+    constexpr double name(I x, M... m) noexcept                                                                \
+    {                                                                                                          \
+        return name(static_cast<double>(x), m...);                                                             \
+    }
+
 #define WSL_EF_BINARY(name, to_single, EXACT)                                                                  \
     template <class... M>                                                                                      \
         requires mode_set<M...>                                                                                \

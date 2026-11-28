@@ -205,6 +205,17 @@ def tables():
         hi, lo = double_double(value)
         out.append(f"    inline constexpr double {name}_hi = {hexd(hi)};\n")
         out.append(f"    inline constexpr double {name}_lo = {hexd(lo)};\n")
+
+    # ln 2 en virgule fixe pour la voie précise de l'arrondi correct (Ziv) : floor(ln2 · 2^1024),
+    # en 16 mots de 64 bits, du plus fort au plus faible (ln 2 = Σ w_i 2^(-64(i+1)), tronqué).
+    with mp.workprec(1200):
+        bits = int(mp.floor(mp.log(2) * mpf(2) ** 1024))
+    words = [(bits >> (64 * (15 - i))) & (2 ** 64 - 1) for i in range(16)]
+    out.append("\n    // ln 2 tronqué à 2^-1024, en mots de 64 bits du plus fort au plus faible.\n")
+    out.append("    inline constexpr unsigned long long ln2_words[16] = {\n")
+    for i in range(0, 16, 4):
+        out.append("        " + " ".join(f"0x{w:016x}ull," for w in words[i:i + 4]) + "\n")
+    out.append("    };\n")
     out.append("}\n")
     return "".join(out)
 
@@ -696,6 +707,25 @@ def random_positive_float():
         b = rng.getrandbits(31)
         if 0 < b < 0x7F800000:
             return f32_from_bits(b)
+
+
+def near_midpoints(f, sample, count, keep):
+    """Les points x dont f(x) est le plus proche d'un milieu de deux doubles, parmi count tirages
+    sample(g) : ils exercent la voie précise de l'arrondi correct (méthode de Ziv). Générateur
+    à part, d'après count et keep : les points des autres fonctions ne bougent pas."""
+    g = random.Random(count * 1000 + keep)
+    xs = [sample(g) for _ in range(count)]
+    def distance(x):
+        with mp.workprec(160):
+            v = f(mpf(x))
+            if v == 0 or not mp.isfinite(v):
+                return mpf(1)
+            e = int(mp.floor(mp.log(abs(v), 2)))
+            unit = mpf(2) ** max(e - 52, -1074)
+            fraction = abs(v) / unit - mp.floor(abs(v) / unit)
+            return abs(fraction - mpf(0.5))
+    scored = sorted(zip(parallel_map(distance, [(x,) for x in xs]), xs))
+    return [x for _, x in scored[:keep]]
 
 
 def exp_points_double():
@@ -1517,12 +1547,15 @@ def reference_file():
            "    template <class T>\n    struct reference3\n    {\n        T a, b, x, rounded;\n        double offset;\n    };\n\n"]
     counts = {}
     for name, xs, f, rounder, ulp, fmt, ctype in (
-            ("exp_double", exp_points_double(), mp.exp, round_double, ulp_double, hexd, "double"),
+            ("exp_double", exp_points_double() + near_midpoints(mp.exp, lambda g: g.uniform(-745.13, 709.78), 60000, 150),
+             mp.exp, round_double, ulp_double, hexd, "double"),
             ("log_double", log_points_double(), mp.log, round_double, ulp_double, hexd, "double"),
             ("exp_float", exp_points_float(), mp.exp, round_float, ulp_float, hexf, "float"),
             ("log_float", log_points_float(), mp.log, round_float, ulp_float, hexf, "float"),
-            ("exp2_double", exp2_points_double(), lambda x: mp.power(2, x), round_double, ulp_double, hexd, "double"),
-            ("expm1_double", expm1_points_double(), mp.expm1, round_double, ulp_double, hexd, "double"),
+            ("exp2_double", exp2_points_double() + near_midpoints(lambda x: mp.power(2, x), lambda g: g.uniform(-1074.0, 1023.9), 60001, 150),
+             lambda x: mp.power(2, x), round_double, ulp_double, hexd, "double"),
+            ("expm1_double", expm1_points_double() + near_midpoints(mp.expm1, lambda g: math.copysign(2.0 ** g.uniform(-54, 9.4), g.choice((-1, 1))), 60002, 150),
+             mp.expm1, round_double, ulp_double, hexd, "double"),
             ("log2_double", log_points_double(), lambda x: mp.log(x, 2), round_double, ulp_double, hexd, "double"),
             ("log10_double", log_points_double(), mp.log10, round_double, ulp_double, hexd, "double"),
             ("log1p_double", log1p_points_double(), mp.log1p, round_double, ulp_double, hexd, "double"),

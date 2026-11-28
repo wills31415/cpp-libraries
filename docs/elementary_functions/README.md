@@ -21,8 +21,12 @@ constexpr double c = ef::log(2.0, wsl::portable);
   rapide selon la fonction) ; la voie portable les en empêche. Le calcul à la compilation
   suit la voie portable.
 - **Précision** : erreur mesurée de 0,50 ulp environ (arrondi fidèle, moins de 1 ulp
-  garanti) ; table : [design/special.md](../../design/special.md), §6. `wsl::exact`
-  (arrondi correct) est **refusé** pour l'instant : c'est le prochain chantier (décision 41).
+  garanti) ; table : [design/special.md](../../design/special.md), §6.
+- **Arrondi correct** (`wsl::exact`, décision 41) : `exp`, `exp2` et `expm1` rendent l'arrondi
+  correct (`ef::exp(x, wsl::exact)`), le même dans les deux modes ; voie rapide en
+  double-double, voie précise multiprécision dans les rares cas indécis (méthode de Ziv) ;
+  environ 3,5 fois le coût de la version approchée. Les autres fonctions refusent encore
+  `wsl::exact` à la compilation (ticket #11).
 - Valeurs particulières, signe des zéros, infinis et NaN : ceux de l'annexe F du standard C.
 
 Exemple : [`examples/elementary_functions/modes.cpp`](../../examples/elementary_functions/modes.cpp).
