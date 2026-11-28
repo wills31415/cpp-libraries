@@ -7,6 +7,13 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 ## [Non publié]
 
 ### elementary_functions
+- Nouveauté : **`sin`, `cos`, `tan`, `atan` et `atan2` correctement arrondies** sur
+  `wsl::exact`, en `double` et en `float`. Voie rapide par les noyaux double-double existants
+  (borne retenue 2^-66) ; voie précise : réduction modulo π/2 par 2/π sur 2560 bits (exacte
+  jusqu'aux plus grands doubles), séries de sin et cos, tan par division remise à l'échelle
+  près des pôles, atan par réduction autour de π/4, atan2 d'après le rapport mis à l'échelle
+  (rapports extrêmes et angles sous-normaux compris) ; 2/π et π/2 engendrés. Coût mesuré :
+  `sin` exacte 49 ns (46 approchée, arguments jusqu'à 700), `atan` 36 ns (29).
 - Nouveauté : **`log`, `log2`, `log10` et `log1p` correctement arrondies** sur `wsl::exact`,
   en `double` et en `float` (méthode de Ziv). Voie rapide par le noyau double-double de
   `pow` (borne retenue : 2^-66 en relatif plus 2^-76 en absolu), Taylor en double-double
