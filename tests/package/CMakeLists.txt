@@ -9,7 +9,10 @@ set(CMAKE_CXX_STANDARD 20)
 
 set(MODE "package" CACHE STRING "package ou subdirectory")
 if(MODE STREQUAL "package")
-    find_package(wsl 0.1 REQUIRED)
+    # La version du dépôt : en 0.x, le paquet n'accepte que la même version mineure.
+    file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/../../CMakeLists.txt declared REGEX "^ +VERSION [0-9.]+$" LIMIT_COUNT 1)
+    string(REGEX MATCH "[0-9]+\\.[0-9]+" wanted "${declared}")
+    find_package(wsl ${wanted} REQUIRED)
 else()
     include(FetchContent)
     FetchContent_Declare(wsl SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../..)

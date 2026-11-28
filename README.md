@@ -64,16 +64,13 @@ refonte dans `legacy/`, figées.
 include(FetchContent)
 FetchContent_Declare(wsl
     GIT_REPOSITORY https://github.com/wills31415/cpp-libraries.git
-    GIT_TAG        v0.1.0
+    GIT_TAG        v0.2.0
     GIT_SHALLOW    TRUE
     EXCLUDE_FROM_ALL)
 FetchContent_MakeAvailable(wsl)
 
 target_link_libraries(mon_programme PRIVATE wsl::mdarray wsl::random)
 ```
-
-Ces noms (`wsl`, `wsl::wsl`) valent à partir de la version qui suivra `v0.1.0`, qui
-emploie encore `wsl_libraries` et `wsl::libraries`.
 
 Chaque projet garde la version qu'il a choisie : une nouvelle version de
 cpp-libraries ne change rien tant que `GIT_TAG` n'est pas modifié. Les tests et
@@ -107,7 +104,7 @@ cmake --install build/release --prefix ~/.local
 ```
 
 ```cmake
-find_package(wsl 0.1 REQUIRED)
+find_package(wsl 0.2 REQUIRED)
 target_link_libraries(mon_programme PRIVATE wsl::mdarray)
 ```
 
