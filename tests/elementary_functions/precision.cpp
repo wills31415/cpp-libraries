@@ -23,6 +23,13 @@ namespace
         check<float>("exp2 float", reference_data::exp2_float, [](float x) { return ef::exp2(x, Mode{}); }, 0.5 + 0x1p-28);
         check<double>("expm1 double", reference_data::expm1_double, [](double x) { return ef::expm1(x, Mode{}); }, 0.51);
         check<float>("expm1 float", reference_data::expm1_float, [](float x) { return ef::expm1(x, Mode{}); }, 0.5 + 0x1p-28);
+        // Arrondi correct (wsl::exact) : erreur au plus 0,5 ulp, points proches d'un milieu compris.
+        check<double>("exp double exacte", reference_data::exp_double, [](double x) { return ef::exp(x, Mode{}, wsl::exact); }, 0.5);
+        check<float>("exp float exacte", reference_data::exp_float, [](float x) { return ef::exp(x, Mode{}, wsl::exact); }, 0.5);
+        check<double>("exp2 double exacte", reference_data::exp2_double, [](double x) { return ef::exp2(x, Mode{}, wsl::exact); }, 0.5);
+        check<float>("exp2 float exacte", reference_data::exp2_float, [](float x) { return ef::exp2(x, Mode{}, wsl::exact); }, 0.5);
+        check<double>("expm1 double exacte", reference_data::expm1_double, [](double x) { return ef::expm1(x, Mode{}, wsl::exact); }, 0.5);
+        check<float>("expm1 float exacte", reference_data::expm1_float, [](float x) { return ef::expm1(x, Mode{}, wsl::exact); }, 0.5);
         check<double>("log double", reference_data::log_double, [](double x) { return ef::log(x, Mode{}); }, 0.51);
         check<float>("log float", reference_data::log_float, [](float x) { return ef::log(x, Mode{}); }, 0.5 + 0x1p-28);
         check<double>("log2 double", reference_data::log2_double, [](double x) { return ef::log2(x, Mode{}); }, 0.51);
@@ -50,7 +57,8 @@ namespace
     }
 }
 
-// Les étiquettes : défaut, explicites, refus de wsl::exact (pas l'arrondi correct).
+// Les étiquettes : défaut, explicites ; wsl::exact accepté par exp, exp2, expm1 (correctement
+// arrondies), refusé par les autres (pas l'arrondi correct).
 static_assert(ef::exp(0.0) == 1.0 && ef::exp(0.0, wsl::portable) == 1.0 && ef::exp(0.0, wsl::deterministic) == 1.0);
 static_assert(ef::exp(1.0, wsl::portable) == 0x1.5bf0a8b145769p+1);
 static_assert(ef::exp(1.0, wsl::portable, wsl::approximate) == ef::exp(1.0, wsl::approximate, wsl::portable));
@@ -60,6 +68,9 @@ constexpr bool exp_accepts = requires { ef::exp(1.0, M{}...); };
 static_assert(exp_accepts<> && exp_accepts<wsl::portable_t> && exp_accepts<wsl::deterministic_t, wsl::approximate_t>);
 static_assert(!exp_accepts<wsl::portable_t, wsl::deterministic_t>);   // deux étiquettes d'un même axe
 static_assert(!exp_accepts<int>);                                     // pas une étiquette
+static_assert(exp_accepts<wsl::exact_t> && exp_accepts<wsl::exact_t, wsl::portable_t>);
+static_assert(ef::exp(1.0, wsl::exact) == 0x1.5bf0a8b145769p+1 && ef::exp2(-1074.0, wsl::exact) == 0x1p-1074);
+static_assert(ef::expm1(0x1p-60, wsl::exact) == 0x1p-60 && ef::exp(1.0f, wsl::exact) == 0x1.5bf0a8p+1f);
 template <class... M>
 constexpr bool sqrt_accepts = requires { ef::sqrt(2.0, M{}...); };
 static_assert(sqrt_accepts<wsl::exact_t> && sqrt_accepts<wsl::exact_t, wsl::portable_t>);   // sqrt l'est

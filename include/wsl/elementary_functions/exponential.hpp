@@ -20,6 +20,7 @@
 // unfused_mul (jamais fusionné). Modes : détail dans detail/moded.hpp.
 
 #include <wsl/floating_point_arithmetic/detail/primitives.hpp>
+#include <wsl/elementary_functions/detail/accurate.hpp>
 #include <wsl/elementary_functions/detail/exponential_tables.hpp>
 #include <wsl/elementary_functions/detail/moded.hpp>
 
@@ -415,6 +416,184 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
     }
 
     // -----------------------------------------------------------------------
+    // exp, exp2, expm1 correctement arrondies (wsl::exact ; méthode de Ziv, décision 41).
+    //
+    // Voie rapide : la valeur en double-double (h, l), d'erreur relative ε ≤ 2^-64 (bornes
+    // ci-dessous, marge d'un facteur 4) ; si h + (l ± ε|h|) s'arrondissent tous deux à h, c'est
+    // l'arrondi correct (environ un appel sur mille échoue). Sinon, et pour les résultats
+    // sous-normaux, voie précise (detail/accurate.hpp). L'arrondi correct est unique : le mode de
+    // reproductibilité ne change que la vitesse, pas le résultat.
+    // -----------------------------------------------------------------------
+    namespace detail
+    {
+        inline constexpr double fast_path_error = 0x1p-64;
+
+        // h + l arrondi correctement, si (h, l) à ε près relativement le décide.
+        template <reproducibility_mode R>
+        constexpr bool rounding_decided(double h, double l, double epsilon) noexcept
+        {
+            double const d = mul<R>(h < 0 ? -h : h, epsilon);
+            return h + (l - d) == h && h + (l + d) == h;
+        }
+
+        // 2^e 2^(j/N) exp(r_hi + r_lo), k = N e + j, |r| <= ln2/(2N) ≈ 2^-8,5, en double-double :
+        // vrai et (h, l) à 2^e près si e dans [-1021, 1024] (résultat normal).
+        // Erreurs relatives : Taylor de degré 6 (reste r⁷/5040 < 2^-71), Horner et r² (< 2^-68),
+        // terme croisé r_hi r_lo omis (< 2^-70), sommes du bas (< 2^-67), table (2^-106),
+        // réduction (< 2^-78) : moins de 2^-66 en tout. two_product(T_hi, r_hi) : exact sauf r
+        // minuscule (|r| < 2^-970), où son erreur est négligeable devant le résultat (≈ 1).
+        template <reproducibility_mode R>
+        constexpr bool exp_double_double(std::int64_t k, double r_hi, double r_lo, double& h, double& l) noexcept
+        {
+            int const e = exp_exponent(k);
+            if (e < -1021 || e > 1024)
+                return false;
+            double const r = r_hi;
+            double const r2 = r * r;
+            double const c = 0x1p-1 + mul<R>(r, 0x1.5555555555555p-3 + mul<R>(r, 0x1.5555555555555p-5
+                             + mul<R>(r, 0x1.1111111111111p-7 + mul<R>(r, 0x1.6c16c16c16c17p-10))));
+            double const s = r_lo + mul<R>(r2, c);                  // exp(r) − 1 = r_hi + s
+            int const j = exp_index(k);
+            double const t_hi = exp_table[j][0], t_lo = exp_table[j][1];
+            auto const [m, m_error] = two_product(t_hi, r_hi);
+            auto const [h1, e1] = two_sum(t_hi, m);
+            double const lo = ((t_lo + mul<R>(t_hi, s)) + (e1 + m_error)) + mul<R>(t_lo, r_hi + s);
+            auto const [hh, ll] = fast_two_sum(h1, lo);
+            h = hh;
+            l = ll;
+            return true;
+        }
+
+        // h 2^e, e dans [-1021, 1024] : exact (h dans [0,99 ; 2)).
+        template <reproducibility_mode R>
+        constexpr double scale_normal(double h, int e) noexcept
+        {
+            return e > 1023 ? mul<R>(mul<R>(h, power_of_two(1023)), 2.0) : mul<R>(h, power_of_two(e));
+        }
+
+        template <reproducibility_mode R>
+        constexpr double exp_exact(double x) noexcept
+        {
+            if (!(x == x))
+                return opaque(x + x);
+            if (x > 0x1.62e42fefa39efp+9)
+                return infinity;
+            if (x < -746.0)
+                return 0.0;
+            auto const [k, r_hi, r_lo] = reduce_exp<R>(x);
+            double h = 0, l = 0;
+            if (exp_double_double<R>(k, r_hi, r_lo, h, l) && rounding_decided<R>(h, l, fast_path_error))
+                return scale_normal<R>(h, exp_exponent(k));
+            return from_bits(accurate::exp<binary64>(x));
+        }
+
+        // 2^x : x = k/N + f exact, r = f ln 2 en double-double (f ln2_lo : erreur < 2^-110).
+        template <reproducibility_mode R>
+        constexpr double exp2_exact(double x) noexcept
+        {
+            if (!(x == x))
+                return opaque(x + x);
+            if (x >= 1024.0)
+                return infinity;
+            if (x < -1080.0)
+                return 0.0;
+            constexpr double shift = 0x1.8p52;
+            double const t = mul<R>(x, 128.0) + shift;
+            auto const k = static_cast<std::int64_t>(bits(t) - bits(shift));
+            double const f = x - mul<R>(t - shift, 0x1p-7);
+            auto const [r_hi, r_error] = two_product(f, ln2_hi);
+            auto const [rh, rl] = fast_two_sum(r_hi, r_error + mul<R>(f, ln2_lo));
+            double h = 0, l = 0;
+            if (exp_double_double<R>(k, rh, rl, h, l) && rounding_decided<R>(h, l, fast_path_error))
+                return scale_normal<R>(h, exp_exponent(k));
+            return from_bits(accurate::exp2<binary64>(x));
+        }
+
+        // e^x − 1. |x| < 2^-54 : x (arrondi correct). |x| < 1/16 : Taylor en double-double,
+        // x (1 + x/2 (1 + x/3 (… (1 + x/18)))), reste < 2^-90, opérations en double-double
+        // (< 2^-100 chacune) : ε ≤ 2^-88. Sinon exp(x) − 1 depuis exp en double-double :
+        // l'erreur relative est multipliée par e^x/|e^x − 1| ≤ 16,5, d'où ε ≤ 2^-61,9.
+        template <reproducibility_mode R>
+        constexpr double expm1_exact(double x) noexcept
+        {
+            if (!(x == x))
+                return opaque(x + x);
+            if (x > 0x1.62e42fefa39efp+9)
+                return infinity;
+            if (x < -38.0)
+                return -1.0;                                        // −1 + e^x, e^x < 2^-54 : arrondi à −1
+            double const a = x < 0 ? -x : x;
+            if (a < 0x1p-54)
+                return x;
+            double h = 0, l = 0;
+            double epsilon = 0x1p-88;
+            if (a < 0x1p-4)
+            {
+                double s_hi = 1.0, s_lo = 0.0;
+                for (int n = 18; n >= 2; --n)
+                {
+                    // s ← 1 + x s / n, en double-double.
+                    auto const [p, p_error] = two_product(x, s_hi);
+                    double const p_lo = p_error + mul<R>(x, s_lo);
+                    double const d = static_cast<double>(n);
+                    double const q = p / d;
+                    auto const [back, back_error] = two_product(q, d);
+                    double const q_lo = (((p - back) - back_error) + p_lo) / d;
+                    auto const [u, u_error] = fast_two_sum(1.0, q);
+                    auto const [v, v_lo] = fast_two_sum(u, u_error + q_lo);
+                    s_hi = v;
+                    s_lo = v_lo;
+                }
+                auto const [p, p_error] = two_product(x, s_hi);     // |x| >= 2^-54 : exact
+                auto const [hh, ll] = fast_two_sum(p, p_error + mul<R>(x, s_lo));
+                h = hh;
+                l = ll;
+            }
+            else
+            {
+                auto const [k, r_hi, r_lo] = reduce_exp<R>(x);
+                double eh = 0, el = 0;
+                if (!exp_double_double<R>(k, r_hi, r_lo, eh, el))
+                    return from_bits(accurate::expm1<binary64>(x));
+                int const e = exp_exponent(k);
+                if (e > 1023)
+                    return from_bits(accurate::expm1<binary64>(x));
+                double const scale = power_of_two(e);
+                eh = mul<R>(eh, scale);                             // exacts : résultat normal
+                el = mul<R>(el, scale);
+                auto const [s, s_error] = two_sum(eh, -1.0);
+                auto const [hh, ll] = fast_two_sum(s, s_error + el);
+                h = hh;
+                l = ll;
+                epsilon = 0x1p-61;
+            }
+            if (rounding_decided<R>(h, l, epsilon))
+                return h;
+            return from_bits(accurate::expm1<binary64>(x));
+        }
+
+        // float : l'arrondi correct en double, puis vers float ; un seul cas de double arrondi
+        // possible, quand ce double est exactement un milieu de deux floats (un milieu plus
+        // proche de la valeur que le double serait lui-même un double) : voie précise en float.
+        constexpr bool float_midpoint(double d) noexcept
+        {
+            float const f = static_cast<float>(d);
+            if (static_cast<double>(f) == d || !(d == d) || d - d != 0)
+                return false;
+            std::uint32_t const fb = std::bit_cast<std::uint32_t>(f);
+            bool const toward_larger_magnitude = (d < 0) == (static_cast<double>(f) < d);   // d au-delà de f
+            float const g = std::bit_cast<float>(toward_larger_magnitude ? fb + 1 : fb - 1);
+            return (static_cast<double>(f) + static_cast<double>(g)) * 0.5 == d;
+        }
+
+#define WSL_EF_EXACT_FLOAT(name)                                                                                       template <reproducibility_mode R>                                                                              constexpr float name##_exact_float(float x) noexcept                                                           {                                                                                                                  double const d = name##_exact<R>(static_cast<double>(x));                                                      if (!float_midpoint(d))                                                                                            return static_cast<float>(d);                                                                              return std::bit_cast<float>(static_cast<std::uint32_t>(accurate::name<binary32>(static_cast<double>(x))));         }
+        WSL_EF_EXACT_FLOAT(exp)
+        WSL_EF_EXACT_FLOAT(exp2)
+        WSL_EF_EXACT_FLOAT(expm1)
+#undef WSL_EF_EXACT_FLOAT
+    }
+
+    // -----------------------------------------------------------------------
     // log, log2, log10, log1p
     // -----------------------------------------------------------------------
     namespace detail
@@ -579,12 +758,12 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
         }
     }
 
-    // exp, exp2, expm1 dans le mode des étiquettes (design/interfaces.md, décisions 24 à 27) :
-    // déterministe par défaut, wsl::portable sur demande ; wsl::approximate accepté (c'est
-    // la seule version), wsl::exact refusé (erreur < 0,51 ulp, pas l'arrondi correct).
-    WSL_EF_UNARY(exp, detail::to_float, false)
-    WSL_EF_UNARY(exp2, detail::to_float, false)
-    WSL_EF_UNARY(expm1, detail::to_float, false)
+    // exp, exp2, expm1 dans le mode des étiquettes (design/interfaces.md, décisions 24 à 27,
+    // 41) : déterministe par défaut, wsl::portable sur demande ; approché par défaut (erreur
+    // < 0,51 ulp), wsl::exact : correctement arrondies (le même résultat dans les deux modes).
+    WSL_EF_UNARY_EXACT(exp, detail::to_float)
+    WSL_EF_UNARY_EXACT(exp2, detail::to_float)
+    WSL_EF_UNARY_EXACT(expm1, detail::to_float)
     WSL_EF_UNARY(log, static_cast<float>, false)
     WSL_EF_UNARY(log2, static_cast<float>, false)
     WSL_EF_UNARY(log10, static_cast<float>, false)

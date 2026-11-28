@@ -526,4 +526,12 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions::detail
     inline constexpr double inv_ln2_lo = 0x1.777d0ffda0d24p-56;
     inline constexpr double inv_ln10_hi = 0x1.bcb7b1526e50ep-2;
     inline constexpr double inv_ln10_lo = 0x1.95355baaafad3p-57;
+
+    // ln 2 tronqué à 2^-1024, en mots de 64 bits du plus fort au plus faible.
+    inline constexpr unsigned long long ln2_words[16] = {
+        0xb17217f7d1cf79abull, 0xc9e3b39803f2f6afull, 0x40f343267298b62dull, 0x8a0d175b8baafa2bull,
+        0xe7b876206debac98ull, 0x559552fb4afa1b10ull, 0xed2eae35c1382144ull, 0x27573b291169b825ull,
+        0x3e96ca16224ae8c5ull, 0x1acbda11317c387eull, 0xb9ea9bc3b136603bull, 0x256fa0ec7657f74bull,
+        0x72ce87b19d6548caull, 0xf5dfa6bd38303248ull, 0x655fa1872f20e3a2ull, 0xda2d97c50f3fd5c6ull,
+    };
 }

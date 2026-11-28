@@ -6,6 +6,17 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+### elementary_functions
+- Nouveauté : **`exp`, `exp2` et `expm1` correctement arrondies** sur `wsl::exact` (méthode de
+  Ziv, décision 41), en `double` et en `float`, dans les deux modes (l'arrondi correct est
+  unique : même résultat partout). Voie rapide en double-double (erreur relative ≤ 2^-64,
+  test d'arrondi), voie précise en virgule fixe multiprécision
+  (`floating_point_arithmetic/detail/fixed_point.hpp`), dont la précision augmente jusqu'à
+  la décision. Coût moyen mesuré (Mac Intel) : `exp` exacte 28 ns contre 8 ns approchée.
+  Tests : égalité avec l'arrondi correct de mpmath, dont 150 points par fonction choisis
+  parmi 60 000 pour leur proximité d'un milieu (voie précise). `wsl::exact` reste refusé par
+  les autres fonctions ; sous `WSL_EXACT`, exp, exp2 et expm1 compilent désormais.
+
 ### Toutes les bibliothèques
 - CI : une PR de Dependabot en retard sur main est recalée et sa CI relancée automatiquement.
 - CI : Dependabot trimestriel ; ses PR renommées selon la convention et fusionnées
