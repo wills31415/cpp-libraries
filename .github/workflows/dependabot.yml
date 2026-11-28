@@ -1,14 +1,22 @@
 # PR de Dependabot (mises à jour majeures des actions, une fois par mois au plus) : titre selon
 # la convention (« ci : actions à jour (checkout 7, cache 6…) »), puis fusion automatique dès
 # que la Synthèse est verte, comme toute PR. Une version qui casse laisse la PR rouge, ouverte.
+#
+# main exige une branche à jour : quand main avance, une PR de Dependabot en retard est recalée
+# ici (rebase). Un push du jeton de la CI ne relance pas de workflow ; la CI est donc lancée à la
+# main sur la branche (workflow_dispatch, permis à ce jeton) : sa Synthèse s'attache au commit
+# recalé, qui est la tête de la PR.
 name: Dependabot
 
 on:
   pull_request:
+  push:
+    branches: [main]
 
 permissions:
   contents: write
   pull-requests: write
+  actions: write
 
 jobs:
   auto-merge:
@@ -25,3 +33,30 @@ jobs:
                  sed 's|/[^ ]*||' | sort -u | paste -sd ',' - | sed 's/,/, /g')
           gh pr edit "$PR" --title "ci : actions à jour (${list:-mises à jour de Dependabot})"
           gh pr merge "$PR" --auto --merge
+
+  rebase:
+    name: Recalage des PR de Dependabot
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Recalage et CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # L'état « en retard » se calcule après le push : quelques essais.
+          for attempt in 1 2 3 4 5 6; do
+            prs=$(gh pr list --author app/dependabot --state open --json number,headRefName,mergeStateStatus \
+                  --jq '.[] | select(.mergeStateStatus != "UNKNOWN") | "\(.number) \(.headRefName) \(.mergeStateStatus)"')
+            pending=$(gh pr list --author app/dependabot --state open --json mergeStateStatus \
+                      --jq '[.[] | select(.mergeStateStatus == "UNKNOWN")] | length')
+            [[ "$pending" == 0 ]] && break
+            sleep 10
+          done
+          printf '%s\n' "$prs" | while read -r number branch state; do
+            [[ "$state" == BEHIND ]] || continue
+            echo "PR #$number en retard sur main : recalage"
+            gh pr update-branch "$number" --rebase
+            gh workflow run ci.yml --ref "$branch"
+            gh pr merge "$number" --auto --merge
+          done
