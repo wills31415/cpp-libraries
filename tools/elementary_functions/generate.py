@@ -261,6 +261,22 @@ def trig_tables():
     for w in words:
         out.append(f"        0x{w:016x},\n")
     out.append("    };\n\n")
+    # Voie précise de l'arrondi correct (Ziv) : 2/π sur 40 mots (2560 bits, réduction des plus
+    # grands doubles à 1008 bits de fraction près) et π/2 − 1 sur 16 mots, du plus fort au plus
+    # faible, tronqués.
+    with mp.workprec(64 * 40 + 256):
+        long_bits = int(mp.floor((2 / mp.pi) * mpf(2) ** (64 * 40)))
+        half_pi_bits = int(mp.floor((mp.pi / 2 - 1) * mpf(2) ** 1024))
+    out.append("    // 2/π tronqué à 2^-2560, en mots de 64 bits du plus fort au plus faible.\n")
+    out.append("    inline constexpr std::uint64_t two_over_pi_words[40] = {\n")
+    for i in range(0, 40, 4):
+        out.append("        " + " ".join(f"0x{(long_bits >> (64 * (39 - j))) & (2 ** 64 - 1):016x}," for j in range(i, i + 4)) + "\n")
+    out.append("    };\n")
+    out.append("    // π/2 − 1 tronqué à 2^-1024, de même.\n")
+    out.append("    inline constexpr std::uint64_t half_pi_words[16] = {\n")
+    for i in range(0, 16, 4):
+        out.append("        " + " ".join(f"0x{(half_pi_bits >> (64 * (15 - j))) & (2 ** 64 - 1):016x}," for j in range(i, i + 4)) + "\n")
+    out.append("    };\n\n")
 
     out.append(f"    // Pour c = i / {2 ** TRIG_BITS}, i = 0 … {SINCOS_LAST} : sin(c) = hi + lo, cos(c) = hi + lo.\n")
     out.append("    inline constexpr double sincos_table[][4] = {\n")
@@ -1567,10 +1583,10 @@ def reference_file():
             ("log2_float", log_points_float(), lambda x: mp.log(x, 2), round_float, ulp_float, hexf, "float"),
             ("log10_float", log_points_float(), mp.log10, round_float, ulp_float, hexf, "float"),
             ("log1p_float", log1p_points_float(), mp.log1p, round_float, ulp_float, hexf, "float"),
-            ("sin_double", trig_points_double(), mp.sin, round_double, ulp_double, hexd, "double"),
-            ("cos_double", trig_points_double(), mp.cos, round_double, ulp_double, hexd, "double"),
-            ("tan_double", trig_points_double(), mp.tan, round_double, ulp_double, hexd, "double"),
-            ("atan_double", atan_points_double(), mp.atan, round_double, ulp_double, hexd, "double"),
+            ("sin_double", trig_points_double() + near_midpoints(mp.sin, lambda g: g.uniform(-2.0 ** 20, 2.0 ** 20) if g.random() < 0.7 else g.uniform(1, 2) * 2.0 ** g.randint(-20, 1000), 60007, 150), mp.sin, round_double, ulp_double, hexd, "double"),
+            ("cos_double", trig_points_double() + near_midpoints(mp.cos, lambda g: g.uniform(-2.0 ** 20, 2.0 ** 20) if g.random() < 0.7 else g.uniform(1, 2) * 2.0 ** g.randint(-20, 1000), 60008, 150), mp.cos, round_double, ulp_double, hexd, "double"),
+            ("tan_double", trig_points_double() + near_midpoints(mp.tan, lambda g: g.uniform(-2.0 ** 20, 2.0 ** 20) if g.random() < 0.7 else g.uniform(1, 2) * 2.0 ** g.randint(-20, 1000), 60009, 150), mp.tan, round_double, ulp_double, hexd, "double"),
+            ("atan_double", atan_points_double() + near_midpoints(mp.atan, lambda g: math.copysign(2.0 ** g.uniform(-27, 60), g.choice((-1, 1))), 60010, 150), mp.atan, round_double, ulp_double, hexd, "double"),
             ("sin_float", trig_points_float(), mp.sin, round_float, ulp_float, hexf, "float"),
             ("cos_float", trig_points_float(), mp.cos, round_float, ulp_float, hexf, "float"),
             ("tan_float", trig_points_float(), mp.tan, round_float, ulp_float, hexf, "float"),

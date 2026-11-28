@@ -21,6 +21,7 @@
 
 #include <wsl/floating_point_arithmetic/detail/primitives.hpp>
 #include <wsl/elementary_functions/detail/accurate.hpp>
+#include <wsl/elementary_functions/detail/rounding_test.hpp>
 #include <wsl/elementary_functions/detail/exponential_tables.hpp>
 #include <wsl/elementary_functions/detail/moded.hpp>
 
@@ -428,14 +429,6 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
     {
         inline constexpr double fast_path_error = 0x1p-64;
 
-        // h + l arrondi correctement, si (h, l) à ε près relativement le décide.
-        template <reproducibility_mode R>
-        constexpr bool rounding_decided(double h, double l, double epsilon) noexcept
-        {
-            double const d = mul<R>(h < 0 ? -h : h, epsilon);
-            return h + (l - d) == h && h + (l + d) == h;
-        }
-
         // 2^e 2^(j/N) exp(r_hi + r_lo), k = N e + j, |r| <= ln2/(2N) ≈ 2^-8,5, en double-double :
         // vrai et (h, l) à 2^e près si e dans [-1021, 1024] (résultat normal).
         // Erreurs relatives : Taylor de degré 6 (reste r⁷/5040 < 2^-71), Horner et r² (< 2^-68),
@@ -570,20 +563,6 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
             if (rounding_decided<R>(h, l, epsilon))
                 return h;
             return from_bits(accurate::expm1<binary64>(x));
-        }
-
-        // float : l'arrondi correct en double, puis vers float ; un seul cas de double arrondi
-        // possible, quand ce double est exactement un milieu de deux floats (un milieu plus
-        // proche de la valeur que le double serait lui-même un double) : voie précise en float.
-        constexpr bool float_midpoint(double d) noexcept
-        {
-            float const f = static_cast<float>(d);
-            if (static_cast<double>(f) == d || !(d == d) || d - d != 0)
-                return false;
-            std::uint32_t const fb = std::bit_cast<std::uint32_t>(f);
-            bool const toward_larger_magnitude = (d < 0) == (static_cast<double>(f) < d);   // d au-delà de f
-            float const g = std::bit_cast<float>(toward_larger_magnitude ? fb + 1 : fb - 1);
-            return (static_cast<double>(f) + static_cast<double>(g)) * 0.5 == d;
         }
 
 #define WSL_EF_EXACT_FLOAT(name)                                                                                       template <reproducibility_mode R>                                                                              constexpr float name##_exact_float(float x) noexcept                                                           {                                                                                                                  double const d = name##_exact<R>(static_cast<double>(x));                                                      if (!float_midpoint(d))                                                                                            return static_cast<float>(d);                                                                              return std::bit_cast<float>(static_cast<std::uint32_t>(accurate::name<binary32>(static_cast<double>(x))));         }
