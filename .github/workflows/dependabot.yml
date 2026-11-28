@@ -1,0 +1,27 @@
+# PR de Dependabot (mises à jour majeures des actions, une fois par mois au plus) : titre selon
+# la convention (« ci : actions à jour (checkout 7, cache 6…) »), puis fusion automatique dès
+# que la Synthèse est verte, comme toute PR. Une version qui casse laisse la PR rouge, ouverte.
+name: Dependabot
+
+on:
+  pull_request:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    name: Fusion automatique
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Titre et fusion automatique
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.html_url }}
+        run: |
+          list=$(gh pr diff "$PR" | sed -n -E 's|^\+ *(- )?uses: ([^/]+/)?([^@ ]+)@v?([0-9]+).*|\3 \4|p' |
+                 sed 's|/[^ ]*||' | sort -u | paste -sd ',' - | sed 's/,/, /g')
+          gh pr edit "$PR" --title "ci : actions à jour (${list:-mises à jour de Dependabot})"
+          gh pr merge "$PR" --auto --merge

@@ -6,6 +6,10 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+### Toutes les bibliothèques
+- CI : Dependabot trimestriel ; ses PR renommées selon la convention et fusionnées
+  automatiquement quand la Synthèse est verte.
+
 ## [0.2.0] — 2026-11-28
 
 ### Toutes les bibliothèques
