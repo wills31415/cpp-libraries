@@ -6,6 +6,8 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+## [0.2.0] — 2026-11-28
+
 ### Toutes les bibliothèques
 - CI : un bloc sauté s'affiche sous son seul nom (« Release »), sans l'expression brute.
 - Charte du circuit de déploiement (design/interfaces.md, décisions 43 à 49) ; CLAUDE.md et
@@ -646,5 +648,6 @@ Première version : regroupement des bibliothèques existantes.
 ### elo, progress
 - Reprise de cpp-traversal, namespace `wsl`.
 
-[Non publié]: https://github.com/wills31415/cpp-libraries/compare/v0.1.0...HEAD
+[Non publié]: https://github.com/wills31415/cpp-libraries/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/wills31415/cpp-libraries/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/wills31415/cpp-libraries/releases/tag/v0.1.0
