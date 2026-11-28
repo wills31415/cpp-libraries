@@ -1051,6 +1051,7 @@ def tgamma_points_double():
     xs += neg
     for n in range(1, 180, 7):                               # près des pôles
         xs += [-n + 2.0 ** -rng.uniform(1, 40), -n - 2.0 ** -rng.uniform(1, 40)]
+    xs += [float.fromhex("0x1.5d38bf87a0771p-3")]                    # ticket #31 : 0,53 ulp avant correction
     return xs
 
 

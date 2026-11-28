@@ -339,8 +339,8 @@ int main()
     ok &= check("erfc double", erfc_double, 0xcca7cee2fa853ae9);
     ok &= check("erf float", erf_float, 0x8d664252d9a17955);
     ok &= check("erfc float", erfc_float, 0x8cef7e01c22f4892);
-    ok &= check("lgamma double", lgamma_double, 0x4397c43ee6b5bcb9);
-    ok &= check("tgamma double", tgamma_double, 0x8bb4f651e6380bcb);
+    ok &= check("lgamma double", lgamma_double, 0xdb6bc876697d1735);
+    ok &= check("tgamma double", tgamma_double, 0x76c0429dbf7ad30e);
     ok &= check("lgamma float", lgamma_float, 0xea350830d6044a96);
     ok &= check("tgamma float", tgamma_float, 0x99520856f145ad49);
     ok &= check("digamma double", digamma_double, 0x3a9ec0df558f01bc);
