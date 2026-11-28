@@ -7,6 +7,7 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 ## [Non publié]
 
 ### Toutes les bibliothèques
+- CI : une PR de Dependabot en retard sur main est recalée et sa CI relancée automatiquement.
 - CI : Dependabot trimestriel ; ses PR renommées selon la convention et fusionnées
   automatiquement quand la Synthèse est verte.
 
