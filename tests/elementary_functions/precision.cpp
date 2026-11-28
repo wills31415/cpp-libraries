@@ -30,6 +30,24 @@ namespace
         check<float>("exp2 float exacte", reference_data::exp2_float, [](float x) { return ef::exp2(x, Mode{}, wsl::exact); }, 0.5);
         check<double>("expm1 double exacte", reference_data::expm1_double, [](double x) { return ef::expm1(x, Mode{}, wsl::exact); }, 0.5);
         check<float>("expm1 float exacte", reference_data::expm1_float, [](float x) { return ef::expm1(x, Mode{}, wsl::exact); }, 0.5);
+        check<double>("log double exacte", reference_data::log_double, [](double x) { return ef::log(x, Mode{}, wsl::exact); }, 0.5);
+        check<float>("log float exacte", reference_data::log_float, [](float x) { return ef::log(x, Mode{}, wsl::exact); }, 0.5);
+        check<double>("log2 double exacte", reference_data::log2_double, [](double x) { return ef::log2(x, Mode{}, wsl::exact); }, 0.5);
+        check<float>("log2 float exacte", reference_data::log2_float, [](float x) { return ef::log2(x, Mode{}, wsl::exact); }, 0.5);
+        check<double>("log10 double exacte", reference_data::log10_double, [](double x) { return ef::log10(x, Mode{}, wsl::exact); }, 0.5);
+        check<float>("log10 float exacte", reference_data::log10_float, [](float x) { return ef::log10(x, Mode{}, wsl::exact); }, 0.5);
+        check<double>("log1p double exacte", reference_data::log1p_double, [](double x) { return ef::log1p(x, Mode{}, wsl::exact); }, 0.5);
+        check<float>("log1p float exacte", reference_data::log1p_float, [](float x) { return ef::log1p(x, Mode{}, wsl::exact); }, 0.5);
+        check<double>("sin double exacte", reference_data::sin_double, [](double x) { return ef::sin(x, Mode{}, wsl::exact); }, 0.5);
+        check<float>("sin float exacte", reference_data::sin_float, [](float x) { return ef::sin(x, Mode{}, wsl::exact); }, 0.5);
+        check<double>("cos double exacte", reference_data::cos_double, [](double x) { return ef::cos(x, Mode{}, wsl::exact); }, 0.5);
+        check<float>("cos float exacte", reference_data::cos_float, [](float x) { return ef::cos(x, Mode{}, wsl::exact); }, 0.5);
+        check<double>("tan double exacte", reference_data::tan_double, [](double x) { return ef::tan(x, Mode{}, wsl::exact); }, 0.5);
+        check<float>("tan float exacte", reference_data::tan_float, [](float x) { return ef::tan(x, Mode{}, wsl::exact); }, 0.5);
+        check<double>("atan double exacte", reference_data::atan_double, [](double x) { return ef::atan(x, Mode{}, wsl::exact); }, 0.5);
+        check<float>("atan float exacte", reference_data::atan_float, [](float x) { return ef::atan(x, Mode{}, wsl::exact); }, 0.5);
+        check2<double>("atan2 double exacte", reference_data::atan2_double, [](double y, double x) { return ef::atan2(y, x, Mode{}, wsl::exact); }, 0.5);
+        check2<float>("atan2 float exacte", reference_data::atan2_float, [](float y, float x) { return ef::atan2(y, x, Mode{}, wsl::exact); }, 0.5);
         check<double>("log double", reference_data::log_double, [](double x) { return ef::log(x, Mode{}); }, 0.51);
         check<float>("log float", reference_data::log_float, [](float x) { return ef::log(x, Mode{}); }, 0.5 + 0x1p-28);
         check<double>("log2 double", reference_data::log2_double, [](double x) { return ef::log2(x, Mode{}); }, 0.51);
@@ -57,8 +75,8 @@ namespace
     }
 }
 
-// Les étiquettes : défaut, explicites ; wsl::exact accepté par exp, exp2, expm1 (correctement
-// arrondies), refusé par les autres (pas l'arrondi correct).
+// Les étiquettes : défaut, explicites ; wsl::exact accepté par exp, exp2, expm1, log, log2,
+// log10, log1p, sin, cos, tan, atan, atan2 (correctement arrondies), refusé par les autres.
 static_assert(ef::exp(0.0) == 1.0 && ef::exp(0.0, wsl::portable) == 1.0 && ef::exp(0.0, wsl::deterministic) == 1.0);
 static_assert(ef::exp(1.0, wsl::portable) == 0x1.5bf0a8b145769p+1);
 static_assert(ef::exp(1.0, wsl::portable, wsl::approximate) == ef::exp(1.0, wsl::approximate, wsl::portable));
@@ -71,6 +89,7 @@ static_assert(!exp_accepts<int>);                                     // pas une
 static_assert(exp_accepts<wsl::exact_t> && exp_accepts<wsl::exact_t, wsl::portable_t>);
 static_assert(ef::exp(1.0, wsl::exact) == 0x1.5bf0a8b145769p+1 && ef::exp2(-1074.0, wsl::exact) == 0x1p-1074);
 static_assert(ef::expm1(0x1p-60, wsl::exact) == 0x1p-60 && ef::exp(1.0f, wsl::exact) == 0x1.5bf0a8p+1f);
+static_assert(ef::log2(8.0, wsl::exact) == 3.0 && ef::log10(1000.0, wsl::exact) == 3.0 && ef::log(1.0, wsl::exact) == 0.0);
 template <class... M>
 constexpr bool sqrt_accepts = requires { ef::sqrt(2.0, M{}...); };
 static_assert(sqrt_accepts<wsl::exact_t> && sqrt_accepts<wsl::exact_t, wsl::portable_t>);   // sqrt l'est

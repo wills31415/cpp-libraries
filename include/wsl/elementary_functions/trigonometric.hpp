@@ -21,6 +21,8 @@
 #include <wsl/floating_point_arithmetic/detail/primitives.hpp>
 #include <wsl/elementary_functions/detail/trigonometric_tables.hpp>
 #include <wsl/elementary_functions/detail/moded.hpp>
+#include <wsl/elementary_functions/detail/accurate.hpp>
+#include <wsl/elementary_functions/detail/rounding_test.hpp>
 
 #include <bit>
 #include <concepts>
@@ -350,6 +352,113 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
     }
 
     // -----------------------------------------------------------------------
+    // sin, cos, tan correctement arrondies (wsl::exact ; méthode de Ziv).
+    //
+    // Voie rapide : réduction (2^-70 relativement), sin_of, cos_of (restes < 2^-74), division
+    // en double-double : moins de 2^-68 en relatif ; borne retenue 2^-66. Voie précise :
+    // detail/accurate.hpp. |x| < 2^-27 : x (sin, tan) et 1 (cos), déjà correctement arrondis.
+    // -----------------------------------------------------------------------
+    namespace detail
+    {
+        inline constexpr double trig_fast_error = 0x1p-66;
+
+        // n / d en double-double.
+        template <reproducibility_mode R>
+        constexpr double_double divide_dd(double_double n, double_double d) noexcept
+        {
+            double const q = n.hi / d.hi;
+            auto const [p, p_error] = two_product(q, d.hi);
+            double const q_lo = (((n.hi - p) - p_error) + (n.lo - mul<R>(q, d.lo))) / d.hi;
+            auto const [hi, lo] = fast_two_sum(q, q_lo);
+            return {hi, lo};
+        }
+
+        template <reproducibility_mode R>
+        constexpr double sin_exact(double x) noexcept
+        {
+            if (!(x == x))
+                return opaque(x + x);
+            if (is_infinite(x))
+                return quiet_nan;
+            double const ax = x < 0 ? -x : x;
+            if (ax < 0x1p-27)
+                return x;
+            auto const [quadrant, r_hi, r_lo] = reduce_trig<R>(ax);
+            auto const point = sincos_prepare<R>(r_hi, r_lo);
+            auto [hi, lo] = (quadrant & 1) == 0 ? sin_of<R>(point) : cos_of<R>(point);
+            if ((quadrant >= 2) != (x < 0))
+            {
+                hi = -hi;
+                lo = -lo;
+            }
+            if (rounding_decided<R>(hi, lo, trig_fast_error))
+                return hi;
+            return from_bits(accurate::sin<binary64>(x));
+        }
+
+        template <reproducibility_mode R>
+        constexpr double cos_exact(double x) noexcept
+        {
+            if (!(x == x))
+                return opaque(x + x);
+            if (is_infinite(x))
+                return quiet_nan;
+            double const ax = x < 0 ? -x : x;
+            if (ax < 0x1p-27)
+                return 1.0;
+            auto const [quadrant, r_hi, r_lo] = reduce_trig<R>(ax);
+            auto const point = sincos_prepare<R>(r_hi, r_lo);
+            auto [hi, lo] = (quadrant & 1) == 0 ? cos_of<R>(point) : sin_of<R>(point);
+            if (!(quadrant == 0 || quadrant == 3))
+            {
+                hi = -hi;
+                lo = -lo;
+            }
+            if (rounding_decided<R>(hi, lo, trig_fast_error))
+                return hi;
+            return from_bits(accurate::cos<binary64>(x));
+        }
+
+        template <reproducibility_mode R>
+        constexpr double tan_exact(double x) noexcept
+        {
+            if (!(x == x))
+                return opaque(x + x);
+            if (is_infinite(x))
+                return quiet_nan;
+            double const ax = x < 0 ? -x : x;
+            if (ax < 0x1p-27)
+                return x;
+            auto const [quadrant, r_hi, r_lo] = reduce_trig<R>(ax);
+            auto const point = sincos_prepare<R>(r_hi, r_lo);
+            double_double const s = sin_of<R>(point), c = cos_of<R>(point);
+            auto [hi, lo] = (quadrant & 1) == 0 ? divide_dd<R>(s, c) : divide_dd<R>(c, s);
+            if (((quadrant & 1) != 0) != (x < 0))
+            {
+                hi = -hi;
+                lo = -lo;
+            }
+            if (rounding_decided<R>(hi, lo, trig_fast_error))
+                return hi;
+            return from_bits(accurate::tan<binary64>(x));
+        }
+
+#define WSL_EF_EXACT_FLOAT_TRIG(name)                                                                          \
+        template <reproducibility_mode R>                                                                      \
+        constexpr float name##_exact_float(float x) noexcept                                                   \
+        {                                                                                                      \
+            double const d = name##_exact<R>(static_cast<double>(x));                                          \
+            if (!float_midpoint(d))                                                                            \
+                return static_cast<float>(d);                                                                  \
+            return std::bit_cast<float>(static_cast<std::uint32_t>(accurate::name<binary32>(static_cast<double>(x)))); \
+        }
+        WSL_EF_EXACT_FLOAT_TRIG(sin)
+        WSL_EF_EXACT_FLOAT_TRIG(cos)
+        WSL_EF_EXACT_FLOAT_TRIG(tan)
+#undef WSL_EF_EXACT_FLOAT_TRIG
+    }
+
+    // -----------------------------------------------------------------------
     // atan, atan2
     // -----------------------------------------------------------------------
     namespace detail
@@ -456,14 +565,117 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
     }
     }
 
+    // atan, atan2 correctement arrondies (wsl::exact) : voie rapide atan_kernel (reste < 2^-73,
+    // division en double-double), borne 2^-66 ; atan2 dont le rapport est minuscule (sa partie
+    // basse omise) et cas indécis : voie précise.
+    namespace detail
+    {
+        template <reproducibility_mode R>
+        constexpr double atan_exact(double x) noexcept
+        {
+            if (!(x == x))
+                return opaque(x + x);
+            double const ax = x < 0 ? -x : x;
+            if (ax < 0x1p-27)
+                return x;                                           // x − x³/3 : arrondi à x
+            if (ax > 0x1p60)
+                return x < 0 ? -pio2_hi : pio2_hi;                  // π/2 − 1/x : arrondi de π/2
+            double_double a{};
+            if (ax <= 1)
+                a = atan_kernel<R>(ax, 0.0);
+            else
+            {
+                double const v = 1.0 / ax;
+                auto const [m, m_error] = two_product(v, ax);
+                double const v_lo = ((1.0 - m) - m_error) / ax;
+                a = subtract_from<R>(pio2_hi, pio2_lo, atan_kernel<R>(v, v_lo));
+            }
+            double const hi = x < 0 ? -a.hi : a.hi, lo = x < 0 ? -a.lo : a.lo;
+            if (rounding_decided<R>(hi, lo, trig_fast_error))
+                return hi;
+            return from_bits(accurate::atan<binary64>(x));
+        }
+
+        template <reproducibility_mode R>
+        constexpr double atan2_exact(double y, double x) noexcept
+        {
+            if (!(x == x) || !(y == y))
+                return x + y;
+            bool const y_negative = (bits(y) >> 63) != 0;
+            bool const x_negative = (bits(x) >> 63) != 0;
+            auto const with_sign = [y_negative](double v) { return y_negative ? -v : v; };
+            if (y == 0)
+                return x_negative ? with_sign(pi_hi) : y;
+            if (x == 0)
+                return with_sign(pio2_hi);
+            if (is_infinite(x))
+            {
+                if (is_infinite(y))
+                    return with_sign(x_negative ? three_pio4 : pio4);
+                return with_sign(x_negative ? pi_hi : 0.0);
+            }
+            if (is_infinite(y))
+                return with_sign(pio2_hi);
+            double ay = y_negative ? -y : y;
+            double ax = x_negative ? -x : x;
+            double const largest = ay > ax ? ay : ax;
+            double const smallest = ay > ax ? ax : ay;
+            if (largest > 0x1p900)
+            {
+                ay = mul<R>(ay, 0x1p-200);
+                ax = mul<R>(ax, 0x1p-200);
+            }
+            else if (smallest < 0x1p-800 && largest < 0x1p700)
+            {
+                ay = mul<R>(ay, 0x1p200);
+                ax = mul<R>(ax, 0x1p200);
+            }
+            bool const swap = ay > ax;
+            double const n = swap ? ax : ay;
+            double const d = swap ? ay : ax;
+            if (n < 0x1p-800)                                       // partie basse du rapport omise
+                return from_bits(accurate::atan2<binary64>(y, x));
+            double const q = n / d;
+            auto const [p, p_error] = two_product(q, d);
+            double const q_lo = ((n - p) - p_error) / d;
+            double_double a = atan_kernel<R>(q, q_lo);
+            if (swap)
+                a = subtract_from<R>(pio2_hi, pio2_lo, a);
+            if (x_negative)
+                a = subtract_from<R>(pi_hi, pi_lo, a);
+            double const hi = y_negative ? -a.hi : a.hi, lo = y_negative ? -a.lo : a.lo;
+            if (rounding_decided<R>(hi, lo, trig_fast_error))
+                return hi;
+            return from_bits(accurate::atan2<binary64>(y, x));
+        }
+
+        template <reproducibility_mode R>
+        constexpr float atan_exact_float(float x) noexcept
+        {
+            double const d = atan_exact<R>(static_cast<double>(x));
+            if (!float_midpoint(d))
+                return static_cast<float>(d);
+            return std::bit_cast<float>(static_cast<std::uint32_t>(accurate::atan<binary32>(static_cast<double>(x))));
+        }
+
+        template <reproducibility_mode R>
+        constexpr float atan2_exact_float(float y, float x) noexcept
+        {
+            double const d = atan2_exact<R>(static_cast<double>(y), static_cast<double>(x));
+            if (!float_midpoint(d))
+                return static_cast<float>(d);
+            return std::bit_cast<float>(static_cast<std::uint32_t>(accurate::atan2<binary32>(static_cast<double>(y), static_cast<double>(x))));
+        }
+    }
+
     // -----------------------------------------------------------------------
     // float : calcul en double, puis un seul arrondi vers float.
     // -----------------------------------------------------------------------
-    WSL_EF_UNARY(sin, static_cast<float>, false)
-    WSL_EF_UNARY(cos, static_cast<float>, false)
-    WSL_EF_UNARY(tan, static_cast<float>, false)
-    WSL_EF_UNARY(atan, static_cast<float>, false)
-    WSL_EF_BINARY(atan2, static_cast<float>, false)
+    WSL_EF_UNARY_EXACT(sin, static_cast<float>)
+    WSL_EF_UNARY_EXACT(cos, static_cast<float>)
+    WSL_EF_UNARY_EXACT(tan, static_cast<float>)
+    WSL_EF_UNARY_EXACT(atan, static_cast<float>)
+    WSL_EF_BINARY_EXACT(atan2, static_cast<float>)
 
     long double sin(long double) = delete;
     long double cos(long double) = delete;

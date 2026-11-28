@@ -91,3 +91,30 @@
     {                                                                                                          \
         return name(static_cast<double>(x), static_cast<double>(y), m...);                                     \
     }
+
+// Fonction de deux variables correctement arrondie sur wsl::exact.
+#define WSL_EF_BINARY_EXACT(name, to_single)                                                                   \
+    template <class... M>                                                                                      \
+        requires mode_set<M...>                                                                                \
+    constexpr double name(double x, double y, M...) noexcept                                                   \
+    {                                                                                                          \
+        if constexpr (std::is_same_v<algorithm_of<M...>, exact_t>)                                             \
+            return detail::name##_exact<reproducibility_of<M...>>(x, y);                                       \
+        else                                                                                                   \
+            return detail::name<reproducibility_of<M...>>(x, y);                                               \
+    }                                                                                                          \
+    template <class... M>                                                                                      \
+        requires mode_set<M...>                                                                                \
+    constexpr float name(float x, float y, M... m) noexcept                                                    \
+    {                                                                                                          \
+        if constexpr (std::is_same_v<algorithm_of<M...>, exact_t>)                                             \
+            return detail::name##_exact_float<reproducibility_of<M...>>(x, y);                                 \
+        else                                                                                                   \
+            return to_single(name(static_cast<double>(x), static_cast<double>(y), m...));                      \
+    }                                                                                                          \
+    template <class A, class B, class... M>                                                                    \
+        requires detail::mixed_arithmetic<A, B> && mode_set<M...>                                              \
+    constexpr double name(A x, B y, M... m) noexcept                                                           \
+    {                                                                                                          \
+        return name(static_cast<double>(x), static_cast<double>(y), m...);                                     \
+    }

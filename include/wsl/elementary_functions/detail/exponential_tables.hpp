@@ -527,11 +527,19 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions::detail
     inline constexpr double inv_ln10_hi = 0x1.bcb7b1526e50ep-2;
     inline constexpr double inv_ln10_lo = 0x1.95355baaafad3p-57;
 
-    // ln 2 tronqué à 2^-1024, en mots de 64 bits du plus fort au plus faible.
+    // ln2 − 0 tronqué à 2^-1024, en mots de 64 bits du plus fort au plus faible.
     inline constexpr unsigned long long ln2_words[16] = {
         0xb17217f7d1cf79abull, 0xc9e3b39803f2f6afull, 0x40f343267298b62dull, 0x8a0d175b8baafa2bull,
         0xe7b876206debac98ull, 0x559552fb4afa1b10ull, 0xed2eae35c1382144ull, 0x27573b291169b825ull,
         0x3e96ca16224ae8c5ull, 0x1acbda11317c387eull, 0xb9ea9bc3b136603bull, 0x256fa0ec7657f74bull,
         0x72ce87b19d6548caull, 0xf5dfa6bd38303248ull, 0x655fa1872f20e3a2ull, 0xda2d97c50f3fd5c6ull,
+    };
+
+    // ln10 − 2 tronqué à 2^-1024, en mots de 64 bits du plus fort au plus faible.
+    inline constexpr unsigned long long ln10_words[16] = {
+        0x4d763776aaa2b05bull, 0xa95b58ae0b4c28a3ull, 0x8a3fb3e76977e43aull, 0x0f187a0807c0b5caull,
+        0x58bc0b5ec6a04173ull, 0x31c32f00b17c35a0ull, 0xb1889061042f8b6bull, 0xee3de2100b945b59ull,
+        0xe0b3e28a2a324479ull, 0xd96a9b0ec360c7efull, 0xbd9b3ac12acf1be9ull, 0x4586ed2748671eefull,
+        0x299ecd6c8d814216ull, 0x3a4cda3511e2713dull, 0x6c22c15f57b7883dull, 0x1a7a963a4c17a607ull,
     };
 }
