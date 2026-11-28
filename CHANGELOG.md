@@ -7,6 +7,7 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 ## [Non publié]
 
 ### Toutes les bibliothèques
+- CI : un bloc sauté s'affiche sous son seul nom (« Release »), sans l'expression brute.
 - Charte du circuit de déploiement (design/interfaces.md, décisions 43 à 49) ; CLAUDE.md et
   README à jour ; feuille de route en tickets GitHub.
 - Boucle locale : `tools/check.sh` compare à main (comme la CI d'une PR), vérifie une copie
