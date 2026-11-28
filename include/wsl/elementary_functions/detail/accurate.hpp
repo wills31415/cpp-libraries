@@ -4,7 +4,8 @@
 // virgule fixe multiprécision (floating_point_arithmetic/detail/fixed_point.hpp) : la valeur est
 // encadrée par [v − E, v + E] avec une borne E rigoureuse ; si les deux bornes s'arrondissent
 // pareil, c'est l'arrondi correct (l'arrondi est monotone et exp(x), x ≠ 0, n'est jamais un
-// milieu : Lindemann) ; sinon la précision augmente (L = 2, 4, 6, 12, 24 mots), ce qui termine.
+// milieu : Lindemann) ; sinon la précision augmente (L = 2, 4, 6, 12, 16 mots, soit jusqu'à
+// 1008 bits ; les pires cas connus de exp en demandent environ 120).
 //
 // exp(x) = 2^k exp(r), k = floor(x / ln 2), r = x − k ln 2 dans [0, ln 2) ; exp(r) par Taylor
 // en r' = r / 2^8, puis 8 carrés. Bornes (en unités u = 2^-F, chaque opération tronquant d'au
@@ -12,7 +13,7 @@
 //   r :        x tronqué (u) + k ln2 (|k| ≤ 1100 fois ln 2 tronqué, ≤ 1100 u) + soustraction (0)
 //              ≤ 1101 u ;
 //   r' :       ≤ 1101 u / 256 + u ≤ 6 u ;
-//   Taylor :   N termes (N ≤ F/8 + 2 ≤ 196 pour F ≤ 1520), deux troncatures par terme, reste
+//   Taylor :   N termes (N ≤ F/8 + 2 ≤ 128 pour F ≤ 1008), deux troncatures par terme, reste
 //              ≤ 2 u une fois le terme nul : ≤ (2N + 4) u ≤ 400 u ; plus exp'(r') ≤ 1,003 fois
 //              l'erreur de r' : ≤ 7 u ; e₀ ≤ 407 u (valeur dans [1, 1,003]) ;
 //   carrés :   erreur relative ρ_{i+1} ≤ 2 ρ_i + ρ_i² + u, d'où après 8 carrés
@@ -32,6 +33,7 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions::detail::accurate
     template <int L>
     constexpr fixed<L> ln2() noexcept
     {
+        static_assert(L <= 16, "ln 2 n'est tabulé que sur 16 mots (1024 bits)");
         fixed<L> r;
         // ln 2 = Σ w_i 2^(-64(i+1)) ; W = ln2 · 2^F = ln2 · 2^(64L − 16) : décalage de 16 bits.
         for (int i = 0; i < L; ++i)
@@ -180,7 +182,7 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions::detail::accurate
             return d.bits;                                                                                     \
         if (auto const d = name##_at<Format, 12>(x); d.decided)                                                \
             return d.bits;                                                                                     \
-        return name##_at<Format, 24>(x).bits;                                                                  \
+        return name##_at<Format, 16>(x).bits;                                                                  \
     }
     WSL_EF_ZIV(exp)
     WSL_EF_ZIV(exp2)
