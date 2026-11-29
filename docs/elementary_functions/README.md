@@ -23,11 +23,13 @@ constexpr double c = ef::log(2.0, wsl::portable);
 - **Précision** : erreur mesurée de 0,50 ulp environ (arrondi fidèle, moins de 1 ulp
   garanti) ; table : [design/special.md](../../design/special.md), §6.
 - **Arrondi correct** (`wsl::exact`, décision 41) : `exp`, `exp2`, `expm1`, `log`, `log2`,
-  `log10`, `log1p`, `sin`, `cos`, `tan`, `atan` et `atan2` rendent l'arrondi correct (`ef::exp(x, wsl::exact)`), le même dans les
-  deux modes ; voie rapide en double-double, voie précise multiprécision dans les rares cas
-  indécis (méthode de Ziv) ; de 1,1 à 4,5 fois le coût de la version approchée. `cbrt`,
-  `hypot` et `pow` refusent encore `wsl::exact` (ticket #11). Les autres fonctions refusent encore
-  `wsl::exact` à la compilation (ticket #11).
+  `log10`, `log1p`, `sin`, `cos`, `tan`, `atan`, `atan2`, `cbrt` et `hypot` rendent l'arrondi
+  correct (`ef::exp(x, wsl::exact)`), le même dans les deux modes ; voie rapide en
+  double-double, voie précise multiprécision dans les rares cas indécis (méthode de Ziv) ; de
+  1,1 à 4,5 fois le coût de la version approchée. `cbrt` et `hypot`, algébriques, tranchent les
+  cas indécis par une comparaison exacte aux milieux (m³ contre x, m² contre x² + y²) ; un
+  milieu exact de `hypot` (triplets de Pythagore) s'arrondit au pair. `pow` refuse encore
+  `wsl::exact` à la compilation (ticket #16).
 - Valeurs particulières, signe des zéros, infinis et NaN : ceux de l'annexe F du standard C.
 
 Exemple : [`examples/elementary_functions/modes.cpp`](../../examples/elementary_functions/modes.cpp).

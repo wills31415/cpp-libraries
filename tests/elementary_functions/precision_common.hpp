@@ -61,7 +61,8 @@ namespace
         std::printf("%-12s %5zu points : erreur max %.4f ulp (x = %a), arrondi correct %.3f %%\n", name,
                     r.points, r.max_error, r.worst_x,
                     100.0 * double(r.points - r.not_rounded) / double(r.points));
-        assert(r.max_error < bound);
+        // Arrondi correct (borne 0,5) : égal à l'arrondi correct partout, milieux exacts compris.
+        assert(bound == 0.5 ? r.not_rounded == 0 : r.max_error < bound);
     }
 
     // Fonctions à deux arguments.
@@ -85,7 +86,8 @@ namespace
         std::printf("%-12s %5zu points : erreur max %.4f ulp (x = %a), arrondi correct %.3f %%\n", name,
                     r.points, r.max_error, r.worst_x,
                     100.0 * double(r.points - r.not_rounded) / double(r.points));
-        assert(r.max_error < bound);
+        // Arrondi correct (borne 0,5) : égal à l'arrondi correct partout, milieux exacts compris.
+        assert(bound == 0.5 ? r.not_rounded == 0 : r.max_error < bound);
     }
 
     template <class T, class F>
@@ -108,7 +110,8 @@ namespace
         std::printf("%-12s %5zu points : erreur max %.4f ulp (x = %a), arrondi correct %.3f %%\n", name,
                     r.points, r.max_error, r.worst_x,
                     100.0 * double(r.points - r.not_rounded) / double(r.points));
-        assert(r.max_error < bound);
+        // Arrondi correct (borne 0,5) : égal à l'arrondi correct partout, milieux exacts compris.
+        assert(bound == 0.5 ? r.not_rounded == 0 : r.max_error < bound);
     }
 
     constexpr double inf = std::numeric_limits<double>::infinity();
