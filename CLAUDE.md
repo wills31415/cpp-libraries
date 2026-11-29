@@ -59,7 +59,8 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
   d'interaction « collaborateurs » à renouveler avant son échéance (voir la mémoire).
 - CI (`.github/workflows/ci.yml`) : blocs Release, Sanitizers (Debug -O1, ASan + UBSan), FMA
   (`-march=x86-64-v3 -ffp-contract=fast`), chacun sur GCC 14 et Clang 18 (Ubuntu 24.04) et
-  Apple Clang (`macos-26-intel`), plus Paquet CMake, puis Synthèse ; `-DWSL_WERROR=ON`.
+  Apple Clang (`macos-26-intel`), plus Paquet CMake, précédés de Références (calcul unique,
+  sous Linux, de ce qui manque au cache), puis Synthèse ; `-DWSL_WERROR=ON`.
   **Systèmes, versions et compilateurs : décision de l'utilisateur seul.**
   Reproduire la partie Linux en local : conteneur `ubuntu:24.04` avec
   `cmake ninja-build g++-14 clang-18 libclang-rt-18-dev` (Docker est installé).
