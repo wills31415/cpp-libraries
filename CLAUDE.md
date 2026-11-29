@@ -26,7 +26,8 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
   `approximate`/`exact`, le défaut étant la permission (24 à 27), registre provisoire de `wsl::`
   (28), chemins, en-têtes sans extension, cibles, organisation du dépôt, paquet (29 à 33),
   identité du dépôt et sort des anciennes bibliothèques (34 à 36), découpage, barrières,
-  mesures, processus, exactitude et lois (37 à 42). Tout nouveau code la suit.
+  mesures, processus, exactitude et lois (37 à 42), niveaux de garantie (50 : critère d'`exact`,
+  `WSL_EXACT` strict pour les preuves, `wsl::approximate` écrit en clair, `certified` à venir). Tout nouveau code la suit.
 - **Priorités de conception** : simple pour l'utilisateur, compatibilités vérifiées à la
   compilation, options les plus rapides, reproductibilité.
 - Objets mathématiques (algèbre linéaire, tenseurs, analyse) : vision, méthode et feuille
@@ -222,7 +223,8 @@ dernier tag est `v0.1.0` (à changer au prochain tag).
 
 La feuille de route est en tickets sur GitHub (`gh issue list`), un par chantier, avec ses
 sous-tickets, dans l'ordre : #4 circuit de déploiement et v0.2.0 ; #11 arrondi correct de
-`ef` (Ziv, décision 41, puis revoir `WSL_EXACT`) ; #18 lois dans les deux modes et algèbre des
+`ef` (Ziv, décision 41) ; #18 lois dans les deux modes et algèbre des
 lois dans `measure_theory` (décisions 38, 39, 42) ; #22 interface publique de
 `floating_point_arithmetic` ; #23 référence engendrée et langue de la documentation ; #24 lot 2
-de mdarray, puis les objets mathématiques de `design/algebra.md`.
+de mdarray, puis les objets mathématiques de `design/algebra.md` ; #41 niveau `certified`
+(encadrements rigoureux, décision 50), plus tard.

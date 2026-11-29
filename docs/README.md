@@ -55,8 +55,9 @@ y_[i] = wsl::portable(A[i, j] * x[j] + b[i]);      // enveloppe : toute l'expres
 - Dans une expression portable, une fonction de l'utilisateur se signe
   `wsl::assume_portable(f)` : la bibliothèque ne peut pas inspecter son corps.
 - **Défaut du projet** : les options CMake `WSL_PORTABLE` et `WSL_EXACT` (propagées à tout
-  consommateur) renforcent le défaut, jamais ne l'affaiblissent. `WSL_EXACT` est aujourd'hui
-  strict (décision 41, provisoire) : une fonction sans version exacte est refusée.
+  consommateur) renforcent le défaut, jamais ne l'affaiblissent. `WSL_EXACT` est
+  strict, pour les preuves (décision 50) : tout ce qui compile est exact ; une fonction sans
+  version exacte est refusée, sauf avec `wsl::approximate` écrit en clair.
 - Les **lois** de `probability` n'ont pour l'instant que leur version portable (décision 42) :
   `wsl::deterministic` y est accepté et rend le résultat portable.
 
