@@ -56,7 +56,7 @@
 #include <wsl/probability/law.hpp>
 #include <wsl/probability/pushforward.hpp>
 #include <wsl/probability/truncated.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <algorithm>
 #include <array>
@@ -222,7 +222,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
             {
                 using R = decltype(a * b);
                 if constexpr (std::floating_point<R>)
-                    return static_cast<R>(sd::fmul(double(a), double(b)));
+                    return static_cast<R>(sd::unfused_mul(double(a), double(b)));
                 else
                     return a * b;
             }
@@ -381,7 +381,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
                 out.terms.push_back({node.id(), scalar_term, scale, m, v, {}});
             }
             else if constexpr (requires { node.value; })
-                out.constant += sd::fmul(scale, double(node.value));
+                out.constant += sd::unfused_mul(scale, double(node.value));
             else if constexpr (std::is_same_v<typename N::operation_type, component_op>)
             {
                 auto const& x = std::get<0>(node.arguments());
@@ -418,9 +418,9 @@ namespace wsl::inline WSL_DEFAULTS::probability
                 else if constexpr (std::is_same_v<op, multiplies_op>)
                 {
                     if constexpr (requires { std::get<1>(args).value; })
-                        collect_affine(std::get<0>(args), sd::fmul(scale, double(std::get<1>(args).value)), out);
+                        collect_affine(std::get<0>(args), sd::unfused_mul(scale, double(std::get<1>(args).value)), out);
                     else
-                        collect_affine(std::get<1>(args), sd::fmul(scale, double(std::get<0>(args).value)), out);
+                        collect_affine(std::get<1>(args), sd::unfused_mul(scale, double(std::get<0>(args).value)), out);
                 }
                 else                                                        // divides_op, diviseur constant
                     collect_affine(std::get<0>(args), scale / double(std::get<1>(args).value), out);
@@ -993,7 +993,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
                 auto const f = affine_of(z);
                 double s = f.constant;
                 for (auto const& t : f.terms)
-                    s += sd::fmul(t.coefficient, t.mean);
+                    s += sd::unfused_mul(t.coefficient, t.mean);
                 return s;
             }
         };
@@ -1008,7 +1008,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
                 for (auto const& t : terms)
                     for (auto const& u : terms)
                         if (t.id == u.id)
-                            s += sd::fmul(sd::fmul(t.coefficient, u.coefficient), term_covariance(t, u));
+                            s += sd::unfused_mul(sd::unfused_mul(t.coefficient, u.coefficient), term_covariance(t, u));
                 return s;
             }
         };
@@ -1023,7 +1023,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
                 for (auto const& t : fa.terms)
                     for (auto const& u : fb.terms)
                         if (t.id == u.id)
-                            s += sd::fmul(sd::fmul(t.coefficient, u.coefficient), term_covariance(t, u));
+                            s += sd::unfused_mul(sd::unfused_mul(t.coefficient, u.coefficient), term_covariance(t, u));
                 return s;
             }
         };
@@ -1106,7 +1106,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
             if constexpr (requires { typename N::law_type; })
                 terms.emplace_back(node.id(), scale, node.law());
             else if constexpr (requires { node.value; })
-                constant += sd::fmul(scale, double(node.value));
+                constant += sd::unfused_mul(scale, double(node.value));
             else
             {
                 using op = typename N::operation_type;
@@ -1126,9 +1126,9 @@ namespace wsl::inline WSL_DEFAULTS::probability
                 else if constexpr (std::is_same_v<op, multiplies_op>)
                 {
                     if constexpr (requires { std::get<1>(args).value; })
-                        collect_family<L>(std::get<0>(args), sd::fmul(scale, double(std::get<1>(args).value)), terms, constant);
+                        collect_family<L>(std::get<0>(args), sd::unfused_mul(scale, double(std::get<1>(args).value)), terms, constant);
                     else
-                        collect_family<L>(std::get<1>(args), sd::fmul(scale, double(std::get<0>(args).value)), terms, constant);
+                        collect_family<L>(std::get<1>(args), sd::unfused_mul(scale, double(std::get<0>(args).value)), terms, constant);
                 }
                 else
                     collect_family<L>(std::get<0>(args), scale / double(std::get<1>(args).value), terms, constant);
@@ -1218,9 +1218,9 @@ namespace wsl::inline WSL_DEFAULTS::probability
                 else if constexpr (std::is_same_v<op, multiplies_op>)
                 {
                     if constexpr (requires { std::get<1>(args).value; })
-                        collect_shape(std::get<0>(args), sd::fmul(scale, double(std::get<1>(args).value)), raw);
+                        collect_shape(std::get<0>(args), sd::unfused_mul(scale, double(std::get<1>(args).value)), raw);
                     else
-                        collect_shape(std::get<1>(args), sd::fmul(scale, double(std::get<0>(args).value)), raw);
+                        collect_shape(std::get<1>(args), sd::unfused_mul(scale, double(std::get<0>(args).value)), raw);
                 }
                 else
                     collect_shape(std::get<0>(args), scale / double(std::get<1>(args).value), raw);
@@ -1241,10 +1241,10 @@ namespace wsl::inline WSL_DEFAULTS::probability
                 for (; j < raw.size() && std::get<0>(raw[j]) == id; ++j)
                     a += std::get<1>(raw[j]);
                 i = j;
-                double const a2 = sd::fmul(a, a), s = wsl::random::detail::pm::sqrt(v);
-                k[0] += sd::fmul(a2, v);
-                k[1] += sd::fmul(sd::fmul(sd::fmul(a2, a), g1), sd::fmul(v, s));
-                k[2] += sd::fmul(sd::fmul(a2, a2), sd::fmul(g2, sd::fmul(v, v)));
+                double const a2 = sd::unfused_mul(a, a), s = wsl::random::detail::pm::sqrt(v);
+                k[0] += sd::unfused_mul(a2, v);
+                k[1] += sd::unfused_mul(sd::unfused_mul(sd::unfused_mul(a2, a), g1), sd::unfused_mul(v, s));
+                k[2] += sd::unfused_mul(sd::unfused_mul(a2, a2), sd::unfused_mul(g2, sd::unfused_mul(v, v)));
             }
             return k;
         }
@@ -1348,20 +1348,20 @@ namespace wsl::inline WSL_DEFAULTS::probability
         // Bijections croissantes : f, f⁻¹, (f⁻¹)' (produits protégés de la contraction).
         inline constexpr auto exp = increasing([](auto x) { return sp::exp(x); }, [](auto y) { return sp::log(y); }, [](auto y) { return 1 / y; });
         inline constexpr auto log = increasing([](auto x) { return sp::log(x); }, [](auto y) { return sp::exp(y); }, [](auto y) { return sp::exp(y); });
-        inline constexpr auto sqrt = increasing([](auto x) { return sp::sqrt(x); }, [](auto y) { return decltype(y)(sd::fmul(double(y), double(y))); },
+        inline constexpr auto sqrt = increasing([](auto x) { return sp::sqrt(x); }, [](auto y) { return decltype(y)(sd::unfused_mul(double(y), double(y))); },
                                                 [](auto y) { return y + y; });
         inline constexpr auto cbrt = increasing([](auto x) { return sp::cbrt(x); },
-                                                [](auto y) { return decltype(y)(sd::fmul(sd::fmul(double(y), double(y)), double(y))); },
-                                                [](auto y) { return decltype(y)(sd::fmul(3.0, sd::fmul(double(y), double(y)))); });
+                                                [](auto y) { return decltype(y)(sd::unfused_mul(sd::unfused_mul(double(y), double(y)), double(y))); },
+                                                [](auto y) { return decltype(y)(sd::unfused_mul(3.0, sd::unfused_mul(double(y), double(y)))); });
         inline constexpr auto expm1 = increasing([](auto x) { return sp::expm1(x); }, [](auto y) { return sp::log1p(y); }, [](auto y) { return 1 / (1 + y); });
         inline constexpr auto log1p = increasing([](auto x) { return sp::log1p(x); }, [](auto y) { return sp::expm1(y); }, [](auto y) { return sp::exp(y); });
         inline constexpr auto atan = increasing([](auto x) { return sp::atan(x); }, [](auto y) { return sp::tan(y); },
-                                                [](auto y) { auto const t = sp::tan(y); return decltype(y)(1 + sd::fmul(double(t), double(t))); });
+                                                [](auto y) { auto const t = sp::tan(y); return decltype(y)(1 + sd::unfused_mul(double(t), double(t))); });
         // (erf⁻¹)'(y) = (√π/2) e^{erf⁻¹(y)²}
         inline constexpr auto erf = increasing([](auto x) { return sp::erf(x); }, [](auto y) { return sp::erf_inv(y); },
                                                [](auto y) {
                                                    double const u = double(sp::erf_inv(y));
-                                                   return decltype(y)(sd::fmul(0x1.c5bf891b4ef6bp-1, sp::exp(sd::fmul(u, u))));
+                                                   return decltype(y)(sd::unfused_mul(0x1.c5bf891b4ef6bp-1, sp::exp(sd::unfused_mul(u, u))));
                                                });
         // Fonctions ordinaires.
         inline constexpr auto sin = [](auto x) { return sp::sin(x); };
@@ -1508,7 +1508,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
                     if (!disjoint(std::get<0>(args), std::get<1>(args)))     // même variable : pas de produit
                         return nan;
                     double const a = probability(std::get<0>(args)), b = probability(std::get<1>(args));
-                    return std::is_same_v<op, and_op> ? sd::fmul(a, b) : a + b - sd::fmul(a, b);
+                    return std::is_same_v<op, and_op> ? sd::unfused_mul(a, b) : a + b - sd::unfused_mul(a, b);
                 }
                 else if constexpr (requires { op::kind; })
                 {

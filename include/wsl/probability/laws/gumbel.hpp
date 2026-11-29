@@ -25,7 +25,7 @@
 #include <wsl/probability/laws/exponential.hpp>
 #include <wsl/probability/law.hpp>
 #include <wsl/probability/laws/normal.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <limits>
 #include <random>
@@ -288,7 +288,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto const& F = *this;
             double const e = detail::native_sample(exponential<double>({.rate = 1.0}), g);
             double const w = wsl::random::detail::pm::exp(-wsl::random::detail::pm::log(e) / double(F.alpha_));
-            return static_cast<T>(double(F.m_) + detail::sd::fmul(double(F.s_), w));
+            return static_cast<T>(double(F.m_) + detail::sd::unfused_mul(double(F.s_), w));
         }
 
         friend constexpr bool operator==(frechet const&, frechet const&) = default;

@@ -94,5 +94,5 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
     }
 
     // Bissection arithmétique (défaut).
-    inline constexpr auto arithmetic_midpoint = [](double lo, double hi) { return sd::fmul(lo, 0.5) + sd::fmul(hi, 0.5); };
+    inline constexpr auto arithmetic_midpoint = [](double lo, double hi) { return sd::unfused_mul(lo, 0.5) + sd::unfused_mul(hi, 0.5); };
 }

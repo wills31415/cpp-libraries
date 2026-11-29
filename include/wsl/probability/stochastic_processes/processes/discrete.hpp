@@ -37,7 +37,7 @@
 #include <wsl/probability/stochastic_processes/trajectory.hpp>
 #include <wsl/probability/convolution.hpp>
 #include <wsl/random/uniform.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <algorithm>
 #include <cstddef>
@@ -73,8 +73,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
 
         constexpr double p() const noexcept { return p_; }
         constexpr interval<std::int64_t> support() const noexcept { return {-1, 1}; }
-        constexpr double mean() const noexcept { return detail::sd::fmul(2.0, p_) - 1; }
-        constexpr double variance() const noexcept { return detail::sd::fmul(4.0, detail::sd::fmul(p_, 1 - p_)); }
+        constexpr double mean() const noexcept { return detail::sd::unfused_mul(2.0, p_) - 1; }
+        constexpr double variance() const noexcept { return detail::sd::unfused_mul(4.0, detail::sd::unfused_mul(p_, 1 - p_)); }
 
         constexpr double pmf(std::int64_t k) const noexcept { auto const& X = *this; return k == 1 ? X.p_ : k == -1 ? 1 - X.p_ : 0.0; }
         constexpr double cdf(std::int64_t k) const noexcept { auto const& X = *this; return k < -1 ? 0.0 : k < 1 ? 1 - X.p_ : 1.0; }
@@ -170,8 +170,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
         constexpr L const& step() const noexcept { return step_; }
         constexpr state_type start() const noexcept { return start_; }
         // E[X_n] = start + n E[pas], Var X_n = n Var pas.
-        constexpr double mean(std::size_t n) const noexcept requires has_mean<L> { return double(start_) + detail::sd::fmul(double(n), double(step_.mean())); }
-        constexpr double variance(std::size_t n) const noexcept requires has_variance<L> { return detail::sd::fmul(double(n), double(step_.variance())); }
+        constexpr double mean(std::size_t n) const noexcept requires has_mean<L> { return double(start_) + detail::sd::unfused_mul(double(n), double(step_.mean())); }
+        constexpr double variance(std::size_t n) const noexcept requires has_variance<L> { return detail::sd::unfused_mul(double(n), double(step_.variance())); }
 
         // Pas entiers : somme entière (saturée). Pas réels : somme paresseuse exacte, arrondie
         // une fois (pas tirés paresseusement si la loi le permet, sinon pas arrondis sommés
@@ -300,7 +300,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
                     {
                         double const f = a[r][c] / a[c][c];
                         for (std::size_t j = c; j <= k; ++j)
-                            a[r][j] = a[r][j] - detail::sd::fmul(f, a[c][j]);
+                            a[r][j] = a[r][j] - detail::sd::unfused_mul(f, a[c][j]);
                     }
             }
             std::vector<double> pi(k);
@@ -465,7 +465,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
             for (std::size_t i = 0; i < dimension(); ++i)
             {
                 double const p = alpha_[i] / a;
-                v[i] = fp::fmul(fp::fmul(fp::fmul(n, p), 1 - p), (n + a) / (1 + a));
+                v[i] = fp::unfused_mul(fp::unfused_mul(fp::unfused_mul(n, p), 1 - p), (n + a) / (1 + a));
             }
             return v;
         }
@@ -763,7 +763,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
             // Σ_{i<n} P(le client i ouvre une table) par la récurrence E[K_{i+1}] = E[K_i] + (θ + d E[K_i])/(θ + i)
             double k = 0;
             for (std::size_t i = 0; i < n_; ++i)
-                k = k + (theta_ + detail::sd::fmul(d_, k)) / (theta_ + double(i));
+                k = k + (theta_ + detail::sd::unfused_mul(d_, k)) / (theta_ + double(i));
             return k;
         }
 
@@ -812,7 +812,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
             };
             for (std::size_t i = 1; i < sizes.size(); ++i)                  // θ + i d
             {
-                auto const [h, e] = detail::sd::two_sum(theta_, detail::sd::fmul(double(i), d_));
+                auto const [h, e] = detail::sd::two_sum(theta_, detail::sd::unfused_mul(double(i), d_));
                 add_log(h, e, false);
             }
             for (std::size_t i = 1; i < n_; ++i)                            // (θ + 1)_{n−1}

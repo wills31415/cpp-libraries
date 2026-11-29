@@ -26,7 +26,7 @@
 #include <wsl/random/detail/ziggurat_tables.hpp>
 #include <wsl/probability/law.hpp>
 #include <wsl/random/uniform.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <algorithm>
 #include <cstddef>
@@ -55,7 +55,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
                 std::uint64_t const b = random::random_bits(g);
                 auto const i = static_cast<std::size_t>(b & 0xff);
                 bool const negative = ((b >> 8) & 1) != 0;
-                double const x = sd::fmul(static_cast<double>(b >> 11) * 0x1p-53, ziggurat_x[i]);
+                double const x = sd::unfused_mul(static_cast<double>(b >> 11) * 0x1p-53, ziggurat_x[i]);
                 if (x < ziggurat_x[i + 1])                                  // dans le rectangle : 99 % des cas
                     return negative ? -x : x;
                 if (i == 0)                                                 // queue : R + a, a = −log(U₁)/R,
@@ -63,14 +63,14 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
                     double a = 0, t = 0;
                     do
                     {
-                        a = sd::fmul(-wsl::random::detail::pm::log(uniform_positive(g)), ziggurat_inv_r);
+                        a = sd::unfused_mul(-wsl::random::detail::pm::log(uniform_positive(g)), ziggurat_inv_r);
                         t = -wsl::random::detail::pm::log(uniform_positive(g));
-                    } while (t + t < sd::fmul(a, a));
+                    } while (t + t < sd::unfused_mul(a, a));
                     double const y = ziggurat_r + a;
                     return negative ? -y : y;
                 }
-                double const y = ziggurat_f[i] + sd::fmul(random::uniform_real<double>(g, wsl::exact), ziggurat_f[i + 1] - ziggurat_f[i]);
-                if (y < wsl::random::detail::pm::exp(sd::fmul(sd::fmul(x, x), -0.5)))  // dans le coin, sous la courbe
+                double const y = ziggurat_f[i] + sd::unfused_mul(random::uniform_real<double>(g, wsl::exact), ziggurat_f[i + 1] - ziggurat_f[i]);
+                if (y < wsl::random::detail::pm::exp(sd::unfused_mul(sd::unfused_mul(x, x), -0.5)))  // dans le coin, sous la courbe
                     return negative ? -x : x;
             }
         }
@@ -166,8 +166,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             if (a >= 0x1p-480)                                              // sinon e^{−z²/2} s'arrondit à 1
             {
                 auto const [s, s_error] = fp::two_product(z_hi, z_hi);
-                double const s_lo = s_error + fp::fmul(2.0, fp::fmul(z_hi, z_lo));
-                e = detail::exp_scaled(fp::fmul(s, -0.5), fp::fmul(s_lo, -0.5));
+                double const s_lo = s_error + fp::unfused_mul(2.0, fp::unfused_mul(z_hi, z_lo));
+                e = detail::exp_scaled(fp::unfused_mul(s, -0.5), fp::unfused_mul(s_lo, -0.5));
             }
             detail::scaled const c = detail::normalized(detail::inv_sqrt_2pi_hi, detail::inv_sqrt_2pi_lo);
             return static_cast<T>(detail::rounded(X.with_sigma([&](auto const& s) { return e * c / s; })));
@@ -181,13 +181,13 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto const [z_hi, z_lo] = X.with_sigma([&](auto const& s) { return detail::standardize(x, X.mean_, s); });
             double const a = detail::magnitude(z_hi);
             if (!(a < 0x1p500))                                             // z²/2 domine (−∞ compris) ; NaN
-                return static_cast<T>(-fp::fmul(fp::fmul(z_hi, z_hi), 0.5));
+                return static_cast<T>(-fp::unfused_mul(fp::unfused_mul(z_hi, z_hi), 0.5));
             double y_hi = 0, y_lo = 0;
             if (a >= 0x1p-480)
             {
                 auto const [s, s_error] = fp::two_product(z_hi, z_hi);
-                y_hi = fp::fmul(s, 0.5);
-                y_lo = fp::fmul(s_error + fp::fmul(2.0, fp::fmul(z_hi, z_lo)), 0.5);
+                y_hi = fp::unfused_mul(s, 0.5);
+                y_lo = fp::unfused_mul(s_error + fp::unfused_mul(2.0, fp::unfused_mul(z_hi, z_lo)), 0.5);
             }
             auto const [l_hi, l_lo] = X.log_sigma();
             auto const [s1, e1] = fp::two_sum(-y_hi, -l_hi);
@@ -257,7 +257,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr T sample(G& g, approximate_t) const
         {
             auto const& X = *this;
-            return static_cast<T>(double(X.mean_) + detail::sd::fmul(double(X.stddev()), detail::ziggurat_normal(g)));
+            return static_cast<T>(double(X.mean_) + detail::sd::unfused_mul(double(X.stddev()), detail::ziggurat_normal(g)));
         }
 
         // Égalité en loi : même moyenne, même variance exacte.
@@ -299,7 +299,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             if (sd_ != 0)
                 return detail::log_precise(double(sd_));
             auto const [hi, lo] = detail::log(var_);
-            return {detail::sd::fmul(hi, 0.5), detail::sd::fmul(lo, 0.5)};
+            return {detail::sd::unfused_mul(hi, 0.5), detail::sd::unfused_mul(lo, 0.5)};
         }
 
         // z/√2 en double-double.
@@ -310,7 +310,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             if (z_hi == 0 || !detail::is_finite(z_hi))
                 return {z_hi, 0.0};
             auto const [m, m_error] = fp::two_product(z_hi, detail::inv_sqrt2_hi);
-            auto const [hi, lo] = fp::fast_two_sum(m, m_error + (fp::fmul(z_hi, detail::inv_sqrt2_lo) + fp::fmul(z_lo, detail::inv_sqrt2_hi)));
+            auto const [hi, lo] = fp::fast_two_sum(m, m_error + (fp::unfused_mul(z_hi, detail::inv_sqrt2_lo) + fp::unfused_mul(z_lo, detail::inv_sqrt2_hi)));
             return {hi, lo};
         }
 

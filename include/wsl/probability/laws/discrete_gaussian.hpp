@@ -26,7 +26,7 @@
 #include <wsl/probability/laws/geometric.hpp>
 #include <wsl/probability/law.hpp>
 #include <wsl/random/uniform.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <cstdint>
 #include <limits>
@@ -58,7 +58,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 throw std::domain_error("wsl::probability::laws::discrete_gaussian : il faut |location| < 2^52 et 0 < scale < 2^40");
             namespace sd = detail::sd;
             auto const [s2, s2_error] = sd::two_product(sigma_, sigma_);
-            two_s2_ = {sd::fmul(s2, 2.0), sd::fmul(s2_error, 2.0)};
+            two_s2_ = {sd::unfused_mul(s2, 2.0), sd::unfused_mul(s2_error, 2.0)};
             center_ = static_cast<I>(mu_ < 0 ? -detail::floor_small(0.5 - mu_) : detail::floor_small(mu_ + 0.5));
             moments m = sums();
             log_z_ = detail::log(m.z);
@@ -112,8 +112,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return low;
             if (u == 1)
                 return high;
-            double const guess = X.mu_ + sd::fmul(detail::normal_quantile_guess(u), X.sigma_);
-            I const span = static_cast<I>(sd::fmul(40.0, X.sigma_)) + 40;   // hors de μ ± 40σ + 40 : masse < 2^-1100
+            double const guess = X.mu_ + sd::unfused_mul(detail::normal_quantile_guess(u), X.sigma_);
+            I const span = static_cast<I>(sd::unfused_mul(40.0, X.sigma_)) + 40;   // hors de μ ± 40σ + 40 : masse < 2^-1100
             I const lo = X.center_ - span, hi = X.center_ + span;
             auto const ge = [&](I k) {
                 auto const [v, is_f] = X.distribution(k);
@@ -129,7 +129,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             namespace sd = detail::sd;
             double const t = detail::floor_small(X.sigma_) + 1;
             double const delta = X.mu_ - double(X.center_);                 // |δ| <= ½, exact
-            double const shift = sd::fmul(X.sigma_, X.sigma_) / sd::fmul(2.0, sd::fmul(t, t)) + detail::magnitude(delta) / t;
+            double const shift = sd::unfused_mul(X.sigma_, X.sigma_) / sd::unfused_mul(2.0, sd::unfused_mul(t, t)) + detail::magnitude(delta) / t;
             geometric<I> const magnitude({.p = -wsl::random::detail::pm::expm1(-1.0 / t)});
             for (;;)
             {
@@ -139,7 +139,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                     continue;
                 double const dd = negative ? -double(d) : double(d);
                 double const e = dd - delta;
-                double const exponent = (double(d) / t - shift) - sd::fmul(e, e) / sd::fmul(2.0, sd::fmul(X.sigma_, X.sigma_));
+                double const exponent = (double(d) / t - shift) - sd::unfused_mul(e, e) / sd::unfused_mul(2.0, sd::unfused_mul(X.sigma_, X.sigma_));
                 double const accept = wsl::random::detail::pm::exp(exponent);
                 if (random::bernoulli_trial(accept < 1 ? accept : 1.0, g))
                     return X.center_ + (negative ? -d : d);
@@ -174,26 +174,26 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 for (int m = 1; m <= 2; ++m)
                 {
                     double const md = m;
-                    double const w = sd::fmul(sd::fmul(2.0, sd::fmul(pi, pi)), sd::fmul(sd::fmul(sigma_, sigma_), sd::fmul(md, md)));
+                    double const w = sd::unfused_mul(sd::unfused_mul(2.0, sd::unfused_mul(pi, pi)), sd::unfused_mul(sd::unfused_mul(sigma_, sigma_), sd::unfused_mul(md, md)));
                     if (w > 800)
                         break;
                     double const e = wsl::random::detail::pm::exp(-w);
                     double const f = mu_ - detail::floor_small(mu_);       // exact
-                    double const angle = sd::fmul(sd::fmul(2.0, pi), sd::fmul(md, f));
+                    double const angle = sd::unfused_mul(sd::unfused_mul(2.0, pi), sd::unfused_mul(md, f));
                     double const cs = wsl::random::detail::pm::cos(angle), si = wsl::random::detail::pm::sin(angle);
-                    c += sd::fmul(2.0, sd::fmul(e, cs));
-                    sn += sd::fmul(md, sd::fmul(e, si));
-                    v += sd::fmul(2.0, sd::fmul(1.0 - sd::fmul(2.0, w), sd::fmul(e, cs)));
+                    c += sd::unfused_mul(2.0, sd::unfused_mul(e, cs));
+                    sn += sd::unfused_mul(md, sd::unfused_mul(e, si));
+                    v += sd::unfused_mul(2.0, sd::unfused_mul(1.0 - sd::unfused_mul(2.0, w), sd::unfused_mul(e, cs)));
                 }
                 detail::scaled const base = detail::normalized(sigma_, 0.0) * detail::normalized(detail::sqrt2_hi, detail::sqrt2_lo)
                                           * detail::sqrt(detail::normalized(detail::pi_hi, detail::pi_lo));       // σ√(2π)
                 auto const [one_c, one_c_error] = sd::fast_two_sum(1.0, c);
                 detail::scaled const z = base * detail::normalized(one_c, one_c_error);
                 // E[X] − μ = −4πσ² Σ m e^{…} sin/(1 + c) ; E[(X − μ)²] = σ² (1 + v)/(1 + c)
-                double const shift = -sd::fmul(sd::fmul(4.0, pi), sd::fmul(sd::fmul(sigma_, sigma_), sn)) / (1 + c);
+                double const shift = -sd::unfused_mul(sd::unfused_mul(4.0, pi), sd::unfused_mul(sd::unfused_mul(sigma_, sigma_), sn)) / (1 + c);
                 double const second = detail::rounded(detail::normalized(sigma_, 0.0) * detail::normalized(sigma_, 0.0)
                                                       * detail::normalized(1 + v, 0.0) / detail::normalized(one_c, one_c_error));
-                return {z, mu_ + shift, second - sd::fmul(shift, shift)};
+                return {z, mu_ + shift, second - sd::unfused_mul(shift, shift)};
             }
             // somme directe autour de c
             detail::sd::double_double z{0.0, 0.0}, first{0.0, 0.0}, second{0.0, 0.0};
@@ -224,7 +224,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr part distribution(I k) const noexcept
         {
             bool const lower = k < center_;
-            I const span = static_cast<I>(detail::sd::fmul(40.0, sigma_)) + 40;   // hors de c ± span : masse < 2^-1100
+            I const span = static_cast<I>(detail::sd::unfused_mul(40.0, sigma_)) + 40;   // hors de c ± span : masse < 2^-1100
             if (lower ? k < center_ - span : k > center_ + span)
                 return {{0.0, 0.0, 0}, lower};
             I j = lower ? k : k + 1;
@@ -237,7 +237,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                     break;
                 auto const w = detail::unscaled(detail::exp_scaled(e.hi, e.lo));
                 total = detail::sum(total, w);
-                if (step > 0 && w.hi < detail::sd::fmul(total.hi, 0x1p-112))
+                if (step > 0 && w.hi < detail::sd::unfused_mul(total.hi, 0x1p-112))
                     break;
                 j = lower ? j - 1 : j + 1;
             }

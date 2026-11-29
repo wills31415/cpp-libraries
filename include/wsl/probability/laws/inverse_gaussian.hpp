@@ -33,7 +33,7 @@
 #include <wsl/probability/law.hpp>
 #include <wsl/probability/laws/normal.hpp>
 #include <wsl/random/uniform.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <bit>
 #include <cstdint>
@@ -96,11 +96,11 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
             if (s.e < 500)
             {
                 auto const [s_hi, s_lo] = unscaled(s);
-                v = 1.0 / sd::fmul(s_hi, s_hi);
+                v = 1.0 / sd::unfused_mul(s_hi, s_hi);
             }
             double series = 0;
             for (int k = 5; k >= 1; --k)                                    // −v (1 − 3v (1 − 5v …))
-                series = sd::fmul(-static_cast<double>(2 * k - 1), sd::fmul(v, 1.0 + series));
+                series = sd::unfused_mul(-static_cast<double>(2 * k - 1), sd::unfused_mul(v, 1.0 + series));
             auto const [t_hi, t_lo] = sd::fast_two_sum(1.0, series);
             return normalized(inv_sqrt_2pi_hi, inv_sqrt_2pi_lo) * normalized(t_hi, t_lo) / s;
         }
@@ -148,7 +148,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
                     power = mul(power, d);
                     auto const term = negated(mul(r[k], power));
                     t = sum(t, term);
-                    if (magnitude(term.hi) < sd::fmul(magnitude(t.hi), 0x1p-82))
+                    if (magnitude(term.hi) < sd::unfused_mul(magnitude(t.hi), 0x1p-82))
                         break;
                 }
             }
@@ -320,10 +320,10 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             namespace fp = detail::sd;
             double const mu = W.mu_, lambda = W.lambda_;
             double const z = detail::native_sample(normal<double>({.mean = 0.0, .stddev = 1.0}), g);
-            double const w = fp::fmul(mu, fp::fmul(z, z));
-            double const s = wsl::random::detail::pm::sqrt(fp::fmul(w, fp::fmul(4.0, lambda) + w));
-            double const x2 = mu + fp::fmul(mu, (w + s) / fp::fmul(2.0, lambda));
-            double const x1 = fp::fmul(mu, mu / x2);
+            double const w = fp::unfused_mul(mu, fp::unfused_mul(z, z));
+            double const s = wsl::random::detail::pm::sqrt(fp::unfused_mul(w, fp::unfused_mul(4.0, lambda) + w));
+            double const x2 = mu + fp::unfused_mul(mu, (w + s) / fp::unfused_mul(2.0, lambda));
+            double const x1 = fp::unfused_mul(mu, mu / x2);
             return static_cast<T>(random::bernoulli_trial(mu / (mu + x1), g) ? x1 : x2);
         }
 

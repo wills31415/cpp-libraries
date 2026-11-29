@@ -31,7 +31,7 @@
 #include <wsl/probability/detail/discrete.hpp>
 #include <wsl/probability/law.hpp>
 #include <wsl/probability/laws/normal.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <limits>
 #include <random>
@@ -49,7 +49,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         constexpr scaled skew_normal_density(double alpha, sd::double_double t) noexcept
         {
             auto const t2 = mul(t, t);
-            double const e_hi = sd::fmul(t2.hi, -0.5), e_lo = sd::fmul(t2.lo, -0.5);
+            double const e_hi = sd::unfused_mul(t2.hi, -0.5), e_lo = sd::unfused_mul(t2.lo, -0.5);
             if (!(e_hi > -1500))
                 return {0.0, 0.0, 0};
             scaled const phi = normal_lower_scaled(mul({alpha, 0.0}, t));
@@ -67,17 +67,17 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         };
         constexpr log_slope skew_normal_slope(double alpha, double t) noexcept
         {
-            double const u = sd::fmul(alpha, t);
+            double const u = sd::unfused_mul(alpha, t);
             double r = 0;                                                   // φ(u)/Φ(u)
             if (u < -30)
                 r = -u - 1 / u;
             else
             {
-                double const big_phi = 0.5 * wsl::random::detail::pm::erfc(-sd::fmul(u, inv_sqrt2_hi));
-                r = big_phi > 0 ? sd::fmul(inv_sqrt_2pi_hi, wsl::random::detail::pm::exp(sd::fmul(-0.5, sd::fmul(u, u)))) / big_phi : -u;
+                double const big_phi = 0.5 * wsl::random::detail::pm::erfc(-sd::unfused_mul(u, inv_sqrt2_hi));
+                r = big_phi > 0 ? sd::unfused_mul(inv_sqrt_2pi_hi, wsl::random::detail::pm::exp(sd::unfused_mul(-0.5, sd::unfused_mul(u, u)))) / big_phi : -u;
             }
-            double const first = sd::fmul(alpha, r) - t;
-            double const second = -1 - sd::fmul(sd::fmul(alpha, alpha), sd::fmul(r, u + r));
+            double const first = sd::unfused_mul(alpha, r) - t;
+            double const second = -1 - sd::unfused_mul(sd::unfused_mul(alpha, alpha), sd::unfused_mul(r, u + r));
             return {first, second};
         }
 
@@ -89,13 +89,13 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
             auto const width = [alpha](sd::double_double t0) {
                 auto const [first, second] = skew_normal_slope(alpha, t0.hi);
                 double w = 1.0;
-                if (fp::fmul(magnitude(first), w) > 4.0)
+                if (fp::unfused_mul(magnitude(first), w) > 4.0)
                     w = 4.0 / magnitude(first);
-                if (fp::fmul(magnitude(second), fp::fmul(w, w)) > 1.0)
+                if (fp::unfused_mul(magnitude(second), fp::unfused_mul(w, w)) > 1.0)
                     w = 1.0 / wsl::random::detail::pm::sqrt(magnitude(second));
                 if (alpha != 0)                                             // Φ(αt) bascule sur 1/|α| autour de 0
                 {
-                    double const near = 1.0 / magnitude(alpha), half_distance = fp::fmul(magnitude(t0.hi), 0.5);
+                    double const near = 1.0 / magnitude(alpha), half_distance = fp::unfused_mul(magnitude(t0.hi), 0.5);
                     double const limit = near > half_distance ? near : half_distance;
                     if (w > limit)
                         w = limit;
@@ -153,7 +153,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 delta_ = a < 0 ? detail::negated(d) : d;
             }
             // √(2/π) = 2 · (1/√(2π))
-            auto const m = detail::mul(delta_, {sd::fmul(detail::inv_sqrt_2pi_hi, 2.0), sd::fmul(detail::inv_sqrt_2pi_lo, 2.0)});
+            auto const m = detail::mul(delta_, {sd::unfused_mul(detail::inv_sqrt_2pi_hi, 2.0), sd::unfused_mul(detail::inv_sqrt_2pi_lo, 2.0)});
             mu_z_ = m;
             // 1 − 2δ²/π = 1 − μ_z²
             variance_z_ = detail::sum({1.0, 0.0}, detail::negated(detail::mul(m, m)));
@@ -222,7 +222,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             detail::scaled const phi = detail::normal_lower_scaled(detail::mul({double(X.alpha_), 0.0}, z));
             if (phi.hi == 0 || !detail::is_finite(z2.hi))
                 return -std::numeric_limits<T>::infinity();
-            auto l = detail::sum({sd::ln2_hi, sd::ln2_lo}, {sd::fmul(z2.hi, -0.5), sd::fmul(z2.lo, -0.5)});
+            auto l = detail::sum({sd::ln2_hi, sd::ln2_lo}, {sd::unfused_mul(z2.hi, -0.5), sd::unfused_mul(z2.lo, -0.5)});
             l = detail::sum(l, {-detail::half_log_2pi_hi, -detail::half_log_2pi_lo});
             l = detail::sum(l, detail::log(phi));
             auto const lw = detail::log_precise(double(X.omega_));
@@ -240,8 +240,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto const& X = *this;
             normal<double> const N({.mean = 0.0, .stddev = 1.0});
             double const u = detail::native_sample(N, g), v = detail::native_sample(N, g);
-            double const z = v < detail::sd::fmul(double(X.alpha_), u) ? u : -u;
-            return static_cast<T>(double(X.xi_) + detail::sd::fmul(double(X.omega_), z));
+            double const z = v < detail::sd::unfused_mul(double(X.alpha_), u) ? u : -u;
+            return static_cast<T>(double(X.xi_) + detail::sd::unfused_mul(double(X.omega_), z));
         }
 
         friend constexpr bool operator==(skew_normal const& a, skew_normal const& b) noexcept { return a.xi_ == b.xi_ && a.omega_ == b.omega_ && a.alpha_ == b.alpha_; }
@@ -296,7 +296,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             };
             double const sigma = wsl::random::detail::pm::sqrt(variance_z_.hi);
             double const q = detail::standard_quantile(t).hi;
-            double const start = mu_z_.hi + sd::fmul(sigma, upper ? -q : q);
+            double const start = mu_z_.hi + sd::unfused_mul(sigma, upper ? -q : q);
             return detail::solve_part(evaluate, !upper, t, {.start = start, .max_step = 8},
                                       [](double z, int side) { return side > 0 ? z - 4 : z + 4; }, detail::arithmetic_midpoint, 300);
         }

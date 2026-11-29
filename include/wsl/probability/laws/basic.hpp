@@ -18,7 +18,7 @@
 #include <wsl/random/detail/arithmetic.hpp>
 #include <wsl/probability/law.hpp>
 #include <wsl/random/uniform.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <concepts>
 #include <cstdint>
@@ -70,7 +70,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr T mean() const noexcept
         {
             double const a = low_, b = high_;
-            return static_cast<T>(detail::is_finite(a + b) ? (a + b) * 0.5 : detail::sd::fmul(a, 0.5) + detail::sd::fmul(b, 0.5));
+            return static_cast<T>(detail::is_finite(a + b) ? (a + b) * 0.5 : detail::sd::unfused_mul(a, 0.5) + detail::sd::unfused_mul(b, 0.5));
         }
         constexpr T median() const noexcept { return mean(); }
 
@@ -83,7 +83,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             int const e = sd::exponent_of(d);
             double const dn = sd::scale_by_power_of_two(d, -e), dl = sd::scale_by_power_of_two(d_error, -e);
             auto const [s, s_error] = sd::two_product(dn, dn);
-            double const s_lo = s_error + sd::fmul(2.0, sd::fmul(dn, dl));
+            double const s_lo = s_error + sd::unfused_mul(2.0, sd::unfused_mul(dn, dl));
             return static_cast<T>(sd::scale_by_power_of_two(detail::divide(s, s_lo, 12.0, 0.0), 2 * (e + doubled)));
         }
         constexpr T skewness() const noexcept { return 0; }
@@ -176,7 +176,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 auto const [d, e] = detail::sd::two_sum(b, -a);
                 return {d, e, 0};
             }
-            auto const [d, e] = detail::sd::two_sum(detail::sd::fmul(b, 0.5), -detail::sd::fmul(a, 0.5));
+            auto const [d, e] = detail::sd::two_sum(detail::sd::unfused_mul(b, 0.5), -detail::sd::unfused_mul(a, 0.5));
             return {d, e, 1};
         }
         // Valeur arrondie dans [low, high) (l'arrondi peut atteindre high).
@@ -219,7 +219,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr double mean() const noexcept
         {
             double const a = static_cast<double>(low_), b = static_cast<double>(high_);
-            return detail::is_finite(a + b) ? (a + b) * 0.5 : detail::sd::fmul(a, 0.5) + detail::sd::fmul(b, 0.5);
+            return detail::is_finite(a + b) ? (a + b) * 0.5 : detail::sd::unfused_mul(a, 0.5) + detail::sd::unfused_mul(b, 0.5);
         }
         // Médiane inférieure (pour un nombre pair de valeurs, toute valeur entre
         // les deux du milieu en est une).
@@ -230,10 +230,10 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             namespace sd = detail::sd;
             auto const [n, n_lo] = count();
             if (n > 0x1p500)
-                return sd::fmul(n, n) / 12.0;                                // impossible ici : n <= 2^64
+                return sd::unfused_mul(n, n) / 12.0;                                // impossible ici : n <= 2^64
             auto const [s, s_error] = sd::two_product(n, n);
             auto const [t, t_error] = sd::two_sum(s, -1.0);
-            return detail::divide(t, (t_error + s_error) + sd::fmul(2.0, sd::fmul(n, n_lo)), 12.0, 0.0);
+            return detail::divide(t, (t_error + s_error) + sd::unfused_mul(2.0, sd::unfused_mul(n, n_lo)), 12.0, 0.0);
         }
         constexpr double skewness() const noexcept { return low_ == high_ ? std::numeric_limits<double>::quiet_NaN() : 0.0; }   // a = b : loi dégénérée, 0/0
         constexpr double entropy() const noexcept
@@ -394,7 +394,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             if (p_ == 0 || p_ == 1)
                 return 0;
             namespace sp = wsl::random::detail::pm;
-            return -(detail::sd::fmul(p_, sp::log(p_)) + detail::sd::fmul(1.0 - p_, sp::log1p(-p_)));
+            return -(detail::sd::unfused_mul(p_, sp::log(p_)) + detail::sd::unfused_mul(1.0 - p_, sp::log1p(-p_)));
         }
 
         constexpr double pmf(bool k) const noexcept { auto const& X = *this; return k ? X.p_ : 1.0 - X.p_; }

@@ -40,7 +40,7 @@
 #include <wsl/probability/multivariate.hpp>
 #include <wsl/probability/laws/normal.hpp>
 #include <wsl/probability/laws/sphere.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <cstddef>
 #include <limits>
@@ -79,8 +79,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         // κ (cos t − 1) = −2κ sin²(t/2), 0 <= t <= π en double-double.
         constexpr sd::double_double von_mises_exponent(double kappa, sd::double_double t) noexcept
         {
-            auto const s = sine_dd(sd::fmul(t.hi, 0.5), sd::fmul(t.lo, 0.5));
-            return mul({sd::fmul(kappa, -2.0), 0.0}, mul(s, s));
+            auto const s = sine_dd(sd::unfused_mul(t.hi, 0.5), sd::unfused_mul(t.lo, 0.5));
+            return mul({sd::unfused_mul(kappa, -2.0), 0.0}, mul(s, s));
         }
 
         // ∫_a^b e^{κ (cos t − 1)} dt, 0 <= a <= b <= π en double-double, à l'échelle : marche
@@ -96,15 +96,15 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
                 return e.hi > -1500 ? exp_scaled(e.hi, e.lo) : scaled{0.0, 0.0, 0};
             };
             auto const width = [kappa](sd::double_double t0) {             // ½, 2/(κ |sin t₀|), √(½/(κ |cos t₀|))
-                auto const s = sine_dd(fp::fmul(t0.hi, 0.5), fp::fmul(t0.lo, 0.5));                  // sin(t₀/2)
-                auto const half_rest = sum({fp::fmul(pi_hi, 0.5), fp::fmul(pi_lo, 0.5)}, {-fp::fmul(t0.hi, 0.5), -fp::fmul(t0.lo, 0.5)});
+                auto const s = sine_dd(fp::unfused_mul(t0.hi, 0.5), fp::unfused_mul(t0.lo, 0.5));                  // sin(t₀/2)
+                auto const half_rest = sum({fp::unfused_mul(pi_hi, 0.5), fp::unfused_mul(pi_lo, 0.5)}, {-fp::unfused_mul(t0.hi, 0.5), -fp::unfused_mul(t0.lo, 0.5)});
                 auto const c = sine_dd(half_rest.hi, half_rest.lo);                                  // cos(t₀/2)
-                double const ks = fp::fmul(kappa, magnitude(fp::fmul(2.0, fp::fmul(s.hi, c.hi))));
-                double const kc = fp::fmul(kappa, magnitude(fp::fmul(c.hi, c.hi) - fp::fmul(s.hi, s.hi)));
+                double const ks = fp::unfused_mul(kappa, magnitude(fp::unfused_mul(2.0, fp::unfused_mul(s.hi, c.hi))));
+                double const kc = fp::unfused_mul(kappa, magnitude(fp::unfused_mul(c.hi, c.hi) - fp::unfused_mul(s.hi, s.hi)));
                 double w = 0.5;
-                if (fp::fmul(ks, w) > 2.0)
+                if (fp::unfused_mul(ks, w) > 2.0)
                     w = 2.0 / ks;
-                if (fp::fmul(kc, fp::fmul(w, w)) > 0.5)
+                if (fp::unfused_mul(kc, fp::unfused_mul(w, w)) > 0.5)
                     w = wsl::random::detail::pm::sqrt(0.5 / kc);
                 return w;
             };
@@ -147,15 +147,15 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 throw std::domain_error("wsl::probability::laws::von_mises : il faut location fini et concentration >= 0, fini");
             namespace fp = detail::sd;
             double const k = kappa_;
-            log_norm_ = {fp::fmul(detail::half_log_2pi_hi, 2.0), fp::fmul(detail::half_log_2pi_lo, 2.0)};   // log 2π
+            log_norm_ = {fp::unfused_mul(detail::half_log_2pi_hi, 2.0), fp::unfused_mul(detail::half_log_2pi_lo, 2.0)};   // log 2π
             if (k > 0)
                 log_norm_ = detail::sum(log_norm_, detail::log_scaled_bessel(0.0, k));
             // Best–Fisher : τ = 1 + √(1 + 4κ²), ρ = (τ − √(2τ))/(2κ), r = (1 + ρ²)/(2ρ).
             if (k >= 0x1p-30)
             {
-                double const tau = 1 + wsl::random::detail::pm::sqrt(1 + fp::fmul(4.0, fp::fmul(k, k)));
-                double const rho = (tau - wsl::random::detail::pm::sqrt(fp::fmul(2.0, tau))) / fp::fmul(2.0, k);
-                r_ = (1 + fp::fmul(rho, rho)) / fp::fmul(2.0, rho);
+                double const tau = 1 + wsl::random::detail::pm::sqrt(1 + fp::unfused_mul(4.0, fp::unfused_mul(k, k)));
+                double const rho = (tau - wsl::random::detail::pm::sqrt(fp::unfused_mul(2.0, tau))) / fp::unfused_mul(2.0, k);
+                r_ = (1 + fp::unfused_mul(rho, rho)) / fp::unfused_mul(2.0, rho);
             }
         }
 
@@ -227,13 +227,13 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             for (;;)
             {
                 double const u1 = random::uniform_real<double>(g, wsl::exact), u2 = detail::uniform_positive(g), u3 = random::uniform_real<double>(g, wsl::exact);
-                double const z = sp::cos(fp::fmul(detail::pi_hi, u1));
-                double const f = (1 + fp::fmul(V.r_, z)) / (V.r_ + z);
-                double const c = fp::fmul(k, V.r_ - f);
-                if (fp::fmul(c, 2 - c) - u2 > 0 || sp::log(c / u2) + 1 - c >= 0)
+                double const z = sp::cos(fp::unfused_mul(detail::pi_hi, u1));
+                double const f = (1 + fp::unfused_mul(V.r_, z)) / (V.r_ + z);
+                double const c = fp::unfused_mul(k, V.r_ - f);
+                if (fp::unfused_mul(c, 2 - c) - u2 > 0 || sp::log(c / u2) + 1 - c >= 0)
                 {
                     double const ff = f > 1 ? 1.0 : f < -1 ? -1.0 : f;
-                    double const angle = sp::atan2(sp::sqrt(fp::fmul(1 - ff, 1 + ff)), ff);   // arccos f
+                    double const angle = sp::atan2(sp::sqrt(fp::unfused_mul(1 - ff, 1 + ff)), ff);   // arccos f
                     return static_cast<T>(u3 < 0.5 ? mu - angle : mu + angle);
                 }
             }
@@ -256,9 +256,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             fp::double_double l{-log_norm_.hi, -log_norm_.lo};
             if (kappa_ == 0 || d == 0)
                 return l;
-            auto const s = detail::sine_dd(fp::fmul(d, 0.5), fp::fmul(d_error, 0.5));
+            auto const s = detail::sine_dd(fp::unfused_mul(d, 0.5), fp::unfused_mul(d_error, 0.5));
             auto const s2 = detail::mul(s, s);
-            auto const e = detail::mul({fp::fmul(double(kappa_), -2.0), 0.0}, s2);
+            auto const e = detail::mul({fp::unfused_mul(double(kappa_), -2.0), 0.0}, s2);
             return detail::sum(l, e);
         }
 
@@ -303,8 +303,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             // G décroissante, D croissante ; densité g(φ) ; dans [0, fl(π)]
             auto const evaluate = [&](fp::double_double phi) {
                 detail::part_value r{value_at(phi), {0.0, 0.0, 0}, phi};
-                auto const sh = detail::sine_dd(fp::fmul(phi.hi, 0.5), fp::fmul(phi.lo, 0.5));
-                auto const e = detail::mul({fp::fmul(double(kappa_), -2.0), 0.0}, detail::mul(sh, sh));
+                auto const sh = detail::sine_dd(fp::unfused_mul(phi.hi, 0.5), fp::unfused_mul(phi.lo, 0.5));
+                auto const e = detail::mul({fp::unfused_mul(double(kappa_), -2.0), 0.0}, detail::mul(sh, sh));
                 if (r.value.hi != 0 && e.hi > -1500)
                     r.slope = detail::exp_scaled(e.hi, e.lo) * inv_norm;
                 return r;
@@ -314,7 +314,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 detail::scaled const at_pi = value_at({detail::pi_hi, 0.0});
                 if (at_pi.hi != 0 && detail::compare(at_pi, {target, 0.0}) > 0)
                 {
-                    detail::scaled const g_pi = detail::exp_scaled(fp::fmul(double(kappa_), -2.0), 0.0) * inv_norm;
+                    detail::scaled const g_pi = detail::exp_scaled(fp::unfused_mul(double(kappa_), -2.0), 0.0) * inv_norm;
                     auto const d = detail::unscaled(detail::normalized(target, 0.0) / g_pi);
                     return detail::sum({detail::pi_hi, detail::pi_lo}, detail::negated(d));
                 }
@@ -323,12 +323,12 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             if (kappa_ > 0)                                                 // départ : loi normale d'écart type 1/√κ
             {
                 auto const z = detail::standard_quantile(t);               // < 0
-                phi = -fp::fmul(z.hi, 1.0 / wsl::random::detail::pm::sqrt(double(kappa_)));
+                phi = -fp::unfused_mul(z.hi, 1.0 / wsl::random::detail::pm::sqrt(double(kappa_)));
                 if (!(phi < 3.0))
                     phi = 3.0;
             }
             else
-                phi = fp::fmul(detail::pi_hi, 1.0 - fp::fmul(2.0, t));
+                phi = fp::unfused_mul(detail::pi_hi, 1.0 - fp::unfused_mul(2.0, t));
             if (!(phi > 0))
                 phi = 0x1p-30;
             return detail::solve_part(evaluate, head, target, {.start = phi, .lo = 0, .hi = detail::pi_hi},
@@ -392,7 +392,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 double const q = a == 0 ? 0.0 : detail::rounded(detail::normalized(a, 0.0) / r);
                 v = static_cast<T>(v < 0 ? -q : q);
             }
-            double const p = double(n), nu = fp::fmul(p, 0.5) - 1;
+            double const p = double(n), nu = fp::unfused_mul(p, 0.5) - 1;
             double const k = kappa_;
             if (k == 0)
                 log_c_plus_kappa_ = {-detail::log_sphere_area(n).hi, -detail::log_sphere_area(n).lo};
@@ -405,9 +405,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 log_c_plus_kappa_ = detail::sum(l, {-b.hi, -b.lo});
                 // Wood : b = (p − 1)/(2κ + √(4κ² + (p − 1)²)), x₀ = (1 − b)/(1 + b), c = κx₀ + (p − 1) log(1 − x₀²).
                 double const m = p - 1;
-                b_ = m / (fp::fmul(2.0, k) + wsl::random::detail::pm::sqrt(fp::fmul(fp::fmul(4.0, k), k) + fp::fmul(m, m)));
+                b_ = m / (fp::unfused_mul(2.0, k) + wsl::random::detail::pm::sqrt(fp::unfused_mul(fp::unfused_mul(4.0, k), k) + fp::unfused_mul(m, m)));
                 x0_ = (1 - b_) / (1 + b_);
-                c_ = fp::fmul(k, x0_) + fp::fmul(m, wsl::random::detail::pm::log(fp::fmul(1 - x0_, 1 + x0_)));
+                c_ = fp::unfused_mul(k, x0_) + fp::unfused_mul(m, wsl::random::detail::pm::log(fp::unfused_mul(1 - x0_, 1 + x0_)));
             }
         }
 
@@ -431,7 +431,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             double const a = mean_resultant_length();
             value_type m = detail::make_vector<T, N>(dimension());
             for (std::size_t i = 0; i < dimension(); ++i)
-                m[i] = static_cast<T>(detail::sd::fmul(a, double(mu_[i])));
+                m[i] = static_cast<T>(detail::sd::unfused_mul(a, double(mu_[i])));
             return m;
         }
         // −(log C_p + κ) + κ (1 − A_p)
@@ -473,24 +473,24 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             if (F.kappa_ == 0)
                 return detail::uniform_direction<T, N>(n, g);
             double const m = double(n) - 1, k = F.kappa_;
-            beta<double> const z_law({.alpha = fp::fmul(m, 0.5), .beta = fp::fmul(m, 0.5)});
+            beta<double> const z_law({.alpha = fp::unfused_mul(m, 0.5), .beta = fp::unfused_mul(m, 0.5)});
             double w = 0;
             for (;;)
             {
                 double const z = detail::native_sample(z_law, g);
                 double const u = detail::uniform_positive(g);
-                w = (1 - fp::fmul(1 + F.b_, z)) / (1 - fp::fmul(1 - F.b_, z));
-                double const t = 1 - fp::fmul(F.x0_, w);
-                if (t > 0 && (fp::fmul(k, w) + fp::fmul(m, sp::log(t))) - F.c_ >= sp::log(u))
+                w = (1 - fp::unfused_mul(1 + F.b_, z)) / (1 - fp::unfused_mul(1 - F.b_, z));
+                double const t = 1 - fp::unfused_mul(F.x0_, w);
+                if (t > 0 && (fp::unfused_mul(k, w) + fp::unfused_mul(m, sp::log(t))) - F.c_ >= sp::log(u))
                     break;
             }
             // y = (w, √(1 − w²) v), v uniforme sur Sⁿ⁻², puis x = ±H y, H = I − 2uuᵀ/|u|², u = e₁ ∓ μ.
             auto const v = detail::uniform_direction<double, dynamic>(n - 1, g);
-            double const s = sp::sqrt(fp::fmul(1 - w, 1 + w));
+            double const s = sp::sqrt(fp::unfused_mul(1 - w, 1 + w));
             auto y = detail::make_vector<double, N>(n);
             y[0] = w;
             for (std::size_t i = 1; i < n; ++i)
-                y[i] = fp::fmul(s, v[i - 1]);
+                y[i] = fp::unfused_mul(s, v[i - 1]);
             bool const flip = F.mu_[0] < 0;                                 // u = e₁ + μ, x = −H y : |u|² >= 2
             auto u = detail::make_vector<double, N>(n);
             for (std::size_t i = 0; i < n; ++i)
@@ -505,10 +505,10 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                     x[i] = static_cast<T>(y[i]);
                 return x;
             }
-            double const f = fp::fmul(2.0, (uy.hi + uy.lo) / (uu.hi + uu.lo));
+            double const f = fp::unfused_mul(2.0, (uy.hi + uy.lo) / (uu.hi + uu.lo));
             for (std::size_t i = 0; i < n; ++i)
             {
-                double const hy = y[i] - fp::fmul(f, u[i]);
+                double const hy = y[i] - fp::unfused_mul(f, u[i]);
                 x[i] = static_cast<T>(flip ? -hy : hy);
             }
             return x;
@@ -517,7 +517,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         friend constexpr bool operator==(von_mises_fisher const& a, von_mises_fisher const& b) noexcept { return a.mu_ == b.mu_ && a.kappa_ == b.kappa_; }
 
     private:
-        constexpr double nu() const noexcept { return detail::sd::fmul(double(dimension()), 0.5) - 1; }
+        constexpr double nu() const noexcept { return detail::sd::unfused_mul(double(dimension()), 0.5) - 1; }
 
         // κ (μᵀx − 1) + log C_p + κ ; −∞ hors de la sphère.
         constexpr detail::sd::double_double log_density(value_type const& x) const noexcept

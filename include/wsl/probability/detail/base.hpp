@@ -6,7 +6,7 @@
 
 #include <wsl/measure_theory/reference_measures.hpp>
 #include <wsl/modes.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 #include <wsl/random/detail/rational.hpp>
 #include <wsl/random/engines.hpp>
 #include <wsl/random/uniform.hpp>

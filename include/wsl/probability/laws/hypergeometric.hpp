@@ -26,7 +26,7 @@
 #include <wsl/probability/detail/loader.hpp>
 #include <wsl/probability/law.hpp>
 #include <wsl/random/uniform.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <cstdint>
 #include <limits>
@@ -222,7 +222,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             e = detail::sum(e, detail::negated(detail::deviance(n - x, rest.hi, rest.lo)));
             detail::scaled const r = detail::normalized(n, 0.0) / (detail::normalized(x, 0.0) * detail::normalized(n - x, 0.0));
             auto const l = detail::log(r);                                  // ½ log(n/(2π x (n − x)))
-            e = detail::sum(e, {sd::fmul(l.hi, 0.5), sd::fmul(l.lo, 0.5)});
+            e = detail::sum(e, {sd::unfused_mul(l.hi, 0.5), sd::unfused_mul(l.lo, 0.5)});
             return detail::sum(e, {-detail::half_log_2pi_hi, -detail::half_log_2pi_lo});
         }
 
@@ -280,7 +280,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 term = detail::mul(term, below ? ratio_down(j) : ratio_up(j));
                 j = below ? j - 1 : j + 1;
                 total = detail::sum(total, term);
-                if (detail::magnitude(term.hi) < detail::sd::fmul(total.hi, 0x1p-112))
+                if (detail::magnitude(term.hi) < detail::sd::unfused_mul(total.hi, 0x1p-112))
                     break;
             }
             return {detail::exp_scaled(l.hi, l.lo) * detail::normalized(total.hi, total.lo), below};

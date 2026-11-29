@@ -1,11 +1,11 @@
 #pragma once
 
-// Le calcul flottant des tirages et des lois, toujours portable (design/interfaces.md, décision
-// 42 : les lois n'ont pour l'instant que leur version portable) :
+// Le calcul flottant des tirages et des lois (design/interfaces.md, décision 51 : reproductible
+// à build égal ; les tirages exacts, mêmes bits partout) :
 //   sd  primitives de floating_point_arithmetic et noyaux de elementary_functions et
-//       special_functions (sd::two_sum, sd::fmul, sd::scaled…) ;
+//       special_functions (sd::two_sum, sd::unfused_mul, sd::scaled…) ;
 //   xd  le socle double-double de special_functions (detail::extended) ;
-//   pm  les fonctions publiques, figées en mode portable et approché (pm::exp, pm::lgamma…).
+//   pm  les fonctions publiques, figées en mode approché (pm::exp, pm::lgamma…).
 
 #include <wsl/elementary_functions.hpp>
 #include <wsl/floating_point_arithmetic.hpp>

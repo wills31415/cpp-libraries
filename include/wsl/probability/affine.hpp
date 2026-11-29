@@ -56,11 +56,11 @@ namespace wsl::inline WSL_DEFAULTS::probability
         constexpr double linear(double a, double x, double b) noexcept
         {
             if (b == 0)
-                return sd::fmul(a, x);
+                return sd::unfused_mul(a, x);
             if (a == 0 || x == 0)
                 return b;
             if (!is_finite(a) || !is_finite(x))
-                return sd::fmul(a, x) + b;
+                return sd::unfused_mul(a, x) + b;
             bool const negative = (a < 0) != (x < 0);
             return affine_scaled(b, negative, normalized(magnitude(a), 0.0) * normalized(magnitude(x), 0.0));
         }
@@ -115,17 +115,17 @@ namespace wsl::inline WSL_DEFAULTS::probability
     template <laws::law_real T>
     constexpr laws::cauchy<T> affine_closure(laws::cauchy<T> const& X, double a, double b)
     {
-        return laws::cauchy<T>({.location = static_cast<T>(detail::linear(a, double(X.location()), b)), .scale = static_cast<T>(detail::sd::fmul(detail::magnitude(a), double(X.scale())))});
+        return laws::cauchy<T>({.location = static_cast<T>(detail::linear(a, double(X.location()), b)), .scale = static_cast<T>(detail::sd::unfused_mul(detail::magnitude(a), double(X.scale())))});
     }
     template <laws::law_real T>
     constexpr laws::laplace<T> affine_closure(laws::laplace<T> const& X, double a, double b)
     {
-        return laws::laplace<T>({.location = static_cast<T>(detail::linear(a, double(X.location()), b)), .scale = static_cast<T>(detail::sd::fmul(detail::magnitude(a), double(X.scale())))});
+        return laws::laplace<T>({.location = static_cast<T>(detail::linear(a, double(X.location()), b)), .scale = static_cast<T>(detail::sd::unfused_mul(detail::magnitude(a), double(X.scale())))});
     }
     template <laws::law_real T>
     constexpr laws::logistic<T> affine_closure(laws::logistic<T> const& X, double a, double b)
     {
-        return laws::logistic<T>({.location = static_cast<T>(detail::linear(a, double(X.location()), b)), .scale = static_cast<T>(detail::sd::fmul(detail::magnitude(a), double(X.scale())))});
+        return laws::logistic<T>({.location = static_cast<T>(detail::linear(a, double(X.location()), b)), .scale = static_cast<T>(detail::sd::unfused_mul(detail::magnitude(a), double(X.scale())))});
     }
     template <laws::law_real T>
     constexpr laws::uniform<T> affine_closure(laws::uniform<T> const& X, double a, double b)
@@ -146,7 +146,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
     template <laws::law_real T>
     constexpr std::optional<laws::weibull<T>> scale_closure(laws::weibull<T> const& X, double c) noexcept
     {
-        auto const l = static_cast<T>(detail::sd::fmul(double(X.scale()), c));
+        auto const l = static_cast<T>(detail::sd::unfused_mul(double(X.scale()), c));
         if (!(l > 0) || !detail::is_finite(l))
             return std::nullopt;
         return laws::weibull<T>({.scale = l, .shape = X.shape()});
@@ -154,7 +154,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
     template <laws::law_real T>
     constexpr std::optional<laws::pareto<T>> scale_closure(laws::pareto<T> const& X, double c) noexcept
     {
-        auto const x = static_cast<T>(detail::sd::fmul(double(X.scale()), c));
+        auto const x = static_cast<T>(detail::sd::unfused_mul(double(X.scale()), c));
         if (!(x > 0) || !detail::is_finite(x))
             return std::nullopt;
         return laws::pareto<T>({.scale = x, .shape = X.shape()});
@@ -355,6 +355,6 @@ namespace wsl::inline WSL_DEFAULTS::probability
     {
         if (!(m.scale != 0) || !detail::is_finite(m.scale) || !detail::is_finite(m.shift))
             throw std::domain_error("wsl::probability::affine : il faut scale non nul et shift fini");
-        return affine_image<L>(Y.law(), {.scale = detail::sd::fmul(m.scale, Y.scale()), .shift = detail::linear(m.scale, Y.shift(), m.shift)});
+        return affine_image<L>(Y.law(), {.scale = detail::sd::unfused_mul(m.scale, Y.scale()), .shift = detail::linear(m.scale, Y.shift(), m.shift)});
     }
 }

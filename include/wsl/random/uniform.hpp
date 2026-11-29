@@ -171,7 +171,8 @@ namespace wsl::inline WSL_DEFAULTS::random
 
     // Réel uniforme sur [0, 1), dans le mode des étiquettes (design/interfaces.md, décisions 24
     // à 27) : approché par défaut (une valeur, grille de pas 2^-53), exact sur wsl::exact (chaque
-    // flottant x avec probabilité x⁺ − x, presque toujours une valeur). Les deux sont portables.
+    // flottant x avec probabilité x⁺ − x, presque toujours une valeur). Les deux, sans arrondi
+    // dépendant de la cible, rendent les mêmes bits partout.
     template <std::floating_point T = double, std::uniform_random_bit_generator G, class... M>
         requires(std::same_as<T, float> || std::same_as<T, double>) && mode_set<M...>
     constexpr T uniform_real(G& g, M...)

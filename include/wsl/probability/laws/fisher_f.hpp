@@ -24,7 +24,7 @@
 #include <wsl/probability/detail/loader.hpp>
 #include <wsl/probability/laws/gamma.hpp>
 #include <wsl/probability/law.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <limits>
 #include <random>
@@ -54,9 +54,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             double const a = half(d1_), b = half(d2_);
             double const sa = a >= 1 ? a : a + 1, sb = b >= 1 ? b : b + 1;
             d_a_ = sa - 1.0 / 3;
-            c_a_ = 1 / wsl::random::detail::pm::sqrt(fp::fmul(9.0, d_a_));
+            c_a_ = 1 / wsl::random::detail::pm::sqrt(fp::unfused_mul(9.0, d_a_));
             d_b_ = sb - 1.0 / 3;
-            c_b_ = 1 / wsl::random::detail::pm::sqrt(fp::fmul(9.0, d_b_));
+            c_b_ = 1 / wsl::random::detail::pm::sqrt(fp::unfused_mul(9.0, d_b_));
         }
 
         constexpr T d1() const noexcept { return d1_; }
@@ -109,7 +109,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return std::numeric_limits<T>::quiet_NaN();
             if (d2 <= 6)                                                    // variance finie, moment d'ordre 3 infini
                 return std::numeric_limits<T>::infinity();
-            return static_cast<T>((detail::sd::fmul(2.0, d1) + d2 - 2) * wsl::random::detail::pm::sqrt(8 * (d2 - 4)) / ((d2 - 6) * wsl::random::detail::pm::sqrt(d1 * (d1 + d2 - 2))));
+            return static_cast<T>((detail::sd::unfused_mul(2.0, d1) + d2 - 2) * wsl::random::detail::pm::sqrt(8 * (d2 - 4)) / ((d2 - 6) * wsl::random::detail::pm::sqrt(d1 * (d1 + d2 - 2))));
         }
         constexpr T excess_kurtosis() const noexcept
         {
@@ -119,7 +119,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return std::numeric_limits<T>::quiet_NaN();
             if (d2 <= 8)
                 return std::numeric_limits<T>::infinity();
-            double const num = fp::fmul(fp::fmul(d1, fp::fmul(5.0, d2) - 22), d1 + d2 - 2) + fp::fmul(fp::fmul(d2 - 4, d2 - 2), d2 - 2);
+            double const num = fp::unfused_mul(fp::unfused_mul(d1, fp::unfused_mul(5.0, d2) - 22), d1 + d2 - 2) + fp::unfused_mul(fp::unfused_mul(d2 - 4, d2 - 2), d2 - 2);
             return static_cast<T>(12 * num / (d1 * (d2 - 6) * (d2 - 8) * (d1 + d2 - 2)));
         }
         // H(bêta(a, b)) + log(b/a) + 2(ψ(a + b) − ψ(b)), ψ(n) − ψ(b) =
@@ -142,7 +142,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto const dn = detail::stirling_error_derivative(n_hi), dbb = detail::stirling_error_derivative(b);
             d = detail::sum(d, dn);
             d = detail::sum(d, {-dbb.hi, -dbb.lo});
-            h = detail::sum(h, {fp::fmul(d.hi, 2.0), fp::fmul(d.lo, 2.0)});
+            h = detail::sum(h, {fp::unfused_mul(d.hi, 2.0), fp::unfused_mul(d.lo, 2.0)});
             return static_cast<T>(h.hi + h.lo);
         }
 
@@ -212,9 +212,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             double ga = detail::marsaglia_tsang(X.d_a_, X.c_a_, g);
             double gb = detail::marsaglia_tsang(X.d_b_, X.c_b_, g);
             if (a < 1)
-                ga = fp::fmul(ga, wsl::random::detail::pm::exp(wsl::random::detail::pm::log(detail::uniform_positive(g)) / a));
+                ga = fp::unfused_mul(ga, wsl::random::detail::pm::exp(wsl::random::detail::pm::log(detail::uniform_positive(g)) / a));
             if (b < 1)
-                gb = fp::fmul(gb, wsl::random::detail::pm::exp(wsl::random::detail::pm::log(detail::uniform_positive(g)) / b));
+                gb = fp::unfused_mul(gb, wsl::random::detail::pm::exp(wsl::random::detail::pm::log(detail::uniform_positive(g)) / b));
             return static_cast<T>((ga / a) / (gb / b));
         }
 
@@ -229,8 +229,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto const [u, w] = fp::beta_inverse_xy(a, b, t, complement);
             // u (ou 1 − u) sous 2^-960 n'a plus tous ses bits : I_u(a, b) = uᵃ/(a B(a, b)) (1 + O(b u)),
             // d'où log u = (log p + log a + log B)/a, et x = (d₂/d₁) u/(1 − u) en un arrondi.
-            bool const tiny_u = u.hi < 0x1p-960 && fp::fmul(u.hi, b) < 0x1p-900;
-            bool const tiny_w = !tiny_u && w.hi < 0x1p-960 && fp::fmul(w.hi, a) < 0x1p-900;
+            bool const tiny_u = u.hi < 0x1p-960 && fp::unfused_mul(u.hi, b) < 0x1p-900;
+            bool const tiny_w = !tiny_u && w.hi < 0x1p-960 && fp::unfused_mul(w.hi, a) < 0x1p-900;
             if (tiny_u || tiny_w)
             {
                 double const s = tiny_u ? a : b;
@@ -258,7 +258,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(detail::rounded(x));
         }
 
-        static constexpr double half(T d) noexcept { return detail::sd::fmul(double(d), 0.5); }
+        static constexpr double half(T d) noexcept { return detail::sd::unfused_mul(double(d), 0.5); }
 
         // u = d₁x/(d₁x + d₂), 1 − u = d₂/(d₁x + d₂), en double-double.
         struct uv

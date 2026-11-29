@@ -384,7 +384,7 @@ int main()
 
     // ---- Loi jointe et image par une fonction ----------------------------------------
     {
-        namespace sp = wsl::special_functions::detail::pinned_approximate;   // fonctions figées en mode portable
+        namespace sp = wsl::special_functions::detail::pinned_approximate;   // fonctions figées en mode approché
         wr::normal const N({.mean = 0.0, .stddev = 1.0});
         wr::exponential const E({.rate = 2.0});
         wr::product_measure const J(N, E, wr::poisson({.mean = 3.0}));
@@ -456,7 +456,7 @@ int main()
         }, 1 << 9), 0xfb59f13d32d4c878);
         ok &= check("algebra functions", fingerprint([&] {
             namespace fp = wsl::random::detail::sd;
-            double const u = wr::uniform_real(x, wsl::exact), t = fp::fmul(20.0, u) - 10;
+            double const u = wr::uniform_real(x, wsl::exact), t = fp::unfused_mul(20.0, u) - 10;
             return bits(wr::cdf(Z, t)) ^ (bits(wr::quantile(Z, u)) << 1) ^ (bits(wr::cdf(T, t + 13)) << 2) ^ (bits(wr::quantile(T, u)) << 3)
                  ^ (bits(wr::cdf(M, t)) << 4) ^ (bits(wr::quantile(M, u)) << 5) ^ (bits(wr::cquantile(wr::gamma({.rate = 1.0, .shape = 0.5}), u)) << 6);
         }, 1 << 9), 0x22bda422ad262729);

@@ -10,13 +10,13 @@
 //   wsl::probability::laws::dirichlet<double, wsl::probability::dynamic>     // valeurs std::vector<double>, dimension donnée par les paramètres
 //   wsl::probability::square_matrix<double, 2> S{{1, 0.5}, {0.5, 2}};   // ligne par ligne
 //
-// Calcul (detail) : produits scalaires et sommes en double-double, produits par fmul ;
+// Calcul (detail) : produits scalaires et sommes en double-double, produits par unfused_mul ;
 // factorisation de Cholesky (Σ = L Lᵀ, L triangulaire inférieure) et résolution
 // triangulaire, bit-exactes.
 
 #include <wsl/random/detail/arithmetic.hpp>
 #include <wsl/probability/detail/loader.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <array>
 #include <cstddef>
@@ -228,10 +228,10 @@ namespace wsl::inline WSL_DEFAULTS::probability
         // log Γ_p(a) = p(p − 1)/4 log π + Σⱼ lgamma(a − j/2), a > (p − 1)/2, en double-double.
         constexpr sd::double_double log_multivariate_gamma(std::size_t p, double a) noexcept
         {
-            double const c = sd::fmul(double(p) * double(p - 1), 0.25);    // exact
+            double const c = sd::unfused_mul(double(p) * double(p - 1), 0.25);    // exact
             sd::double_double s = mul({c, 0.0}, {sd::log_pi_hi, sd::log_pi_lo});
             for (std::size_t j = 0; j < p; ++j)
-                s = sum(s, log_gamma(a - sd::fmul(double(j), 0.5)));
+                s = sum(s, log_gamma(a - sd::unfused_mul(double(j), 0.5)));
             return s;
         }
         // ψ_p(a) = Σⱼ ψ(a − j/2).
@@ -239,7 +239,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
         {
             sd::double_double s{0.0, 0.0};
             for (std::size_t j = 0; j < p; ++j)
-                s = sum(s, {wsl::random::detail::pm::digamma(a - sd::fmul(double(j), 0.5)), 0.0});
+                s = sum(s, {wsl::random::detail::pm::digamma(a - sd::unfused_mul(double(j), 0.5)), 0.0});
             return s.hi + s.lo;
         }
 

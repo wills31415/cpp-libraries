@@ -71,13 +71,6 @@ namespace wsl::inline WSL_DEFAULTS::floating_point_arithmetic::detail
         return opaque(a * b);
     }
 
-    // Ancien nom, encore employé par random et probability (#54).
-    template <class T>
-    constexpr T fmul(T a, T b) noexcept
-    {
-        return unfused_mul(a, b);
-    }
-
     // Somme et erreur exactes : a + b == sum + error exactement (Knuth).
     struct sum_error
     {

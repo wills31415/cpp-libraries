@@ -21,7 +21,7 @@
 #include <wsl/probability/law.hpp>
 #include <wsl/probability/multivariate.hpp>
 #include <wsl/probability/laws/normal.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <cstddef>
 #include <limits>
@@ -172,7 +172,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 if (!detail::is_finite(v))
                     return {v == v ? -std::numeric_limits<double>::infinity() : double(v), 0.0};
             auto const q = quadratic(x);
-            detail::sd::double_double l{detail::sd::fmul(q.hi, -0.5), detail::sd::fmul(q.lo, -0.5)};
+            detail::sd::double_double l{detail::sd::unfused_mul(q.hi, -0.5), detail::sd::unfused_mul(q.lo, -0.5)};
             l = detail::sum(l, {-log_det_half_.hi, -log_det_half_.lo});
             auto const c = detail::mul({double(dimension()), 0.0}, {detail::half_log_2pi_hi, detail::half_log_2pi_lo});
             return detail::sum(l, {-c.hi, -c.lo});

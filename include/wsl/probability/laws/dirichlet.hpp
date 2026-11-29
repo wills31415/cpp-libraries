@@ -24,7 +24,7 @@
 #include <wsl/probability/laws/gamma.hpp>
 #include <wsl/probability/law.hpp>
 #include <wsl/probability/multivariate.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <cstddef>
 #include <limits>

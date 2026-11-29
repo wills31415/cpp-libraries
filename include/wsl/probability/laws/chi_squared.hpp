@@ -39,7 +39,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr T degrees_of_freedom() const noexcept { return k_; }
         constexpr interval<T> support() const noexcept { return g_.support(); }
         constexpr T mean() const noexcept { return k_; }
-        constexpr T variance() const noexcept { return static_cast<T>(detail::sd::fmul(2.0, double(k_))); }
+        constexpr T variance() const noexcept { return static_cast<T>(detail::sd::unfused_mul(2.0, double(k_))); }
         constexpr T mode() const noexcept { return g_.mode(); }
         constexpr T skewness() const noexcept { return g_.skewness(); }
         constexpr T excess_kurtosis() const noexcept { return g_.excess_kurtosis(); }

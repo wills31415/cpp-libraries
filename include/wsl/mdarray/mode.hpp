@@ -132,7 +132,7 @@ namespace wsl::inline WSL_DEFAULTS
             {
                 using C = decltype(a * b);
                 if constexpr (std::is_floating_point_v<C>)
-                    return wsl::floating_point_arithmetic::detail::fmul(static_cast<C>(a), static_cast<C>(b));
+                    return wsl::floating_point_arithmetic::detail::unfused_mul(static_cast<C>(a), static_cast<C>(b));
                 else
                     return a * b;
             }

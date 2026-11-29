@@ -9,7 +9,7 @@
 // tombe à 2^-60 près (relativement) de p.
 
 #include <wsl/random/detail/arithmetic.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <limits>
 
@@ -113,6 +113,6 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
     // Φ⁻¹(p), p dans (0, 1), approché (point de départ des recherches).
     constexpr double normal_quantile_guess(double p) noexcept
     {
-        return -sd::fmul(sqrt2_hi, wsl::random::detail::pm::erfc_inv(2.0 * p));
+        return -sd::unfused_mul(sqrt2_hi, wsl::random::detail::pm::erfc_inv(2.0 * p));
     }
 }

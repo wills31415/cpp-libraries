@@ -30,7 +30,7 @@
 #include <wsl/probability/law.hpp>
 #include <wsl/probability/multivariate.hpp>
 #include <wsl/probability/laws/normal.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <cstddef>
 #include <limits>
@@ -82,9 +82,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
                 if (!cholesky(v, l))
                     throw std::domain_error("wsl::probability::laws::wishart : échelle non symétrique définie positive");
                 for (std::size_t i = 0; i < p; ++i)
-                    chi.push_back(gamma<double>(typename laws::gamma<double>::parameters{.scale = 2.0, .shape = sd::fmul(double(n) - double(i), 0.5)}));
+                    chi.push_back(gamma<double>(typename laws::gamma<double>::parameters{.scale = 2.0, .shape = sd::unfused_mul(double(n) - double(i), 0.5)}));
                 log_det_half = half_log_determinant(l);
-                log_gamma_p = log_multivariate_gamma(p, sd::fmul(double(n), 0.5));
+                log_gamma_p = log_multivariate_gamma(p, sd::unfused_mul(double(n), 0.5));
             }
 
             constexpr std::size_t dimension() const noexcept { return v.extent(0); }
@@ -94,11 +94,11 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
             {
                 double const p = double(dimension()), nn = n;
                 auto h = mul({p + 1, 0.0}, s);                              // ((p + 1)/2) log det V
-                h = sum(h, mul({sd::fmul(sd::fmul(p, p + 1), 0.5), 0.0}, {sd::ln2_hi, sd::ln2_lo}));
+                h = sum(h, mul({sd::unfused_mul(sd::unfused_mul(p, p + 1), 0.5), 0.0}, {sd::ln2_hi, sd::ln2_lo}));
                 h = sum(h, log_gamma_p);
-                auto const psi = product(sd::fmul(nn - p - 1, 0.5), multivariate_digamma(dimension(), sd::fmul(nn, 0.5)));
+                auto const psi = product(sd::unfused_mul(nn - p - 1, 0.5), multivariate_digamma(dimension(), sd::unfused_mul(nn, 0.5)));
                 h = sum(h, {-psi.hi, -psi.lo});
-                return sum(h, product(nn, sd::fmul(p, 0.5)));
+                return sum(h, product(nn, sd::unfused_mul(p, 0.5)));
             }
 
             constexpr interval<square_matrix<T, N>> matrix_support() const
@@ -118,7 +118,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
                 auto m = make_matrix<T, N>(dimension());
                 for (std::size_t i = 0; i < dimension(); ++i)
                     for (std::size_t j = 0; j < dimension(); ++j)
-                        m[i, j] = static_cast<T>(sd::fmul(c, double(v[i, j])));
+                        m[i, j] = static_cast<T>(sd::unfused_mul(c, double(v[i, j])));
                 return m;
             }
         };
@@ -176,7 +176,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         // Wᵢᵢ ~ Vᵢᵢ χ²(n) = gamma(n/2, échelle 2Vᵢᵢ)
         constexpr gamma<T> marginal(std::size_t i) const
         {
-            return gamma<T>(typename gamma<T>::parameters{.scale = static_cast<T>(detail::sd::fmul(2.0, double(b_.v[i, i]))), .shape = static_cast<T>(detail::sd::fmul(double(b_.n), 0.5))});
+            return gamma<T>(typename gamma<T>::parameters{.scale = static_cast<T>(detail::sd::unfused_mul(2.0, double(b_.v[i, i]))), .shape = static_cast<T>(detail::sd::unfused_mul(double(b_.n), 0.5))});
         }
 
         constexpr double log_pdf(value_type const& x) const
@@ -220,8 +220,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             double const nn = b_.n;
             auto l = detail::mul({nn - double(p) - 1, 0.0}, detail::half_log_determinant(lx));   // ((n − p − 1)/2) log det X
             auto const t = detail::trace_solve(b_.l, lx);                   // tr(V⁻¹ X)
-            l = detail::sum(l, {fp::fmul(t.hi, -0.5), fp::fmul(t.lo, -0.5)});
-            auto const c = detail::mul({fp::fmul(nn, fp::fmul(double(p), 0.5)), 0.0}, {fp::ln2_hi, fp::ln2_lo});
+            l = detail::sum(l, {fp::unfused_mul(t.hi, -0.5), fp::unfused_mul(t.lo, -0.5)});
+            auto const c = detail::mul({fp::unfused_mul(nn, fp::unfused_mul(double(p), 0.5)), 0.0}, {fp::ln2_hi, fp::ln2_lo});
             l = detail::sum(l, {-c.hi, -c.lo});
             auto const d = detail::mul({nn, 0.0}, b_.log_det_half);         // (n/2) log det V
             l = detail::sum(l, {-d.hi, -d.lo});
@@ -272,7 +272,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             double const p = double(dimension());
             auto h = b_.wishart_entropy({-b_.log_det_half.hi, -b_.log_det_half.lo});
             auto e = detail::sum({multivariate_digamma_half(), 0.0}, detail::mul({p, 0.0}, {fp::ln2_hi, fp::ln2_lo}));
-            e = detail::sum(e, {fp::fmul(b_.log_det_half.hi, -2.0), fp::fmul(b_.log_det_half.lo, -2.0)});
+            e = detail::sum(e, {fp::unfused_mul(b_.log_det_half.hi, -2.0), fp::unfused_mul(b_.log_det_half.lo, -2.0)});
             auto const t = detail::mul({p + 1, 0.0}, e);
             h = detail::sum(h, {-t.hi, -t.lo});
             return static_cast<T>(h.hi + h.lo);
@@ -312,7 +312,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         friend constexpr bool operator==(inverse_wishart const& a, inverse_wishart const& b) noexcept { return a.b_.n == b.b_.n && a.b_.v == b.b_.v; }
 
     private:
-        constexpr double multivariate_digamma_half() const noexcept { return detail::multivariate_digamma(dimension(), detail::sd::fmul(double(b_.n), 0.5)); }
+        constexpr double multivariate_digamma_half() const noexcept { return detail::multivariate_digamma(dimension(), detail::sd::unfused_mul(double(b_.n), 0.5)); }
 
         constexpr detail::sd::double_double log_density(value_type const& x) const
         {
@@ -326,13 +326,13 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return none;
             double const nu = b_.n;
             auto l = detail::mul({nu, 0.0}, b_.log_det_half);              // (ν/2) log det Ψ
-            auto const c = detail::mul({fp::fmul(nu, fp::fmul(double(p), 0.5)), 0.0}, {fp::ln2_hi, fp::ln2_lo});
+            auto const c = detail::mul({fp::unfused_mul(nu, fp::unfused_mul(double(p), 0.5)), 0.0}, {fp::ln2_hi, fp::ln2_lo});
             l = detail::sum(l, {-c.hi, -c.lo});
             l = detail::sum(l, {-b_.log_gamma_p.hi, -b_.log_gamma_p.lo});
             auto const d = detail::mul({nu + double(p) + 1, 0.0}, detail::half_log_determinant(lx));
             l = detail::sum(l, {-d.hi, -d.lo});
             auto const t = detail::trace_solve(lx, b_.l);                   // tr(Ψ X⁻¹) = ‖L_X⁻¹ L‖²
-            return detail::sum(l, {fp::fmul(t.hi, -0.5), fp::fmul(t.lo, -0.5)});
+            return detail::sum(l, {fp::unfused_mul(t.hi, -0.5), fp::unfused_mul(t.lo, -0.5)});
         }
 
         detail::wishart_base<T, N> b_;

@@ -23,7 +23,7 @@
 #include <wsl/random/detail/choice.hpp>
 #include <wsl/probability/law.hpp>
 #include <wsl/random/uniform.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <algorithm>
 #include <bit>
@@ -77,7 +77,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr double variance() const noexcept
         {
             double const m = mean();
-            auto const s = average([m](std::size_t i) { double const d = double(i) - m; return detail::sd::fmul(d, d); });
+            auto const s = average([m](std::size_t i) { double const d = double(i) - m; return detail::sd::unfused_mul(d, d); });
             return s.hi + s.lo;
         }
         constexpr I mode() const noexcept

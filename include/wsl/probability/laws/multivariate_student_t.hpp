@@ -26,7 +26,7 @@
 #include <wsl/probability/multivariate.hpp>
 #include <wsl/probability/laws/normal.hpp>
 #include <wsl/probability/laws/student_t.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <cstddef>
 #include <limits>
@@ -53,7 +53,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         constexpr multivariate_student_t(parameters p)
             : nu_(p.degrees_of_freedom), mu_(p.location), sigma_(p.scale), l_(detail::make_matrix<double, N>(p.location.size())),
-              chi_(typename gamma<double>::parameters{.scale = 2.0, .shape = detail::sd::fmul(double(p.degrees_of_freedom), 0.5)})
+              chi_(typename gamma<double>::parameters{.scale = 2.0, .shape = detail::sd::unfused_mul(double(p.degrees_of_freedom), 0.5)})
         {
             if (!(nu_ > 0) || !detail::is_finite(nu_))
                 throw std::domain_error("wsl::probability::laws::multivariate_student_t : il faut degrees_of_freedom > 0, fini");
@@ -66,15 +66,15 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 throw std::domain_error("wsl::probability::laws::multivariate_student_t : échelle non symétrique définie positive");
             namespace fp = detail::sd;
             double const n = double(dimension()), nu = nu_;
-            double const h = fp::fmul(nu, 0.5);
-            auto const [s_hi, s_lo] = fp::two_sum(h, fp::fmul(n, 0.5));     // (ν + n)/2
+            double const h = fp::unfused_mul(nu, 0.5);
+            auto const [s_hi, s_lo] = fp::two_sum(h, fp::unfused_mul(n, 0.5));     // (ν + n)/2
             half_sum_ = {s_hi, s_lo};
             // lgamma((ν + n)/2) − lgamma(ν/2) − (n/2) log(νπ) − ½ log det Σ
             auto c = detail::log_gamma(s_hi, s_lo);
             auto const lh = detail::log_gamma(h);
             c = detail::sum(c, {-lh.hi, -lh.lo});
             auto const lnp = detail::sum(detail::log_precise(nu), {fp::log_pi_hi, fp::log_pi_lo});
-            c = detail::sum(c, {-fp::fmul(lnp.hi, fp::fmul(n, 0.5)), -fp::fmul(lnp.lo, fp::fmul(n, 0.5))});
+            c = detail::sum(c, {-fp::unfused_mul(lnp.hi, fp::unfused_mul(n, 0.5)), -fp::unfused_mul(lnp.lo, fp::unfused_mul(n, 0.5))});
             log_det_half_ = detail::half_log_determinant(l_);
             constant_ = detail::sum(c, {-log_det_half_.hi, -log_det_half_.lo});
         }
@@ -115,7 +115,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             namespace fp = detail::sd;
             double const nu = nu_;
             // −constante + ((ν + n)/2)(ψ((ν + n)/2) − ψ(ν/2)) (ψ par special_functions)
-            double const d = wsl::random::detail::pm::digamma(half_sum_.hi + half_sum_.lo) - wsl::random::detail::pm::digamma(fp::fmul(nu, 0.5));
+            double const d = wsl::random::detail::pm::digamma(half_sum_.hi + half_sum_.lo) - wsl::random::detail::pm::digamma(fp::unfused_mul(nu, 0.5));
             auto h = detail::sum({-constant_.hi, -constant_.lo}, detail::mul(half_sum_, {d, 0.0}));
             return static_cast<T>(h.hi + h.lo);
         }

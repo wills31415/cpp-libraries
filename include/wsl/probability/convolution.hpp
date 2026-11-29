@@ -40,7 +40,7 @@
 #include <wsl/probability/law.hpp>
 #include <wsl/probability/laws/normal.hpp>
 #include <wsl/probability/laws/poisson.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <algorithm>
 #include <concepts>
@@ -218,7 +218,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
                 if (family_)
                     return static_cast<moment_type>(family_->skewness());
             double const v1 = x_.variance(), v2 = y_.variance(), v = v1 + v2;
-            double const k3 = fp::fmul(double(x_.skewness()), fp::fmul(v1, wsl::random::detail::pm::sqrt(v1))) + fp::fmul(double(y_.skewness()), fp::fmul(v2, wsl::random::detail::pm::sqrt(v2)));
+            double const k3 = fp::unfused_mul(double(x_.skewness()), fp::unfused_mul(v1, wsl::random::detail::pm::sqrt(v1))) + fp::unfused_mul(double(y_.skewness()), fp::unfused_mul(v2, wsl::random::detail::pm::sqrt(v2)));
             return static_cast<moment_type>(k3 / (v * wsl::random::detail::pm::sqrt(v)));
         }
         constexpr moment_type excess_kurtosis() const noexcept requires has_variance<L1> && has_variance<L2> && has_excess_kurtosis<L1> && has_excess_kurtosis<L2>
@@ -228,8 +228,8 @@ namespace wsl::inline WSL_DEFAULTS::probability
                 if (family_)
                     return static_cast<moment_type>(family_->excess_kurtosis());
             double const v1 = x_.variance(), v2 = y_.variance(), v = v1 + v2;
-            double const k4 = fp::fmul(double(x_.excess_kurtosis()), fp::fmul(v1, v1)) + fp::fmul(double(y_.excess_kurtosis()), fp::fmul(v2, v2));
-            return static_cast<moment_type>(k4 / fp::fmul(v, v));
+            double const k4 = fp::unfused_mul(double(x_.excess_kurtosis()), fp::unfused_mul(v1, v1)) + fp::unfused_mul(double(y_.excess_kurtosis()), fp::unfused_mul(v2, v2));
+            return static_cast<moment_type>(k4 / fp::unfused_mul(v, v));
         }
 
         // ---- Lois continues : seulement par une identité conditionnelle ----

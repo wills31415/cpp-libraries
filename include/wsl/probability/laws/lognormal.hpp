@@ -21,7 +21,7 @@
 #include <wsl/random/detail/arithmetic.hpp>
 #include <wsl/probability/law.hpp>
 #include <wsl/probability/laws/normal.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <limits>
 #include <random>
@@ -69,22 +69,22 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 auto const [e_hi, e_lo] = detail::unscaled(detail::exp_scaled(s_hi > 1400 ? 1400 : s_hi, s_lo));
                 m1 = detail::sum({e_hi, e_lo}, {-1.0, 0.0});
             }
-            auto const [t_hi, t_lo] = detail::sum({fp::fmul(double(mu_), 2.0), 0.0}, {s_hi, s_lo});
+            auto const [t_hi, t_lo] = detail::sum({fp::unfused_mul(double(mu_), 2.0), 0.0}, {s_hi, s_lo});
             if (t_hi > 1400 || s_hi > 1400)
                 return std::numeric_limits<T>::infinity();
             return static_cast<T>(detail::rounded(detail::normalized(m1.hi, m1.lo) * detail::exp_scaled(t_hi, t_lo)));
         }
         constexpr T skewness() const noexcept
         {
-            double const e = wsl::random::detail::pm::exp(detail::sd::fmul(double(sigma_), double(sigma_)));
-            return static_cast<T>(detail::sd::fmul(e + 2, wsl::random::detail::pm::sqrt(e - 1)));
+            double const e = wsl::random::detail::pm::exp(detail::sd::unfused_mul(double(sigma_), double(sigma_)));
+            return static_cast<T>(detail::sd::unfused_mul(e + 2, wsl::random::detail::pm::sqrt(e - 1)));
         }
         constexpr T excess_kurtosis() const noexcept
         {
             namespace fp = detail::sd;
-            double const e = wsl::random::detail::pm::exp(fp::fmul(double(sigma_), double(sigma_)));
-            double const e2 = fp::fmul(e, e);
-            return static_cast<T>(((fp::fmul(e2, e2) + fp::fmul(2.0, fp::fmul(e2, e))) + fp::fmul(3.0, e2)) - 6.0);
+            double const e = wsl::random::detail::pm::exp(fp::unfused_mul(double(sigma_), double(sigma_)));
+            double const e2 = fp::unfused_mul(e, e);
+            return static_cast<T>(((fp::unfused_mul(e2, e2) + fp::unfused_mul(2.0, fp::unfused_mul(e2, e))) + fp::unfused_mul(3.0, e2)) - 6.0);
         }
         // μ + log σ + (1 + log 2π)/2
         constexpr T entropy() const noexcept
@@ -111,8 +111,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             if (detail::magnitude(z_hi) >= 0x1p-480)
             {
                 auto const [s, s_error] = fp::two_product(z_hi, z_hi);
-                double const s_lo = s_error + fp::fmul(2.0, fp::fmul(z_hi, z_lo));
-                e = detail::exp_scaled(fp::fmul(s, -0.5), fp::fmul(s_lo, -0.5));
+                double const s_lo = s_error + fp::unfused_mul(2.0, fp::unfused_mul(z_hi, z_lo));
+                e = detail::exp_scaled(fp::unfused_mul(s, -0.5), fp::unfused_mul(s_lo, -0.5));
             }
             detail::scaled const c = detail::normalized(detail::inv_sqrt_2pi_hi, detail::inv_sqrt_2pi_lo);
             return static_cast<T>(detail::rounded(e * c / double(X.sigma_) / v));
@@ -130,7 +130,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return -std::numeric_limits<T>::infinity();
             auto const [z_hi, z_lo] = X.standard(v);
             auto const [s, s_error] = fp::two_product(z_hi, z_hi);
-            fp::double_double e{fp::fmul(s, -0.5), fp::fmul(s_error + fp::fmul(2.0, fp::fmul(z_hi, z_lo)), -0.5)};
+            fp::double_double e{fp::unfused_mul(s, -0.5), fp::unfused_mul(s_error + fp::unfused_mul(2.0, fp::unfused_mul(z_hi, z_lo)), -0.5)};
             auto const ls = detail::log_precise(double(X.sigma_)), lx = detail::log_precise(v);
             e = detail::sum(e, {-ls.hi, -ls.lo});
             e = detail::sum(e, {-lx.hi, -lx.lo});
@@ -189,7 +189,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr T sample(G& g, approximate_t) const
         {
             auto const& X = *this;
-            return static_cast<T>(wsl::random::detail::pm::exp(double(X.mu_) + detail::sd::fmul(double(X.sigma_), detail::ziggurat_normal(g))));
+            return static_cast<T>(wsl::random::detail::pm::exp(double(X.mu_) + detail::sd::unfused_mul(double(X.sigma_), detail::ziggurat_normal(g))));
         }
 
         friend constexpr bool operator==(lognormal const&, lognormal const&) = default;
@@ -200,7 +200,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         {
             namespace fp = detail::sd;
             auto const [s_hi, s_lo] = fp::two_product(double(sigma_), double(sigma_));
-            auto const y = detail::sum({mu, 0.0}, {fp::fmul(s_hi, c), fp::fmul(s_lo, c)});   // c σ² exact (c = ½, −1)
+            auto const y = detail::sum({mu, 0.0}, {fp::unfused_mul(s_hi, c), fp::unfused_mul(s_lo, c)});   // c σ² exact (c = ½, −1)
             if (y.hi > 1400)
                 return std::numeric_limits<T>::infinity();
             if (y.hi < -1500)
@@ -239,7 +239,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             if (z_hi != 0 && detail::magnitude(z_hi) < 0x1p500)
             {
                 auto const [m, m_error] = fp::two_product(z_hi, detail::inv_sqrt2_hi);
-                auto const [h, l] = fp::fast_two_sum(m, m_error + (fp::fmul(z_hi, detail::inv_sqrt2_lo) + fp::fmul(z_lo, detail::inv_sqrt2_hi)));
+                auto const [h, l] = fp::fast_two_sum(m, m_error + (fp::unfused_mul(z_hi, detail::inv_sqrt2_lo) + fp::unfused_mul(z_lo, detail::inv_sqrt2_hi)));
                 w_hi = h;
                 w_lo = l;
             }

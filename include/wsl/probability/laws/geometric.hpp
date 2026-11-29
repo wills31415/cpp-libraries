@@ -22,7 +22,7 @@
 #include <wsl/random/detail/arithmetic.hpp>
 #include <wsl/random/detail/lazy.hpp>
 #include <wsl/probability/law.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <cstdint>
 #include <limits>
@@ -82,7 +82,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         {
             if (p_ == 1)
                 return std::numeric_limits<double>::quiet_NaN();
-            return 6 + detail::sd::fmul(p_, p_) / (1 - p_);
+            return 6 + detail::sd::unfused_mul(p_, p_) / (1 - p_);
         }
         // −[(1 − p) log(1 − p) + p log p]/p = −((1 − p)/p) log(1 − p) − log p.
         constexpr double entropy() const noexcept
@@ -93,7 +93,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return 0;
             auto const [r_hi, r_lo] = detail::unscaled(failure() / p_);    // (1 − p)/p, normal ou nul
             auto const [m, m_error] = detail::product(r_hi, -log_q_.hi);
-            double const m_lo = m_error + (sd::fmul(r_hi, -log_q_.lo) - sd::fmul(r_lo, log_q_.hi));
+            double const m_lo = m_error + (sd::unfused_mul(r_hi, -log_q_.lo) - sd::unfused_mul(r_lo, log_q_.hi));
             auto const [s, s_error] = sd::two_sum(m, -l_hi);
             return s + (s_error + (m_lo - l_lo));
         }

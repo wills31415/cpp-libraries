@@ -24,7 +24,7 @@
 #include <wsl/probability/detail/discrete.hpp>
 #include <wsl/probability/law.hpp>
 #include <wsl/random/uniform.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <array>
 #include <cstdint>
@@ -108,7 +108,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::zipf_sums
             // (f(a) + f(b))/2 / a^p = (1 + (b/a)^p)/2
             auto const ratio_b = unscaled(power_ratio(b, a, p));
             dd r = sum(integral, {0.5, 0.0});
-            r = sum(r, {sd::fmul(ratio_b.hi, 0.5), sd::fmul(ratio_b.lo, 0.5)});
+            r = sum(r, {sd::unfused_mul(ratio_b.hi, 0.5), sd::unfused_mul(ratio_b.lo, 0.5)});
             // Σ_m B_{2m}/(2m)! (f^{(2m−1)}(b) − f^{(2m−1)}(a)) / a^p,
             // f^{(n)}(x) = p(p − 1)…(p − n + 1) x^{p−n} : (p)_n a^{−n} ((b/a)^{p−n} − 1)
             dd falling{p, 0.0};                                             // (p)_1
@@ -120,7 +120,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::zipf_sums
                 auto const rb = unscaled(power_ratio(b, a, p - n));         // (b/a)^{p−n}
                 dd const term = mul(mul(bernoulli[m - 1], mul(falling, scale)), sum(rb, {-1.0, 0.0}));
                 r = sum(r, term);
-                if (magnitude(term.hi) < sd::fmul(magnitude(r.hi), 0x1p-118))
+                if (magnitude(term.hi) < sd::unfused_mul(magnitude(r.hi), 0x1p-118))
                     break;
                 // (p)_{n+2} = (p)_n (p − n)(p − n − 1), a^{−n−2}
                 falling = mul(mul(falling, {p - n, 0.0}), {p - n - 1, 0.0});
@@ -242,7 +242,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return random::uniform_int(I(1), X.n_, g);
             for (;;)
             {
-                double const u = X.h_integral_n_ + sd::fmul(random::uniform_real<double>(g, wsl::exact), X.h_integral_x1_ - X.h_integral_n_);
+                double const u = X.h_integral_n_ + sd::unfused_mul(random::uniform_real<double>(g, wsl::exact), X.h_integral_x1_ - X.h_integral_n_);
                 double const x = X.h_integral_inverse(u);
                 double k = x + 0.5;
                 k = k < 1 ? 1 : k > double(X.n_) ? double(X.n_) : double(std::int64_t(k));
@@ -287,7 +287,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             double j = 2;
             for (; j <= n && j < a0; ++j)                                   // termes positifs
             {
-                double const c = order == 1 ? j - 1 : detail::sd::fmul(j - 1, j - 1);
+                double const c = order == 1 ? j - 1 : detail::sd::unfused_mul(j - 1, j - 1);
                 direct = detail::add_scaled(direct, z::power(j, -s_) * detail::normalized(c, 0.0));
             }
             if (j > n)
@@ -309,25 +309,25 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         static constexpr double helper1(double x) noexcept                 // log1p(x)/x
         {
             namespace sd = detail::sd;
-            return detail::magnitude(x) > 1e-8 ? wsl::random::detail::pm::log1p(x) / x : 1 - sd::fmul(x, 0.5 - sd::fmul(x, 1.0 / 3 - sd::fmul(0.25, x)));
+            return detail::magnitude(x) > 1e-8 ? wsl::random::detail::pm::log1p(x) / x : 1 - sd::unfused_mul(x, 0.5 - sd::unfused_mul(x, 1.0 / 3 - sd::unfused_mul(0.25, x)));
         }
         static constexpr double helper2(double x) noexcept                 // expm1(x)/x
         {
             namespace sd = detail::sd;
-            return detail::magnitude(x) > 1e-8 ? wsl::random::detail::pm::expm1(x) / x : 1 + sd::fmul(sd::fmul(x, 0.5), 1 + sd::fmul(x / 3, 1 + sd::fmul(0.25, x)));
+            return detail::magnitude(x) > 1e-8 ? wsl::random::detail::pm::expm1(x) / x : 1 + sd::unfused_mul(sd::unfused_mul(x, 0.5), 1 + sd::unfused_mul(x / 3, 1 + sd::unfused_mul(0.25, x)));
         }
         constexpr double h_integral(double x) const noexcept
         {
             double const l = wsl::random::detail::pm::log(x);
-            return detail::sd::fmul(helper2(detail::sd::fmul(1 - s_, l)), l);
+            return detail::sd::unfused_mul(helper2(detail::sd::unfused_mul(1 - s_, l)), l);
         }
-        constexpr double h(double x) const noexcept { return wsl::random::detail::pm::exp(detail::sd::fmul(-s_, wsl::random::detail::pm::log(x))); }
+        constexpr double h(double x) const noexcept { return wsl::random::detail::pm::exp(detail::sd::unfused_mul(-s_, wsl::random::detail::pm::log(x))); }
         constexpr double h_integral_inverse(double x) const noexcept
         {
-            double t = detail::sd::fmul(x, 1 - s_);
+            double t = detail::sd::unfused_mul(x, 1 - s_);
             if (t < -1)
                 t = -1;
-            return wsl::random::detail::pm::exp(detail::sd::fmul(helper1(t), x));
+            return wsl::random::detail::pm::exp(detail::sd::unfused_mul(helper1(t), x));
         }
         constexpr void setup_sampler() noexcept
         {

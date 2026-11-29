@@ -25,7 +25,7 @@
 #include <wsl/random/detail/arithmetic.hpp>
 #include <wsl/probability/law.hpp>
 #include <wsl/random/uniform.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <limits>
 #include <random>
@@ -183,8 +183,8 @@ namespace wsl::inline WSL_DEFAULTS::probability
             if (t == 1)
                 return upper ? low_ : high_;
             double const p = upper ? 1.0 - t : t, q = upper ? t : 1.0 - t;   // F_T, S_T (l'un des deux exact)
-            double const target_f = fa_ + fp::fmul(p, mass_);
-            value_type const x = target_f <= 0.5 ? wsl::probability::quantile(law_, target_f) : wsl::probability::cquantile(law_, sb_ + fp::fmul(q, mass_));
+            double const target_f = fa_ + fp::unfused_mul(p, mass_);
+            value_type const x = target_f <= 0.5 ? wsl::probability::quantile(law_, target_f) : wsl::probability::cquantile(law_, sb_ + fp::unfused_mul(q, mass_));
             return x < low_ ? low_ : x > high_ ? high_ : x;
         }
 
