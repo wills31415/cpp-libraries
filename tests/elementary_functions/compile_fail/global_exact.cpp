@@ -6,19 +6,17 @@
 
 // ERREUR 1 : pas de version exacte
 // ERREUR 2 : pas de version exacte
-// ERREUR 3 : pas de version exacte
 
 double f(double x)
 {
 #if CASE == 1
-    return wsl::elementary_functions::pow(x, 2.0);            // le défaut est exact
+    return wsl::special_functions::erf(x);                    // le défaut est exact
 #elif CASE == 2
-    return wsl::special_functions::erf(x);
-#elif CASE == 3
-    return wsl::elementary_functions::pow(x, 2.0, wsl::portable);   // l'étiquette de l'autre axe n'y change rien
+    return wsl::special_functions::lgamma(x, wsl::portable);  // l'étiquette de l'autre axe n'y change rien
 #else
     return wsl::elementary_functions::sqrt(x) + wsl::elementary_functions::exp(x)    // exactes
          + wsl::elementary_functions::log(x) + wsl::elementary_functions::atan2(x, 1.0) + wsl::elementary_functions::cbrt(x)
-         + wsl::elementary_functions::hypot(x, 1.0) + wsl::elementary_functions::pow(x, 2.0, wsl::approximate);
+         + wsl::elementary_functions::hypot(x, 1.0) + wsl::elementary_functions::pow(x, 2.0)
+         + wsl::special_functions::erf(x, wsl::approximate);  // approximation écrite en clair
 #endif
 }
