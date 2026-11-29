@@ -8,7 +8,7 @@
 
 #include <wsl/elementary_functions.hpp>
 #include <wsl/special_functions.hpp>
-#include <wsl/special_functions/detail/pinned_portable.hpp>
+#include <wsl/special_functions/detail/pinned_approximate.hpp>
 #include <wsl/special_functions.hpp>
 
 #include "data/special_elementary_reference.hpp"
@@ -23,7 +23,7 @@
 #include <span>
 #include <type_traits>
 
-namespace sp = wsl::special_functions::detail::pinned_portable;   // fonctions figées en mode portable
+namespace sp = wsl::special_functions::detail::pinned_approximate;   // fonctions figées en mode approché
 using reference_data::reference;
 using reference_data::reference2;
 using reference_data::reference3;
@@ -148,56 +148,57 @@ static_assert(sp::cbrt(27.0) == 3.0 && sp::cbrt(-8.0) == -2.0 && sp::hypot(3.0, 
 static_assert(sp::erf(0.5) == 0x1.0a7ef5c18edd2p-1 && sp::erfc(10.0) == sp::erfc(10.0));
 static_assert(sp::tgamma(5.0) == 24.0 && sp::lgamma(1.0) == 0.0 && sp::erf_inv(0.0) == 0.0 && sp::erfc_inv(1.0) == 0.0);
 
-constexpr double compile_time[] = {sp::exp(-3.7), sp::exp(123.456), sp::exp(-720.5), sp::log(0x1p-1070),
-                                   sp::log(3.0), sp::log(0.999999), sp::log(1e300)};
+// Compilation et exécution : mêmes bits pour l'exact (l'approché peut différer d'un arrondi
+// sous fusion en fma, décision 51).
+namespace exact_ef = wsl::elementary_functions;
+constexpr double compile_time[] = {exact_ef::exp(-3.7, wsl::exact), exact_ef::exp(123.456, wsl::exact),
+                                   exact_ef::exp(-720.5, wsl::exact), exact_ef::log(0x1p-1070, wsl::exact),
+                                   exact_ef::log(3.0, wsl::exact), exact_ef::log(0.999999, wsl::exact),
+                                   exact_ef::log(1e300, wsl::exact)};
 
 namespace sf = wsl::special_functions;
 
-// Fonctions spéciales dans les deux modes (design/interfaces.md, décisions 24 à 27, 38) :
-// déterministe (défaut ; fusion permise) et portable. Les fonctions élémentaires sont
+// Fonctions spéciales (fusion en fma permise, décision 51). Les fonctions élémentaires sont
 // vérifiées par elementary_functions.precision.
-template <class Mode>
-void check_special_mode(char const* mode)
+void check_special()
 {
-    std::printf("--- mode %s\n", mode);
-        check2<double>("cyl_bessel_i dbl", reference_data::cyl_bessel_i_double, [](double nu, double x) { return sf::cyl_bessel_i(nu, x, Mode{}); }, 0.51);
-        check2<float>("cyl_bessel_i flt", reference_data::cyl_bessel_i_float, [](float nu, float x) { return sf::cyl_bessel_i(nu, x, Mode{}); }, 0.5 + 0x1p-28);
-        check2<double>("gamma_p dbl", reference_data::gamma_p_double, [](double a, double x) { return sf::gamma_p(a, x, Mode{}); }, 0.51);
-        check2<double>("gamma_q dbl", reference_data::gamma_q_double, [](double a, double x) { return sf::gamma_q(a, x, Mode{}); }, 0.51);
-        check2<float>("gamma_p float", reference_data::gamma_p_float, [](float a, float x) { return sf::gamma_p(a, x, Mode{}); }, 0.5 + 0x1p-28);
-        check2<float>("gamma_q float", reference_data::gamma_q_float, [](float a, float x) { return sf::gamma_q(a, x, Mode{}); }, 0.5 + 0x1p-28);
-        check2<double>("gamma_p_inv dbl", reference_data::gamma_p_inv_double, [](double a, double p) { return sf::gamma_p_inv(a, p, Mode{}); }, 0.51);
-        check2<double>("gamma_q_inv dbl", reference_data::gamma_q_inv_double, [](double a, double q) { return sf::gamma_q_inv(a, q, Mode{}); }, 0.51);
-        check2<float>("gamma_p_inv flt", reference_data::gamma_p_inv_float, [](float a, float p) { return sf::gamma_p_inv(a, p, Mode{}); }, 0.5 + 0x1p-28);
-        check2<double>("lbeta dbl", reference_data::lbeta_double, [](double a, double b) { return sf::lbeta(a, b, Mode{}); }, 0.51);
-        check2<double>("beta dbl", reference_data::beta_double, [](double a, double b) { return sf::beta(a, b, Mode{}); }, 0.51);
-        check3<double>("ibeta dbl", reference_data::ibeta_double, [](double a, double b, double x) { return sf::ibeta(a, b, x, Mode{}); }, 0.51);
-        check3<double>("ibetac dbl", reference_data::ibetac_double, [](double a, double b, double x) { return sf::ibetac(a, b, x, Mode{}); }, 0.51);
-        check3<float>("ibeta float", reference_data::ibeta_float, [](float a, float b, float x) { return sf::ibeta(a, b, x, Mode{}); }, 0.5 + 0x1p-28);
-        check3<float>("ibetac float", reference_data::ibetac_float, [](float a, float b, float x) { return sf::ibetac(a, b, x, Mode{}); }, 0.5 + 0x1p-28);
-        check3<double>("ibeta_inv dbl", reference_data::ibeta_inv_double, [](double a, double b, double p) { return sf::ibeta_inv(a, b, p, Mode{}); }, 0.51);
-        check3<double>("ibetac_inv dbl", reference_data::ibetac_inv_double, [](double a, double b, double q) { return sf::ibetac_inv(a, b, q, Mode{}); }, 0.51);
-        check3<float>("ibeta_inv flt", reference_data::ibeta_inv_float, [](float a, float b, float p) { return sf::ibeta_inv(a, b, p, Mode{}); }, 0.5 + 0x1p-28);
-        check<double>("erf double", reference_data::erf_double, [](double x) { return sf::erf(x, Mode{}); }, 0.51);
-        check<double>("erfc double", reference_data::erfc_double, [](double x) { return sf::erfc(x, Mode{}); }, 0.51);
-        check<float>("erf float", reference_data::erf_float, [](float x) { return sf::erf(x, Mode{}); }, 0.5 + 0x1p-28);
-        check<float>("erfc float", reference_data::erfc_float, [](float x) { return sf::erfc(x, Mode{}); }, 0.5 + 0x1p-28);
-        check<double>("lgamma x>0", reference_data::lgamma_positive_double, [](double x) { return sf::lgamma(x, Mode{}); }, 0.51);
-        check<double>("tgamma double", reference_data::tgamma_double, [](double x) { return sf::tgamma(x, Mode{}); }, 0.51);
-        check<double>("digamma x>0", reference_data::digamma_double, [](double x) { return sf::digamma(x, Mode{}); }, 0.51);
-        check<float>("digamma float", reference_data::digamma_float, [](float x) { return sf::digamma(x, Mode{}); }, 0.5 + 0x1p-28);
-        check<float>("lgamma float", reference_data::lgamma_float, [](float x) { return sf::lgamma(x, Mode{}); }, 0.5 + 0x1p-28);
-        check<float>("tgamma float", reference_data::tgamma_float, [](float x) { return sf::tgamma(x, Mode{}); }, 0.5 + 0x1p-28);
-        check<double>("erf_inv dbl", reference_data::erf_inv_double, [](double y) { return sf::erf_inv(y, Mode{}); }, 0.51);
-        check<double>("erfc_inv dbl", reference_data::erfc_inv_double, [](double z) { return sf::erfc_inv(z, Mode{}); }, 0.51);
-        check<float>("erf_inv float", reference_data::erf_inv_float, [](float y) { return sf::erf_inv(y, Mode{}); }, 0.5 + 0x1p-28);
-        check<float>("erfc_inv flt", reference_data::erfc_inv_float, [](float z) { return sf::erfc_inv(z, Mode{}); }, 0.5 + 0x1p-28);
+        check2<double>("cyl_bessel_i dbl", reference_data::cyl_bessel_i_double, [](double nu, double x) { return sf::cyl_bessel_i(nu, x); }, 0.51);
+        check2<float>("cyl_bessel_i flt", reference_data::cyl_bessel_i_float, [](float nu, float x) { return sf::cyl_bessel_i(nu, x); }, 0.5 + 0x1p-28);
+        check2<double>("gamma_p dbl", reference_data::gamma_p_double, [](double a, double x) { return sf::gamma_p(a, x); }, 0.51);
+        check2<double>("gamma_q dbl", reference_data::gamma_q_double, [](double a, double x) { return sf::gamma_q(a, x); }, 0.51);
+        check2<float>("gamma_p float", reference_data::gamma_p_float, [](float a, float x) { return sf::gamma_p(a, x); }, 0.5 + 0x1p-28);
+        check2<float>("gamma_q float", reference_data::gamma_q_float, [](float a, float x) { return sf::gamma_q(a, x); }, 0.5 + 0x1p-28);
+        check2<double>("gamma_p_inv dbl", reference_data::gamma_p_inv_double, [](double a, double p) { return sf::gamma_p_inv(a, p); }, 0.51);
+        check2<double>("gamma_q_inv dbl", reference_data::gamma_q_inv_double, [](double a, double q) { return sf::gamma_q_inv(a, q); }, 0.51);
+        check2<float>("gamma_p_inv flt", reference_data::gamma_p_inv_float, [](float a, float p) { return sf::gamma_p_inv(a, p); }, 0.5 + 0x1p-28);
+        check2<double>("lbeta dbl", reference_data::lbeta_double, [](double a, double b) { return sf::lbeta(a, b); }, 0.51);
+        check2<double>("beta dbl", reference_data::beta_double, [](double a, double b) { return sf::beta(a, b); }, 0.51);
+        check3<double>("ibeta dbl", reference_data::ibeta_double, [](double a, double b, double x) { return sf::ibeta(a, b, x); }, 0.51);
+        check3<double>("ibetac dbl", reference_data::ibetac_double, [](double a, double b, double x) { return sf::ibetac(a, b, x); }, 0.51);
+        check3<float>("ibeta float", reference_data::ibeta_float, [](float a, float b, float x) { return sf::ibeta(a, b, x); }, 0.5 + 0x1p-28);
+        check3<float>("ibetac float", reference_data::ibetac_float, [](float a, float b, float x) { return sf::ibetac(a, b, x); }, 0.5 + 0x1p-28);
+        check3<double>("ibeta_inv dbl", reference_data::ibeta_inv_double, [](double a, double b, double p) { return sf::ibeta_inv(a, b, p); }, 0.51);
+        check3<double>("ibetac_inv dbl", reference_data::ibetac_inv_double, [](double a, double b, double q) { return sf::ibetac_inv(a, b, q); }, 0.51);
+        check3<float>("ibeta_inv flt", reference_data::ibeta_inv_float, [](float a, float b, float p) { return sf::ibeta_inv(a, b, p); }, 0.5 + 0x1p-28);
+        check<double>("erf double", reference_data::erf_double, [](double x) { return sf::erf(x); }, 0.51);
+        check<double>("erfc double", reference_data::erfc_double, [](double x) { return sf::erfc(x); }, 0.51);
+        check<float>("erf float", reference_data::erf_float, [](float x) { return sf::erf(x); }, 0.5 + 0x1p-28);
+        check<float>("erfc float", reference_data::erfc_float, [](float x) { return sf::erfc(x); }, 0.5 + 0x1p-28);
+        check<double>("lgamma x>0", reference_data::lgamma_positive_double, [](double x) { return sf::lgamma(x); }, 0.51);
+        check<double>("tgamma double", reference_data::tgamma_double, [](double x) { return sf::tgamma(x); }, 0.51);
+        check<double>("digamma x>0", reference_data::digamma_double, [](double x) { return sf::digamma(x); }, 0.51);
+        check<float>("digamma float", reference_data::digamma_float, [](float x) { return sf::digamma(x); }, 0.5 + 0x1p-28);
+        check<float>("lgamma float", reference_data::lgamma_float, [](float x) { return sf::lgamma(x); }, 0.5 + 0x1p-28);
+        check<float>("tgamma float", reference_data::tgamma_float, [](float x) { return sf::tgamma(x); }, 0.5 + 0x1p-28);
+        check<double>("erf_inv dbl", reference_data::erf_inv_double, [](double y) { return sf::erf_inv(y); }, 0.51);
+        check<double>("erfc_inv dbl", reference_data::erfc_inv_double, [](double z) { return sf::erfc_inv(z); }, 0.51);
+        check<float>("erf_inv float", reference_data::erf_inv_float, [](float y) { return sf::erf_inv(y); }, 0.5 + 0x1p-28);
+        check<float>("erfc_inv flt", reference_data::erfc_inv_float, [](float z) { return sf::erfc_inv(z); }, 0.5 + 0x1p-28);
 }
 
 int main()
 {
-    check_special_mode<wsl::deterministic_t>("déterministe");
-    check_special_mode<wsl::portable_t>("portable");
+    check_special();
     // Précision. Bornes : celles annoncées dans elementary.hpp.
     // lgamma, x < 0 : la réflexion retranche deux termes presque égaux près des
     // zéros de lgamma. Garantie : chaque résultat est à moins de 0,51 ulp, ou, à
@@ -240,12 +241,12 @@ int main()
         assert(absolute < 0x1p-58);
     }
 
-    // L'évaluation à la compilation donne les mêmes bits qu'à l'exécution.
+    // L'évaluation à la compilation donne les mêmes bits qu'à l'exécution (exact).
     volatile double inputs[] = {-3.7, 123.456, -720.5, 0x1p-1070, 3.0, 0.999999, 1e300};
     for (int i = 0; i < 3; ++i)
-        assert(sp::exp(double(inputs[i])) == compile_time[i]);
+        assert(exact_ef::exp(double(inputs[i]), wsl::exact) == compile_time[i]);
     for (int i = 3; i < 7; ++i)
-        assert(sp::log(double(inputs[i])) == compile_time[i]);
+        assert(exact_ef::log(double(inputs[i]), wsl::exact) == compile_time[i]);
 
     // exp : cas limites (Annexe F de C).
     assert(sp::exp(0.0) == 1.0 && sp::exp(-0.0) == 1.0);
@@ -521,7 +522,7 @@ int main()
 
     // Arguments entiers ou mêlés : en double, comme <cmath> ; même valeur que l'appel en double.
     {
-        namespace sp = wsl::special_functions::detail::pinned_portable;   // fonctions figées en mode portable
+        namespace sp = wsl::special_functions::detail::pinned_approximate;   // fonctions figées en mode approché
         static_assert(std::is_same_v<decltype(sp::hypot(3, 4.0f)), double> && std::is_same_v<decltype(sp::hypot(3.0f, 4.0f)), float>);
         static_assert(std::is_same_v<decltype(sp::ibeta(2, 3, 0.5f)), double> && std::is_same_v<decltype(sp::gamma_p(2, 1.5)), double>);
         static_assert(sp::hypot(3, 4) == 5.0 && sp::erf_inv(0) == 0.0);

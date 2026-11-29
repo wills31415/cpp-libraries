@@ -13,7 +13,7 @@
 #include <wsl/special_functions.hpp>
 #include <wsl/special_functions/detail/extended.hpp>
 #include <wsl/special_functions/detail/loader.hpp>
-#include <wsl/special_functions/detail/pinned_portable.hpp>
+#include <wsl/special_functions/detail/pinned_approximate.hpp>
 
 namespace wsl::inline WSL_DEFAULTS::random::detail
 {
@@ -24,5 +24,5 @@ namespace wsl::inline WSL_DEFAULTS::random::detail
         using namespace special_functions::detail;
     }
     namespace xd = special_functions::detail::extended;
-    namespace pm = special_functions::detail::pinned_portable;
+    namespace pm = special_functions::detail::pinned_approximate;
 }

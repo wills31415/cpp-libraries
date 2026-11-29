@@ -14,10 +14,9 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions::detail
     using namespace floating_point_arithmetic::detail;
 
         // h + l arrondi correctement, si (h, l) à ε près relativement le décide.
-        template <reproducibility_mode R>
         constexpr bool rounding_decided(double h, double l, double epsilon) noexcept
         {
-            double const d = mul<R>(h < 0 ? -h : h, epsilon);
+            double const d = (h < 0 ? -h : h) * epsilon;
             return h + (l - d) == h && h + (l + d) == h;
         }
 

@@ -1,7 +1,7 @@
 #pragma once
 
 // Interfaces publiques des fonctions élémentaires dans le mode des étiquettes (design/
-// interfaces.md, décisions 24 à 27, 38) : déterministe par défaut, wsl::portable sur demande ;
+// interfaces.md, décisions 24 à 27, 51) :
 // wsl::approximate accepté. wsl::exact n'est accepté que par les fonctions correctement
 // arrondies (EXACT vrai) : les autres le refusent à la compilation (décision 25).
 //
@@ -9,7 +9,7 @@
 //   WSL_EF_BINARY(nom, EXACT)                    nom(double, double, M...), nom(float, float, M...),
 //                                                arguments mêlés en double
 //
-// L'implémentation est detail::nom<R>(…), R le mode de reproductibilité.
+// L'implémentation est detail::nom(…).
 
 #include <wsl/modes.hpp>
 
@@ -29,7 +29,7 @@
     constexpr double name(double x, M...) noexcept                                                             \
     {                                                                                                          \
         WSL_EF_REFUSE_EXACT(name, EXACT);                                                                      \
-        return detail::name<reproducibility_of<M...>>(x);                                                      \
+        return detail::name(x);                                                      \
     }                                                                                                          \
     template <class... M>                                                                                      \
         requires mode_set<M...>                                                                                \
@@ -44,23 +44,23 @@
         return name(static_cast<double>(x), m...);                                                             \
     }
 
-// Fonction correctement arrondie sur wsl::exact : detail::nom_exact<R> et detail::nom_exact_float<R>.
+// Fonction correctement arrondie sur wsl::exact : detail::nom_exact et detail::nom_exact_float.
 #define WSL_EF_UNARY_EXACT(name, to_single)                                                                    \
     template <class... M>                                                                                      \
         requires mode_set<M...>                                                                                \
     constexpr double name(double x, M...) noexcept                                                             \
     {                                                                                                          \
         if constexpr (std::is_same_v<algorithm_of<M...>, exact_t>)                                             \
-            return detail::name##_exact<reproducibility_of<M...>>(x);                                          \
+            return detail::name##_exact(x);                                          \
         else                                                                                                   \
-            return detail::name<reproducibility_of<M...>>(x);                                                  \
+            return detail::name(x);                                                  \
     }                                                                                                          \
     template <class... M>                                                                                      \
         requires mode_set<M...>                                                                                \
     constexpr float name(float x, M... m) noexcept                                                             \
     {                                                                                                          \
         if constexpr (std::is_same_v<algorithm_of<M...>, exact_t>)                                             \
-            return detail::name##_exact_float<reproducibility_of<M...>>(x);                                    \
+            return detail::name##_exact_float(x);                                    \
         else                                                                                                   \
             return to_single(name(static_cast<double>(x), m...));                                              \
     }                                                                                                          \
@@ -77,7 +77,7 @@
     constexpr double name(double x, double y, M...) noexcept                                                   \
     {                                                                                                          \
         WSL_EF_REFUSE_EXACT(name, EXACT);                                                                      \
-        return detail::name<reproducibility_of<M...>>(x, y);                                                   \
+        return detail::name(x, y);                                                   \
     }                                                                                                          \
     template <class... M>                                                                                      \
         requires mode_set<M...>                                                                                \
@@ -99,16 +99,16 @@
     constexpr double name(double x, double y, M...) noexcept                                                   \
     {                                                                                                          \
         if constexpr (std::is_same_v<algorithm_of<M...>, exact_t>)                                             \
-            return detail::name##_exact<reproducibility_of<M...>>(x, y);                                       \
+            return detail::name##_exact(x, y);                                       \
         else                                                                                                   \
-            return detail::name<reproducibility_of<M...>>(x, y);                                               \
+            return detail::name(x, y);                                               \
     }                                                                                                          \
     template <class... M>                                                                                      \
         requires mode_set<M...>                                                                                \
     constexpr float name(float x, float y, M... m) noexcept                                                    \
     {                                                                                                          \
         if constexpr (std::is_same_v<algorithm_of<M...>, exact_t>)                                             \
-            return detail::name##_exact_float<reproducibility_of<M...>>(x, y);                                 \
+            return detail::name##_exact_float(x, y);                                 \
         else                                                                                                   \
             return to_single(name(static_cast<double>(x), static_cast<double>(y), m...));                      \
     }                                                                                                          \

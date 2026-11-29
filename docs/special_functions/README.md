@@ -15,7 +15,7 @@ reproductibles et `constexpr`, dans les deux modes comme
 ```cpp
 namespace sf = wsl::special_functions;
 double g = sf::tgamma(4.5);
-double q = sf::erfc(3.0, wsl::portable);
+double q = sf::erfc(3.0);
 double x = sf::gamma_p_inv(2.5, 0.15);
 ```
 

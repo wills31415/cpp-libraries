@@ -6,15 +6,18 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
-### special_functions
-- Rupture (mode déterministe seulement) : le socle double-double des fonctions incomplètes et
-  de Bessel (`detail/extended.hpp`, `detail/loader.hpp`) prend le mode de reproductibilité,
-  comme le reste des fonctions (décisions 38 et 42). `gamma_p`, `gamma_q`, leurs inverses,
-  `ibeta`, `ibetac`, leurs inverses, `beta`, `lbeta` et `cyl_bessel_i` sont donc déterministes
-  jusque dans leur socle : sans étiquette, sur une cible avec fma, leurs bits peuvent changer,
-  dans les mêmes bornes d'erreur ; `wsl::portable` rend les mêmes bits qu'avant (empreintes
-  inchangées). Vitesse inchangée (mesurée) : ces fonctions passent leur temps en divisions et
-  en séries, pas en barrières.
+### elementary_functions, special_functions, floating_point_arithmetic
+- Rupture : un seul mode de reproductibilité (décision 51, #53). Le compilateur peut désormais
+  fusionner les produits en fma partout : sur une cible avec fma (arm64, `-march=x86-64-v3`…),
+  une fonction approchée peut changer d'un arrondi par rapport à v0.4.0, dans les mêmes bornes
+  d'erreur ; sans fma (x86-64 de base), les bits sont ceux de v0.4.0 (empreintes inchangées).
+  `wsl::exact` rend toujours les mêmes bits partout. Le socle double-double des fonctions
+  incomplètes et de Bessel suit la même règle. Les étiquettes `wsl::deterministic` et
+  `wsl::portable` sont encore acceptées, sans effet, jusqu'à leur retrait (#56).
+- Interne : `fpa::mul<R>` et le paramètre de mode `R` disparaissent ; seule reste la barrière
+  de justesse `unfused_mul`. `detail::pinned_portable` devient `detail::pinned_approximate`
+  (figé en approché). Test `special_functions.no_contraction` retiré ; empreintes vérifiées
+  sur les cibles sans fma seulement.
 
 ## [0.4.0] — 2026-11-29
 

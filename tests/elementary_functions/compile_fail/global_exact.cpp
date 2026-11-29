@@ -12,7 +12,7 @@ double f(double x)
 #if CASE == 1
     return wsl::special_functions::erf(x);                    // le défaut est exact
 #elif CASE == 2
-    return wsl::special_functions::lgamma(x, wsl::portable);  // l'étiquette de l'autre axe n'y change rien
+    return wsl::special_functions::lgamma(x) + 1.0;           // un autre appel, même défaut
 #else
     return wsl::elementary_functions::sqrt(x) + wsl::elementary_functions::exp(x)    // exactes
          + wsl::elementary_functions::log(x) + wsl::elementary_functions::atan2(x, 1.0) + wsl::elementary_functions::cbrt(x)

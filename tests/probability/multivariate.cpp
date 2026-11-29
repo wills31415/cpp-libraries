@@ -80,8 +80,9 @@ namespace
 
     bool check(char const* name, std::uint64_t actual, std::uint64_t expected)
     {
-        bool const ok = actual == expected;
-        std::printf("%-22s %016llx %s\n", name, static_cast<unsigned long long>(actual), ok ? "ok" : "DIFFÉRENTE de l'empreinte attendue");
+        bool const same = actual == expected;
+        bool const ok = same || wsl::floating_point_arithmetic::detail::hardware_fma;   // approché : vérifié sans fma (décision 51)
+        std::printf("%-22s %016llx %s\n", name, static_cast<unsigned long long>(actual), same ? "ok" : ok ? "différente (cible avec fma : permis, décision 51)" : "DIFFÉRENTE de l'empreinte attendue");
         std::fflush(stdout);
         return ok;
     }

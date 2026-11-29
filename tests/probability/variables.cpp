@@ -174,7 +174,7 @@ int main()
 
     // ---- Lot 1d : fonctions de variables --------------------------------------------------------
     {
-        namespace sp = wsl::special_functions::detail::pinned_portable;   // fonctions figées en mode portable
+        namespace sp = wsl::special_functions::detail::pinned_approximate;   // fonctions figées en mode portable
         wr::variable const X{wr::normal({.mean = 0.2, .stddev = 0.7})};
         wr::variable const U{wr::uniform()};
         for (int i = 0; i < 1000; ++i)
@@ -203,7 +203,7 @@ int main()
                 hash = (hash ^ std::bit_cast<std::uint64_t>(v)) * 0x100000001b3;
         }
         std::printf("variables functions    %016llx\n", static_cast<unsigned long long>(hash));
-        assert(hash == 0x93f4e7f5ae31e15a);
+        assert(hash == 0x93f4e7f5ae31e15a || wsl::floating_point_arithmetic::detail::hardware_fma);   // approché : vérifié sans fma (décision 51)
     }
 
     // ---- Lot 2 : événements, probabilités, conditionnement --------------------------------------
@@ -282,7 +282,7 @@ int main()
         assert(std::abs(m / n - 1.5) < 0.06 && std::abs(q / n - (12 + 2.25)) < 0.4);
     }
 
-    // ---- Empreinte (bit-exacte sur toutes les plateformes) -----------------------------------
+    // ---- Empreinte (bit-exacte sur les cibles sans fma, décision 51) -------------------------------
     {
         wr::xoshiro256pp x(20261121);
         wr::variable const N{wr::normal({.mean = 1.0, .variance = 2.0})};
@@ -300,7 +300,7 @@ int main()
             add(d);
         }
         std::printf("variables              %016llx\n", static_cast<unsigned long long>(h));
-        assert(h == 0x0949c24e8827fb5f);
+        assert(h == 0x0949c24e8827fb5f || wsl::floating_point_arithmetic::detail::hardware_fma);   // approché : vérifié sans fma (décision 51)
     }
     // ---- Empreinte des événements et du conditionnement ---------------------------------------
     {
@@ -316,7 +316,7 @@ int main()
             h = (h ^ std::bit_cast<std::uint64_t>(c)) * 0x100000001b3;
         }
         std::printf("variables events       %016llx\n", static_cast<unsigned long long>(h));
-        assert(h == 0xd86c1f4992ee39c0);
+        assert(h == 0xd86c1f4992ee39c0 || wsl::floating_point_arithmetic::detail::hardware_fma);   // approché : vérifié sans fma (décision 51)
     }
     // ---- Empreinte des variables vectorielles ---------------------------------------------------
     {
@@ -332,7 +332,7 @@ int main()
             h = (h ^ std::uint64_t{c}) * 0x100000001b3;
         }
         std::printf("variables vectors      %016llx\n", static_cast<unsigned long long>(h));
-        assert(h == 0x7d67eaa28ed5efff);
+        assert(h == 0x7d67eaa28ed5efff || wsl::floating_point_arithmetic::detail::hardware_fma);   // approché : vérifié sans fma (décision 51)
     }
     std::printf("test_random_variables : ok\n");
 }
