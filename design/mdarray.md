@@ -450,7 +450,7 @@ réservés aux tenseurs (variances).
   sans effet sur le résultat ; axes sommés parcourus dans l'ordre de l'écriture (première
   apparition), indépendamment des dispositions ; sommes imbriquées calculées à leur niveau ;
   représentation interne libre.
-- **Calcul flottant** (✅ I9 et fusion, 2026-11-25) : ordre des sommes et réductions fixé par
+- **Calcul flottant** (✅ I9 et fusion, 2026-11-25 ; **révisé par la décision 51**, 2026-11-30 : un seul mode, fusion permise, fonctions de `ef` et `sf` figées en approché, `<cmath>` pour asin, acos et les hyperboliques ; plus d'étiquettes ni de `assume_portable` ; ce qui suit sur les deux modes est historique) : ordre des sommes et réductions fixé par
   la bibliothèque, par paires avec des feuilles en K accumulateurs (K fixé, comme NumPy) :
   reproductible, vectorisable, erreur en O(log n ε). Deux modes : **rapide** (fusion en `fma`
   permise, fonctions de `<cmath>` ; mêmes résultats pour un même programme, une même machine,

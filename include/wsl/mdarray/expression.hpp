@@ -262,8 +262,8 @@ namespace wsl::inline WSL_DEFAULTS
             }
 
             // Paquets de W valeurs consécutives (voies) : une opération qui traite un paquet
-            // entier (produit reproductible : une barrière par registre vectoriel au lieu
-            // d'une par produit, mode.hpp), sinon voie par voie ; mêmes bits que flat.
+            // entier (aucune depuis la décision 51, qui a retiré le produit à barrière
+            // vectorielle), sinon voie par voie ; mêmes bits que flat.
             // lane_barrier : l'expression contient une telle opération (sinon, la boucle
             // simple se vectorise déjà).
             using lane_value = value_type;
@@ -318,18 +318,6 @@ namespace wsl::inline WSL_DEFAULTS
             constexpr value_type operator[](mdposition<rank(), I> const& p) const
             {
                 return [&]<std::size_t... K>(std::index_sequence<K...>) { return (*this)[p[K]...]; }(std::make_index_sequence<rank()>{});
-            }
-
-            // Le même arbre, dans un mode (mode.hpp).
-            template <class Mode>
-            constexpr auto rebuild() &&
-            {
-                return std::apply(
-                    [&](auto&&... l) {
-                        return elementwise<decltype(with_mode_op<Mode>(std::move(op_))), decltype(with_mode<Mode>(std::move(l)))...>(
-                            with_mode_op<Mode>(std::move(op_)), with_mode<Mode>(std::move(l))...);
-                    },
-                    std::move(leaves_));
             }
 
             // Plages mémoire lues (aliasing, I12).
@@ -576,9 +564,9 @@ namespace wsl::inline WSL_DEFAULTS
         {                                                                                                              \
             static constexpr bool is_function = true;                                                                  \
             template <class T>                                                                                         \
-            constexpr auto operator()(T const& x) const -> decltype(std::name(x))                                      \
+            constexpr auto operator()(T const& x) const -> decltype(element_functions::name(x))                        \
             {                                                                                                          \
-                return std::name(x);                                                                                   \
+                return element_functions::name(x);                                                                                   \
             }                                                                                                          \
         };                                                                                                             \
     }                                                                                                                  \
@@ -596,9 +584,9 @@ namespace wsl::inline WSL_DEFAULTS
         {                                                                                                              \
             static constexpr bool is_function = true;                                                                  \
             template <class T, class U>                                                                                \
-            constexpr auto operator()(T const& x, U const& y) const -> decltype(std::name(x, y))                       \
+            constexpr auto operator()(T const& x, U const& y) const -> decltype(element_functions::name(x, y))         \
             {                                                                                                          \
-                return std::name(x, y);                                                                                \
+                return element_functions::name(x, y);                                                                                \
             }                                                                                                          \
         };                                                                                                             \
     }                                                                                                                  \
@@ -683,7 +671,7 @@ namespace wsl::inline WSL_DEFAULTS
         constexpr decltype(auto) reduction_operand(A&& a)
         {
             if constexpr (expression<A> && !std::is_lvalue_reference_v<A>)
-                return default_mode(std::move(a));
+                return std::move(a);
             else
                 return (a);
         }
