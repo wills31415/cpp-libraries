@@ -390,7 +390,7 @@ namespace
 
         // Position fixe, diagonale, deux axes sommés, valeurs d'axes, δ.
         double const row = A[2, j] * x[j];
-        assert(row == (A * 1.0)[2, j] * x[j]);
+        assert((row == (A * 1.0)[2, j] * x[j]));
         V d(n);
         d[i] = A[i, i];
         assert((d[7] == A[7, 7]));
