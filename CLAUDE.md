@@ -218,8 +218,7 @@ part), infrastructure (paquet `wsl`, cibles nommées par l'espace de noms, relai
 extension, tests rangés et étiquetés, contrôle des inclusions), modes (`<wsl/modes>`, ef et
 sf dans les deux modes, `WSL_EXACT` strict, tirage approché par défaut), découpage de
 l'ancien `wsl::special` et de l'ancien `wsl::random` en domaines (décision 37), transitions
-retirées, documentation (`docs/`, `examples/`). cpp-init garde `wsl_libraries` tant que le
-dernier tag est `v0.1.0` (à changer au prochain tag).
+retirées, documentation (`docs/`, `examples/`). cpp-init (dépôt à part) n'est pas géré d'ici.
 
 La feuille de route est en tickets sur GitHub (`gh issue list`), un par chantier, avec ses
 sous-tickets, dans l'ordre : #18 lois dans les deux modes et algèbre des
