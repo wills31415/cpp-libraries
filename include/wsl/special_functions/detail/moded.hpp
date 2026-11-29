@@ -24,7 +24,7 @@ namespace wsl::inline WSL_DEFAULTS::special_functions::detail
 }
 
 // Refus d'exact : demandé par une étiquette, ou par le défaut du projet (WSL_EXACT, mode strict
-// provisoire de la décision 41).
+// des décisions 41 et 50).
 #define WSL_SF_REFUSE_EXACT(name)                                                                              \
     static_assert(!std::is_same_v<algorithm_of<M...>, exact_t>, "wsl::special_functions::" #name               \
                   " : pas de version exacte (design/interfaces.md, décisions 25 et 41)")

@@ -17,7 +17,7 @@
 #include <type_traits>
 
 // Refus d'exact : demandé par une étiquette, ou par le défaut du projet (WSL_EXACT, mode strict
-// provisoire de la décision 41).
+// des décisions 41 et 50).
 #define WSL_EF_REFUSE_EXACT(name, EXACT)                                                                       \
     static_assert(EXACT || !std::is_same_v<algorithm_of<M...>, exact_t>,                                       \
                   "wsl::elementary_functions::" #name " : pas de version exacte (erreur < 0,51 ulp, pas "      \
