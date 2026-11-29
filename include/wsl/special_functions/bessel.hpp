@@ -63,15 +63,15 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
             if (nu <= 0.25)
                 return lgamma1p_small<R>(nu);
             auto const [s_hi, s_lo] = two_sum(1.0, nu);
-            return xd::log_gamma(s_hi, s_lo);
+            return xd::log_gamma<R>(s_hi, s_lo);
         }
 
         // Série : (x/2)^ν/Γ(ν + 1) · Σ_k (x²/4)^k / (k! (ν + 1)_k).
         template <reproducibility_mode R = portable_t>
         constexpr bessel_parts bessel_series(double nu, double x) noexcept
         {
-            auto const lx = xd::sum(xd::log_precise(x), {-ln2_hi, -ln2_lo});
-            double_double pref = nu == 0 ? double_double{0.0, 0.0} : xd::mul({nu, 0.0}, lx);
+            auto const lx = xd::sum(xd::log_precise<R>(x), {-ln2_hi, -ln2_lo});
+            double_double pref = nu == 0 ? double_double{0.0, 0.0} : xd::mul<R>({nu, 0.0}, lx);
             auto const lg = lgamma_one_plus<R>(nu);
             pref = xd::sum(pref, {-lg.hi, -lg.lo});
             if (x < 0x1p-400)                                               // x²/4 (ν + 1) < 2^-800 : un terme
@@ -83,8 +83,8 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
             for (int k = 1;; ++k)
             {
                 auto const [a, a_error] = two_sum(nu, double(k));           // k (k + ν)
-                double_double const d = xd::mul({a, a_error}, {double(k), 0.0});
-                t = quotient_dd<R>(xd::mul(t, q), d);
+                double_double const d = xd::mul<R>({a, a_error}, {double(k), 0.0});
+                t = quotient_dd<R>(xd::mul<R>(t, q), d);
                 s = xd::sum(s, t);
                 if (s.hi > 0x1p600)
                 {
@@ -104,7 +104,7 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
         template <reproducibility_mode R = portable_t>
         constexpr bessel_parts bessel_hankel(double nu, double x) noexcept
         {
-            auto const lx = xd::log_precise(x);
+            auto const lx = xd::log_precise<R>(x);
             double_double pref = xd::sum({x, 0.0}, {-xd::half_log_2pi_hi, -xd::half_log_2pi_lo});
             pref = xd::sum(pref, {mul<R>(lx.hi, -0.5), mul<R>(lx.lo, -0.5)});
             auto const [m, m_error] = two_product(nu, nu);
@@ -115,7 +115,7 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
                 double const odd = double(2 * k - 1);
                 auto const f = xd::sum(mu4, {-mul<R>(odd, odd), 0.0});
                 auto const [d, d_error] = two_product(double(8 * k), x);
-                t = quotient_dd<R>(xd::mul(t, f), {d, d_error});
+                t = quotient_dd<R>(xd::mul<R>(t, f), {d, d_error});
                 t = {-t.hi, -t.lo};
                 s = xd::sum(s, t);
                 if (xd::magnitude(t.hi) <= 0x1p-112)
@@ -129,16 +129,16 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
         constexpr bessel_parts bessel_uniform(double nu, double x) noexcept
         {
             double_double const z = quotient_dd<R>({x, 0.0}, {nu, 0.0});
-            double_double const w = xd::sum({1.0, 0.0}, xd::mul(z, z));     // 1 + z²
+            double_double const w = xd::sum({1.0, 0.0}, xd::mul<R>(z, z));     // 1 + z²
             xd::scaled const ws = xd::normalized(w.hi, w.lo);
-            double_double const sw = xd::unscaled(xd::sqrt(ws));            // √(1 + z²)
+            double_double const sw = xd::unscaled(xd::sqrt<R>(ws));            // √(1 + z²)
             double_double const r = quotient_dd<R>(z, xd::sum({1.0, 0.0}, sw));
-            double_double const eta = xd::sum(sw, xd::log(xd::normalized(r.hi, r.lo)));
-            double_double pref = xd::mul({nu, 0.0}, eta);
+            double_double const eta = xd::sum(sw, xd::log<R>(xd::normalized(r.hi, r.lo)));
+            double_double pref = xd::mul<R>({nu, 0.0}, eta);
             pref = xd::sum(pref, {-xd::half_log_2pi_hi, -xd::half_log_2pi_lo});
-            auto const ln = xd::log_precise(nu);
+            auto const ln = xd::log_precise<R>(nu);
             pref = xd::sum(pref, {mul<R>(ln.hi, -0.5), mul<R>(ln.lo, -0.5)});
-            auto const lw = xd::log(ws);                                    // ½ log t = −¼ log(1 + z²)
+            auto const lw = xd::log<R>(ws);                                    // ½ log t = −¼ log(1 + z²)
             pref = xd::sum(pref, {mul<R>(lw.hi, -0.25), mul<R>(lw.lo, -0.25)});
             double_double const t = quotient_dd<R>({1.0, 0.0}, sw);
             double_double const tau = quotient_dd<R>({1.0, 0.0}, w);           // t²
@@ -150,8 +150,8 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
                 int const base = k * (k + 1) / 2;
                 double_double pk{bessel_debye[base + k][0], bessel_debye[base + k][1]};
                 for (int j = k - 1; j >= 0; --j)
-                    pk = xd::sum(xd::mul(pk, tau), {bessel_debye[base + j][0], bessel_debye[base + j][1]});
-                s = xd::sum(xd::mul(s, step), pk);
+                    pk = xd::sum(xd::mul<R>(pk, tau), {bessel_debye[base + j][0], bessel_debye[base + j][1]});
+                s = xd::sum(xd::mul<R>(s, step), pk);
             }
             return {pref, xd::normalized(s.hi, s.lo)};
         }
@@ -179,7 +179,7 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
                 return std::numeric_limits<double>::infinity();
             if (pref.hi < -1500 && sum.e < 600)
                 return 0;
-            return xd::rounded(xd::exp_scaled(pref.hi, pref.lo) * sum);
+            return xd::rounded<R>(xd::multiply<R>(xd::exp_scaled<R>(pref.hi, pref.lo), sum));
         }
 
         // log I_ν(x), ν >= 0, x > 0 finis, en double-double.
@@ -187,7 +187,7 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
         constexpr double_double log_cyl_bessel_i(double nu, double x) noexcept
         {
             auto const [pref, sum] = bessel_parts_of<R>(nu, x);
-            return xd::sum(pref, xd::log(sum));
+            return xd::sum(pref, xd::log<R>(sum));
         }
 
         // ν entier impair ? (pair au-delà de 2^53.)

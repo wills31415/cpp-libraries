@@ -104,11 +104,13 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
 ## Fonctions : floating_point_arithmetic, elementary_functions, special_functions
 
 - Conception et mesures : `design/special.md` ; guides : `docs/<domaine>/README.md`.
-- Les lois et le socle double-double (`special_functions/detail/{extended,loader}.hpp`)
-  n'ont qu'une version, portable (décision 42) : ils appellent les fonctions figées en mode
-  portable (`detail::pinned_portable` de ef et sf, `random::detail::pm`), jamais `ef::exp(x)`
-  sans étiquette (bascule sans bruit en déterministe, attrapée par
-  `special_functions.no_contraction`).
+- Le socle double-double (`special_functions/detail/{extended,loader}.hpp`) prend le mode `R`
+  comme le reste (#19) ; son défaut portable, et ses opérateurs `*` et `/` sur `scaled`
+  (portables ; sinon `multiply<R>`, `quotient<R>`), ne servent qu'aux lois, pas encore
+  converties (#20). Les lois n'ont qu'une version, portable (décision 42) : elles appellent les
+  fonctions figées en mode portable (`detail::pinned_portable` de ef et sf,
+  `random::detail::pm`), jamais `ef::exp(x)` sans étiquette (bascule sans bruit en
+  déterministe, attrapée par `special_functions.no_contraction`).
 - **Règle d'écriture** : uniquement `+ − × ÷` (et `sqrt`, `fma` explicites), jamais de
   fonction transcendante de `<cmath>`. **Tout produit qui entre dans une addition ou une
   soustraction passe par `fpa::mul<R>`** (barrière en mode portable, fusion permise en mode
@@ -117,7 +119,7 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
   `fpa::unfused_mul`** (décision 38). Chaque fonction s'écrit une fois, le mode `R` en
   paramètre ; tout appel interne porte son `<R>` (un appel qui l'oublie ne compile pas,
   plutôt que de basculer sans bruit en déterministe). `fmul` reste l'ancien nom de
-  `unfused_mul`, dans le socle double-double et random, pas encore convertis.
+  `unfused_mul`, dans random et probability, pas encore convertis.
 - Tables engendrées et versionnées : `uv run --no-project --with mpmath --with gmpy2 python
   tools/elementary_functions/generate.py --tables` (ne jamais modifier
   `elementary_functions/detail/*tables.hpp` ni `special_functions/detail/*tables.hpp` à la

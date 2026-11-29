@@ -6,6 +6,16 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+### special_functions
+- Rupture (mode déterministe seulement) : le socle double-double des fonctions incomplètes et
+  de Bessel (`detail/extended.hpp`, `detail/loader.hpp`) prend le mode de reproductibilité,
+  comme le reste des fonctions (décisions 38 et 42). `gamma_p`, `gamma_q`, leurs inverses,
+  `ibeta`, `ibetac`, leurs inverses, `beta`, `lbeta` et `cyl_bessel_i` sont donc déterministes
+  jusque dans leur socle : sans étiquette, sur une cible avec fma, leurs bits peuvent changer,
+  dans les mêmes bornes d'erreur ; `wsl::portable` rend les mêmes bits qu'avant (empreintes
+  inchangées). Vitesse inchangée (mesurée) : ces fonctions passent leur temps en divisions et
+  en séries, pas en barrières.
+
 ## [0.4.0] — 2026-11-29
 
 ### elementary_functions
