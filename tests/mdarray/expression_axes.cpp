@@ -263,13 +263,22 @@ namespace
     }
 
     // Accès à pas fixe : mêmes bits que l'évaluation générale, qu'on force en lisant
-    // (A * 1.0)[i, j] (une expression, hors du chemin à pas fixe ; × 1 est exact). Mode
-    // reproductible : sans fma, les deux formes font exactement les mêmes opérations.
+    // (A * 1.0)[i, j] (une expression, hors du chemin à pas fixe ; × 1 est exact) : sans fma,
+    // les deux formes font exactement les mêmes opérations.
+    // Deux voies du même calcul : mêmes bits sans fma ; avec fma, la fusion est permise
+    // (décision 51) et peut différer d'une voie à l'autre, d'un arrondi par produit.
+    bool same_bits(double a, double b)
+    {
+        if (std::bit_cast<std::uint64_t>(a) == std::bit_cast<std::uint64_t>(b))
+            return true;
+        return wsl::floating_point_arithmetic::detail::hardware_fma && std::abs(a - b) <= 0x1p-40 * (std::abs(a) + std::abs(b) + 1);
+    }
+
     template <class X, class Y>
     bool same_bits(X const& x, Y const& y)
     {
         for (std::size_t q = 0; q < x.size(); ++q)
-            if (std::bit_cast<std::uint64_t>(x.data()[q]) != std::bit_cast<std::uint64_t>(y.data()[q]))
+            if (!same_bits(x.data()[q], y.data()[q]))
                 return false;
         return true;
     }
@@ -390,13 +399,13 @@ namespace
 
         // Position fixe, diagonale, deux axes sommés, valeurs d'axes, δ.
         double const row = A[2, j] * x[j];
-        assert((row == (A * 1.0)[2, j] * x[j]));
+        assert(same_bits(row, double((A * 1.0)[2, j] * x[j])));
         V d(n);
         d[i] = A[i, i];
         assert((d[7] == A[7, 7]));
         double const frobenius = C1[i, k] * B[i, k] + 0 * B[i, k] * B[i, k];
         double const reference = (C1 * 1.0)[i, k] * B[i, k] + 0 * B[i, k] * B[i, k];
-        assert(frobenius == reference);
+        assert(same_bits(frobenius, reference));
         double const moment = x[i] * i;
         double hand = 0;
         for (std::size_t q = 0; q < n; ++q)
