@@ -502,9 +502,21 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
             return from_bits(accurate::exp2<binary64>(x));
         }
 
-        // e^x − 1. |x| < 2^-54 : x (arrondi correct). |x| < 1/16 : Taylor en double-double,
-        // x (1 + x/2 (1 + x/3 (… (1 + x/18)))), reste < 2^-90, opérations en double-double
-        // (< 2^-100 chacune) : ε ≤ 2^-88. Sinon exp(x) − 1 depuis exp en double-double :
+        // s ← c + y s en double-double (c = c_hi + c_lo), |y s| < |c| : erreur ≈ 2^-104 |s|.
+        template <reproducibility_mode R>
+        constexpr void horner_step_dd(double y, double c_hi, double c_lo, double& s_hi, double& s_lo) noexcept
+        {
+            auto const [p, p_error] = two_product(y, s_hi);
+            double const p_lo = p_error + mul<R>(y, s_lo);
+            auto const [u, u_error] = fast_two_sum(c_hi, p);
+            auto const [v, v_lo] = fast_two_sum(u, u_error + (c_lo + p_lo));
+            s_hi = v;
+            s_lo = v_lo;
+        }
+
+        // e^x − 1. |x| < 2^-54 : x (arrondi correct). |x| < 1/16 : Taylor, coefficients 1/(n+1)!
+        // tabulés en double-double (sans division), termes de poids relatif < 2^-28 en double :
+        // ε ≤ 2^-79, retenue 2^-76 (voir plus bas). Sinon exp(x) − 1 depuis exp en double-double :
         // l'erreur relative est multipliée par e^x/|e^x − 1| ≤ 16,5, d'où ε ≤ 2^-61,9.
         template <reproducibility_mode R>
         constexpr double expm1_exact(double x) noexcept
@@ -519,24 +531,33 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
             if (a < 0x1p-54)
                 return x;
             double h = 0, l = 0;
-            double epsilon = 0x1p-88;
+            double epsilon = 0x1p-76;
             if (a < 0x1p-4)
             {
-                double s_hi = 1.0, s_lo = 0.0;
-                for (int n = 18; n >= 2; --n)
-                {
-                    // s ← 1 + x s / n, en double-double.
-                    auto const [p, p_error] = two_product(x, s_hi);
-                    double const p_lo = p_error + mul<R>(x, s_lo);
-                    double const d = static_cast<double>(n);
-                    double const q = p / d;
-                    auto const [back, back_error] = two_product(q, d);
-                    double const q_lo = (((p - back) - back_error) + p_lo) / d;
-                    auto const [u, u_error] = fast_two_sum(1.0, q);
-                    auto const [v, v_lo] = fast_two_sum(u, u_error + q_lo);
-                    s_hi = v;
-                    s_lo = v_lo;
-                }
+                // e^x − 1 = x g(x), g = Σ x^n/(n+1)! : les termes de poids relatif > 2^-28 en
+                // double-double (Horner), les autres en double (erreur < 2^-80). |x| < 2^-8 : n ≤ 2
+                // en double-double, 3 ≤ n ≤ 9 en double (reste < 2^-105) ; sinon n ≤ 4, puis 5 ≤ n ≤ 13
+                // (reste < 2^-96). Pas en double-double < 2^-100 : ε ≤ 2^-79, retenue 2^-76.
+                constexpr double c[][2] = {{0x1.0000000000000p+0, 0.0}, {0x1.0000000000000p-1, 0.0},
+                                           {0x1.5555555555555p-3, 0x1.5555555555555p-57},
+                                           {0x1.5555555555555p-5, 0x1.5555555555555p-59},
+                                           {0x1.1111111111111p-7, 0x1.1111111111111p-63},
+                                           {0x1.6c16c16c16c17p-10, -0x1.f49f49f49f49fp-65},
+                                           {0x1.a01a01a01a01ap-13, 0x1.a01a01a01a01ap-73},
+                                           {0x1.a01a01a01a01ap-16, 0x1.a01a01a01a01ap-76},
+                                           {0x1.71de3a556c734p-19, -0x1.c154f8ddc6c00p-73},
+                                           {0x1.27e4fb7789f5cp-22, 0x1.cbbc05b4fa99ap-76},
+                                           {0x1.ae64567f544e4p-26, -0x1.c062e06d1f209p-80},
+                                           {0x1.1eed8eff8d898p-29, -0x1.2aec959e14c06p-83},
+                                           {0x1.6124613a86d09p-33, 0x1.f28e0cc748ebep-87},
+                                           {0x1.93974a8c07c9dp-37, 0x1.05d6f8a2efd1fp-92}};
+                int const head = a < 0x1p-8 ? 3 : 5, last = a < 0x1p-8 ? 9 : 13;
+                double t = c[last][0];
+                for (int n = last - 1; n >= head; --n)
+                    t = c[n][0] + mul<R>(x, t);
+                double s_hi = t, s_lo = 0.0;
+                for (int n = head - 1; n >= 0; --n)
+                    horner_step_dd<R>(x, c[n][0], c[n][1], s_hi, s_lo);
                 auto const [p, p_error] = two_product(x, s_hi);     // |x| >= 2^-54 : exact
                 auto const [hh, ll] = fast_two_sum(p, p_error + mul<R>(x, s_lo));
                 h = hh;
@@ -645,7 +666,8 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
     // Voie rapide : log_accurate (double-double, environ 2^-80 en absolu et 2^-72 en relatif
     // près de 1, d'après son analyse) ; la borne retenue est seize fois plus large : 2^-66 en
     // relatif plus 2^-76 en absolu (près de 1, le terme absolu fait échouer le test : voie
-    // précise). log1p près de 0 : Taylor en double-double (ε ≤ 2^-88).
+    // précise). log1p sous 2^-8 : Taylor, coefficients 1/(k+1) en double-double, ordres >= 4 en
+    // double (ε ≤ 2^-84, retenue 2^-78).
     // -----------------------------------------------------------------------
     namespace detail
     {
@@ -729,31 +751,33 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
             if (a < 0x1p-54)
                 return x;                                           // x − x²/2 s'arrondit à x
             double h = 0, l = 0;
-            if (a < 0x1p-4)
+            if (a < 0x1p-8)
             {
-                // x Σ_{k<24} (−x)^k/(k+1), Horner en double-double : 1/(n+1) en
-                // double-double, reste < 2^-90.
-                double s_hi = 1.0 / 24.0;
-                auto const [sp, sp_error] = two_product(s_hi, 24.0);
-                double s_lo = ((1.0 - sp) - sp_error) / 24.0;
-                for (int n = 22; n >= 0; --n)
-                {
-                    double const d = static_cast<double>(n + 1);
-                    double const c_hi = 1.0 / d;
-                    auto const [cp, cp_error] = two_product(c_hi, d);
-                    double const c_lo = ((1.0 - cp) - cp_error) / d;
-                    auto const [p, p_error] = two_product(x, s_hi);
-                    double const p_lo = p_error + mul<R>(x, s_lo);
-                    auto const [v, v_error] = two_sum(c_hi, -p);
-                    auto const [w, w_lo] = fast_two_sum(v, v_error + (c_lo - p_lo));
-                    s_hi = w;
-                    s_lo = w_lo;
-                }
+                // log(1 + x) = x Σ y^k/(k+1), y = −x : k ≤ 3 en double-double (Horner), 4 ≤ k ≤ 11 en
+                // double (ils pèsent moins de 2^-34 : erreur < 2^-85 ; reste < 2^-100) ; ε ≤ 2^-84,
+                // retenue 2^-78. Au-delà de 2^-8, la voie générale décide (son terme absolu 2^-76
+                // y pèse au plus 2^-68).
+                constexpr double c[][2] = {{0x1.0000000000000p+0, 0.0}, {0x1.0000000000000p-1, 0.0},
+                                           {0x1.5555555555555p-2, 0x1.5555555555555p-56}, {0x1.0000000000000p-2, 0.0},
+                                           {0x1.999999999999ap-3, -0x1.999999999999ap-57},
+                                           {0x1.5555555555555p-3, 0x1.5555555555555p-57},
+                                           {0x1.2492492492492p-3, 0x1.2492492492492p-57}, {0x1.0000000000000p-3, 0.0},
+                                           {0x1.c71c71c71c71cp-4, 0x1.c71c71c71c71cp-58},
+                                           {0x1.999999999999ap-4, -0x1.999999999999ap-58},
+                                           {0x1.745d1745d1746p-4, -0x1.745d1745d1746p-59},
+                                           {0x1.5555555555555p-4, 0x1.5555555555555p-58}};
+                double const y = -x;
+                double t = c[11][0];
+                for (int k = 10; k >= 4; --k)
+                    t = c[k][0] + mul<R>(y, t);
+                double s_hi = t, s_lo = 0.0;
+                for (int k = 3; k >= 0; --k)
+                    horner_step_dd<R>(y, c[k][0], c[k][1], s_hi, s_lo);
                 auto const [p, p_error] = two_product(x, s_hi);     // |x| >= 2^-54 : exact
                 auto const [hh, ll] = fast_two_sum(p, p_error + mul<R>(x, s_lo));
                 h = hh;
                 l = ll;
-                if (rounding_decided<R>(h, l, 0x1p-88))
+                if (rounding_decided<R>(h, l, 0x1p-78))
                     return h;
                 return from_bits(accurate::log1p<binary64>(x));
             }
@@ -906,10 +930,13 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
         return with_sign(exp_finish_dd<R>(k, r_hi, r_lo + a_lo));
     }
 
-    // pow correctement arrondie (wsl::exact). Voie rapide : a = y log x en double-double, d'erreur
-    // |y| (2^-66 |log x| + 2^-76) (la borne retenue pour log_accurate, voie rapide de log), soit
-    // 2^-66 |a| + 2^-76 |y| ; exp(a) en double-double (2^-64, voie rapide de exp), a_lo replié dans
-    // la réduction ; ε = 2^-64 + 2^-65 |a| + 2^-75 |y| (marge 2). Si le test d'arrondi échoue :
+    // pow correctement arrondie (wsl::exact). Voie rapide : a = y log x en double-double. Erreur de
+    // log_accurate : environ 2^-72 |log x| + 2^-80 d'après son analyse, et au plus 2^-72,1 en
+    // relatif et 2^-80,7 en absolu mesurés (300 000 points : bords de la table, voisinage de 1,
+    // sous-normaux ; avec et sans fma) ; borne retenue huit fois plus large, 2^-69 |log x| + 2^-77,
+    // d'où 2^-69 |a| + 2^-77 |y| sur a (les arrondis du produit, < 2^-104 |a|, y sont compris) ;
+    // exp(a) en double-double (2^-64, voie rapide de exp), a_lo replié dans la réduction :
+    // ε = 2^-64 + 2^-68 |a| + 2^-76 |y| (marge 2 de plus). Si le test d'arrondi échoue :
     // milieu exact (accurate::pow_midpoint, arrondi au pair), sinon voie précise (Ziv).
     template <reproducibility_mode R>
     constexpr double pow_exact(double x, double y) noexcept
@@ -926,7 +953,7 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
             return with_sign(infinity);
         if (a_hi < -746.0)
             return with_sign(0.0);
-        double const epsilon = (0x1p-64 + mul<R>(a_hi < 0 ? -a_hi : a_hi, 0x1p-65)) + mul<R>(y < 0 ? -y : y, 0x1p-75);
+        double const epsilon = (0x1p-64 + mul<R>(a_hi < 0 ? -a_hi : a_hi, 0x1p-68)) + mul<R>(y < 0 ? -y : y, 0x1p-76);
         if (epsilon < 0x1p-54)
         {
             auto const [k, r_hi, r_lo] = reduce_exp<R>(a_hi);

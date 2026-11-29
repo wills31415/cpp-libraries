@@ -25,7 +25,7 @@ constexpr double c = ef::log(2.0, wsl::portable);
 - **Arrondi correct** (`wsl::exact`, décision 41) : **toutes les fonctions** du domaine rendent
   l'arrondi correct sur `wsl::exact` (`ef::exp(x, wsl::exact)`), le même dans les deux modes ;
   voie rapide en double-double, voie précise multiprécision dans les rares cas indécis (méthode
-  de Ziv) ; de 1,1 à 4,5 fois le coût de la version approchée. `cbrt` et `hypot`, algébriques,
+  de Ziv) ; de 1,1 à 5 fois environ le coût de la version approchée. `cbrt` et `hypot`, algébriques,
   tranchent les cas indécis par une comparaison exacte aux milieux (m³ contre x, m² contre
   x² + y²). Les milieux exacts (`hypot` : triplets de Pythagore ; `pow` : (2²⁷ − 1)², 3⁵ 2⁻¹⁰⁷⁵…)
   s'arrondissent au pair.

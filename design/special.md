@@ -246,9 +246,10 @@ entiers 128 bits (l'approchée y arrondit deux fois). Coût : `cbrt` 34 ns (20 a
 `hypot` 18 ns (15) ; la décision exacte seule coûte 0,7 à 0,9 µs.
 
 `pow` correctement arrondie (`wsl::exact`, 2026-11-29). Voie rapide : a = y log x en
-double-double, d'erreur 2⁻⁶⁶|a| + 2⁻⁷⁶|y| (la borne retenue pour `log_accurate`, voie rapide
-de `log`), exp(a) par le noyau double-double de `exp` (2⁻⁶⁴), a_lo replié dans la réduction ;
-ε = 2⁻⁶⁴ + 2⁻⁶⁵|a| + 2⁻⁷⁵|y|. Milieux exacts : x^y = M 2^f (M impair) n'est un milieu que si
+double-double ; erreur de `log_accurate` mesurée au plus 2⁻⁷²·¹ en relatif et 2⁻⁸⁰·⁷ en absolu
+(300 000 points, comme son analyse), retenue huit fois plus large (2⁻⁶⁹|log x| + 2⁻⁷⁷) ;
+exp(a) par le noyau double-double de `exp` (2⁻⁶⁴), a_lo replié dans la réduction ;
+ε = 2⁻⁶⁴ + 2⁻⁶⁸|a| + 2⁻⁷⁶|y|. Milieux exacts : x^y = M 2^f (M impair) n'est un milieu que si
 y = Y 2^s avec s ≥ −5 et 0 < y ≤ 35 (x = m 2^e, m impair ≥ 3, puissance 2^-s-ième exacte, et
 m^y < 2⁵⁵) ; test en entiers (racines de Newton, puissance en 128 bits), voisin pair rendu.
 C'est le seul cas où la boucle de Ziv ne s'arrêterait pas (une valeur exactement
@@ -256,9 +257,17 @@ représentable ne gêne pas : ses bornes s'arrondissent pareil). Voie précise :
 deux voies de la voie précise de `log` (relative près de 1), produit par la mantisse de y en
 virgule fixe, décalé de 2^T (T ≤ 14), puis exp avec la borne de l'erreur de a. float : l'arrondi
 correct en double, puis vers float, et voie précise en float si ce double est un milieu de
-floats qui n'est pas la valeur exacte. Coût : 70 ns (48 approchée) pour x, y dans [0,5 ; 2],
-202 ns (48) dans [0,01 ; 100], où |a| grand fait échouer la voie rapide une fois sur dix
-(borne relative de log à resserrer : ticket #32).
+floats qui n'est pas la valeur exacte. Coût : 69 ns (48 approchée) pour x, y dans [0,5 ; 2],
+80 ns (48) dans [0,01 ; 100] (202 ns avec la borne de `log`, 2⁻⁶⁶|log x| + 2⁻⁷⁶, qui faisait
+échouer la voie rapide une fois sur dix pour |a| grand).
+
+`expm1` et `log1p` exactes près de 0 (#32, 2026-11-29) : la voie rapide était un Horner en
+double-double à 17 et 23 termes, avec une ou deux divisions par terme (365 et 378 ns). Les
+coefficients 1/(n+1)! et 1/(k+1) sont maintenant tabulés en double-double, et seuls les termes de
+poids relatif supérieur à 2⁻²⁸ passent par le double-double (3 à 5 pas pour `expm1`, 4 pour
+`log1p`), les autres en double ; `log1p` ne prend la série que sous 2⁻⁸ (au-delà, la voie
+générale décide : son terme absolu 2⁻⁷⁶ y pèse au plus 2⁻⁶⁸). Coût : `expm1` 56 à 88 ns,
+`log1p` 24 à 64 ns selon la plage (approchées : 12 à 18 ns).
 
 Fonction d'erreur : une seule table, celle de F(x) = e^{x²} erfc(x), lisse et lentement
 variable (≈ 1/(x√π)) : 78 morceaux de 1/4 à 28 (largeur 1/8 sous 4, 1/2 au-delà), Taylor
