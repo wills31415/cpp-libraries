@@ -6,6 +6,8 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+## [0.3.0] — 2026-11-29
+
 ### elementary_functions
 - Nouveauté : **`sin`, `cos`, `tan`, `atan` et `atan2` correctement arrondies** sur
   `wsl::exact`, en `double` et en `float`. Voie rapide par les noyaux double-double existants
@@ -686,6 +688,7 @@ Première version : regroupement des bibliothèques existantes.
 ### elo, progress
 - Reprise de cpp-traversal, namespace `wsl`.
 
-[Non publié]: https://github.com/wills31415/cpp-libraries/compare/v0.2.0...HEAD
+[Non publié]: https://github.com/wills31415/cpp-libraries/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/wills31415/cpp-libraries/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/wills31415/cpp-libraries/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/wills31415/cpp-libraries/releases/tag/v0.1.0
