@@ -14,19 +14,19 @@ def student_tail(nu, t):
     with mp.workprec(450):
         nu, t = mpf(nu), mpf(t)
         x = nu / (nu + t * t)
-        return g.ibeta_reference(nu / 2, mpf(1) / 2, x)[0] / 2
+        return ibeta_reference(nu / 2, mpf(1) / 2, x)[0] / 2
 
 
 def derived_laws(kind):
-    to_type = (lambda x: x) if kind == "double" else (lambda x: g.to_f32(x))
+    to_type = (lambda x: x) if kind == "double" else (lambda x: to_f32(x))
     count = 120 if kind == "double" else 50
     out = []
     for k in CHI2:
         kk = mpf(to_type(k))
         xs = [to_type(float(k * log_uniform(2.0 ** -20, 8.0))) for _ in range(count)]
-        out.append(("chi_squared_cdf", k, 0.0, xs, lambda x, kk=kk: g.igamma_reference(kk / 2, mpf(x) / 2)[0]))
+        out.append(("chi_squared_cdf", k, 0.0, xs, lambda x, kk=kk: igamma_reference(kk / 2, mpf(x) / 2)[0]))
         if k <= 100:                                                    # coût des références
-            out.append(("chi_squared_quantile", k, 0.0, probabilities(count // 3), lambda u, kk=kk: 2 * g.igamma_inverse_exact(kk / 2, u, False)))
+            out.append(("chi_squared_quantile", k, 0.0, probabilities(count // 3), lambda u, kk=kk: 2 * igamma_inverse_exact(kk / 2, u, False)))
     for nu in STUDENT:
         n = mpf(to_type(nu))
         xs = [to_type(r) for r in [rng.choice([-1, 1]) * log_uniform(2.0 ** -30, 2.0 ** 30) for _ in range(count)]]
@@ -41,7 +41,7 @@ def derived_laws(kind):
                 return mpf(0)
             tail = min(mpf(u), 1 - mpf(u))
             with mp.workprec(450):
-                x = g.ibeta_inverse_exact(n / 2, mpf(1) / 2, 2 * tail, False)
+                x = ibeta_inverse_exact(n / 2, mpf(1) / 2, 2 * tail, False)
                 t = mp.sqrt(n * (1 - x) / x)
             return -t if u < 0.5 else t
         if nu <= 100:                                                   # coût des références (inverse de la bêta)
@@ -89,7 +89,7 @@ PARETO = [(1.0, 2.5), (3.0, 0.5), (1e-5, 10.0), (2.0, 1.0), (1.0, 300.0)]
 
 
 def second_batch(kind):
-    to_type = (lambda x: x) if kind == "double" else (lambda x: g.to_f32(x))
+    to_type = (lambda x: x) if kind == "double" else (lambda x: to_f32(x))
     count = 100 if kind == "double" else 40
     out = []
     for d1, d2 in FISHER:
@@ -103,11 +103,11 @@ def second_batch(kind):
         def ratio(x, a1=a1, a2=a2):
             with mp.workprec(450):
                 return a1 * mpf(x) / (a1 * mpf(x) + a2)
-        out.append(("fisher_f_cdf", d1, d2, xs, lambda x, a1=a1, a2=a2, ratio=ratio: g.ibeta_reference(a1 / 2, a2 / 2, ratio(x))[0]))
-        out.append(("fisher_f_ccdf", d1, d2, xs, lambda x, a1=a1, a2=a2, ratio=ratio: g.ibeta_reference(a1 / 2, a2 / 2, ratio(x))[1]))
+        out.append(("fisher_f_cdf", d1, d2, xs, lambda x, a1=a1, a2=a2, ratio=ratio: ibeta_reference(a1 / 2, a2 / 2, ratio(x))[0]))
+        out.append(("fisher_f_ccdf", d1, d2, xs, lambda x, a1=a1, a2=a2, ratio=ratio: ibeta_reference(a1 / 2, a2 / 2, ratio(x))[1]))
         def quantile(p, a1=a1, a2=a2):
             with mp.workprec(450):
-                u_ = g.ibeta_inverse_exact(a1 / 2, a2 / 2, p, False)
+                u_ = ibeta_inverse_exact(a1 / 2, a2 / 2, p, False)
                 return a2 * u_ / (a1 * (1 - u_))
         out.append(("fisher_f_quantile", d1, d2, probabilities(count // 4), quantile))
         a, b = a1 / 2, a2 / 2
@@ -159,7 +159,7 @@ def second_batch(kind):
 def survival_quantiles(kind):
     """Quantiles de survie : x tel que P(X > x) = q, écrits sur la queue (q exact, jamais 1 − q
     arrondi)."""
-    to_type = (lambda x: x) if kind == "double" else (lambda x: g.to_f32(x))
+    to_type = (lambda x: x) if kind == "double" else (lambda x: to_f32(x))
     count = 40 if kind == "double" else 16
     fits = lambda *v: kind == "double" or all(2.0 ** -120 < abs(x) < 2.0 ** 120 or x == 0 for x in v)
     out = []
@@ -176,15 +176,15 @@ def survival_quantiles(kind):
         if fits(shape, rate) and 1e-100 < shape <= 1e4:              # forme 1e-300 : solution hors de toute échelle
             a, r = to_type(shape), to_type(rate)
             out.append(("gamma_scale_cquantile" if by_scale else "gamma_cquantile", shape, rate, probabilities(count // 2),
-                        lambda q, a=a, r=r, by_scale=by_scale: g.igamma_inverse_exact(a, q, True) * (mpf(r) if by_scale else 1 / mpf(r))))
+                        lambda q, a=a, r=r, by_scale=by_scale: igamma_inverse_exact(a, q, True) * (mpf(r) if by_scale else 1 / mpf(r))))
     for alpha, beta in BETA:
         if fits(alpha, beta) and max(alpha, beta) <= 2.0 ** 12:
             a, b = to_type(alpha), to_type(beta)
-            out.append(("beta_cquantile", alpha, beta, probabilities(count // 2), lambda q, a=a, b=b: g.ibeta_inverse_exact(a, b, q, True)))
+            out.append(("beta_cquantile", alpha, beta, probabilities(count // 2), lambda q, a=a, b=b: ibeta_inverse_exact(a, b, q, True)))
     for k in CHI2:
         if k <= 100:
             kk = mpf(to_type(k))
-            out.append(("chi_squared_cquantile", k, 0.0, probabilities(count // 2), lambda q, kk=kk: 2 * g.igamma_inverse_exact(kk / 2, q, True)))
+            out.append(("chi_squared_cquantile", k, 0.0, probabilities(count // 2), lambda q, kk=kk: 2 * igamma_inverse_exact(kk / 2, q, True)))
     for nu in STUDENT:
         if nu <= 100:
             n = mpf(to_type(nu))
@@ -193,7 +193,7 @@ def survival_quantiles(kind):
                     return mpf(0)
                 tail = min(mpf(q), 1 - mpf(q))
                 with mp.workprec(450):
-                    x = g.ibeta_inverse_exact(n / 2, mpf(1) / 2, 2 * tail, False)
+                    x = ibeta_inverse_exact(n / 2, mpf(1) / 2, 2 * tail, False)
                     t = mp.sqrt(n * (1 - x) / x)
                 return t if q < 0.5 else -t
             out.append(("student_t_cquantile", nu, 0.0, probabilities(count // 2), survival))
@@ -209,7 +209,7 @@ def survival_quantiles(kind):
         a1, a2 = mpf(to_type(d1)), mpf(to_type(d2))
         def survival(q, a1=a1, a2=a2):
             with mp.workprec(450):
-                w = g.ibeta_inverse_exact(a2 / 2, a1 / 2, q, False)     # 1 − u, I_w(b, a) = q (1 − u minuscule)
+                w = ibeta_inverse_exact(a2 / 2, a1 / 2, q, False)     # 1 − u, I_w(b, a) = q (1 − u minuscule)
                 return a2 * (1 - w) / (a1 * w)
         out.append(("fisher_f_cquantile", d1, d2, probabilities(count // 2), survival))
     for k, lam in WEIBULL:
@@ -252,7 +252,7 @@ def algebra_laws(kind):
                 return mpf(5)
             tail = min(mpf(u), 1 - mpf(u))
             with mp.workprec(450):
-                x = g.ibeta_inverse_exact(n / 2, mpf(1) / 2, 2 * tail, False)
+                x = ibeta_inverse_exact(n / 2, mpf(1) / 2, 2 * tail, False)
                 t = mp.sqrt(n * (1 - x) / x)
             y = 5 - 2 * t if u < 0.5 else 5 + 2 * t
             return y if abs(y) >= 1 else mpf(0)                         # près du zéro (y = 0) : erreur relative sans borne, point écarté
@@ -274,9 +274,9 @@ def algebra_laws(kind):
             with mp.workprec(1200):
                 t = S(a) - mpf(p) * (S(a) - S(b))                       # S(x) = t
                 if t <= mpf(1) / 2:
-                    return mp.sqrt(2) * g.erfcinv_exact(2 * t)
+                    return mp.sqrt(2) * erfcinv_exact(2 * t)
                 u = S(-a) + mpf(p) * (S(a) - S(b))                      # Φ(x) = 1 − t, sans compensation
-                return -mp.sqrt(2) * g.erfcinv_exact(2 * u)
+                return -mp.sqrt(2) * erfcinv_exact(2 * u)
         out.append(("truncated_normal_cdf", a, b, xs, cdf_t))
         out.append(("truncated_normal_ccdf", a, b, xs, ccdf_t))
         out.append(("truncated_normal_quantile", a, b, [p for p in probabilities(count // 3) if 2.0 ** -900 < p < 1 - 2.0 ** -40], quantile_t))
@@ -308,9 +308,9 @@ def algebra_laws(kind):
         out.append(("sum_poisson_binomial_pmf", mu, pp, [float(k) for k in ks],
                     lambda k, b_pmf=b_pmf, p_pmf=p_pmf: mp.fsum(b_pmf[j] * p_pmf(int(k) - j) for j in range(21))))
         out.append(("sum_poisson_binomial_cdf", mu, pp, [float(k) for k in ks],
-                    lambda k, b_pmf=b_pmf, mu=mu: mp.fsum(b_pmf[j] * g.igamma_reference(float(int(k) - j) + 1, mu)[1] for j in range(21) if int(k) - j >= 0)))
+                    lambda k, b_pmf=b_pmf, mu=mu: mp.fsum(b_pmf[j] * igamma_reference(float(int(k) - j) + 1, mu)[1] for j in range(21) if int(k) - j >= 0)))
         out.append(("sum_poisson_binomial_ccdf", mu, pp, [float(k) for k in ks],
-                    lambda k, b_pmf=b_pmf, mu=mu: mp.fsum(b_pmf[j] * (g.igamma_reference(float(int(k) - j) + 1, mu)[0] if int(k) - j >= 0 else mpf(1)) for j in range(21))))
+                    lambda k, b_pmf=b_pmf, mu=mu: mp.fsum(b_pmf[j] * (igamma_reference(float(int(k) - j) + 1, mu)[0] if int(k) - j >= 0 else mpf(1)) for j in range(21))))
     xs = [float(rng.uniform(-8, 20)) for _ in range(count)]
     out.append(("mixture_pdf", 0.0, 0.0, xs, mix_pdf))
     out.append(("mixture_cdf", 0.0, 0.0, xs, mix_cdf))

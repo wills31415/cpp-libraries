@@ -110,7 +110,7 @@ def von_mises_solve(k, t, low_prec=53, prec=120):
 
 
 def von_mises_distribution(kind):
-    to_type = (lambda x: x) if kind == "double" else (lambda x: g.to_f32(x))
+    to_type = (lambda x: x) if kind == "double" else (lambda x: to_f32(x))
     count = 50 if kind == "double" else 20
     out = []
     for mu_, kappa_ in VON_MISES:

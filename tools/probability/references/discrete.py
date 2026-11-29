@@ -137,7 +137,7 @@ def hypergeometric_cdf_reference(N, K, k):
 def hypergeometric_start(N, K, u):
     n = HYPERGEOMETRIC_DRAWS[(N, K)]
     mean, sd = n * K / N, math.sqrt(max(n * K * (N - K) * (N - n) / (N * N * (N - 1)), 0.25))
-    return min(min(n, K), max(max(0, n - (N - K)), mean + sd * float(-mp.sqrt(2) * g.erfcinv_exact(2 * mpf(u)))))
+    return min(min(n, K), max(max(0, n - (N - K)), mean + sd * float(-mp.sqrt(2) * erfcinv_exact(2 * mpf(u)))))
 
 
 def discrete_laws_batch():
@@ -180,8 +180,8 @@ def discrete_laws_batch():
         ks = sorted({max(0, int(mean + sd * rng.uniform(-6, 12))) for _ in range(60)} | {0, 1, int(mean)} | {int(mean + sd * 2.0 ** rng.uniform(3, 6)) for _ in range(8)})
         out.append(("negative_binomial_pmf", r, pp, [float(k) for k in ks], lambda k, r=r, pp=pp: mp.exp(negative_binomial_log_pmf(r, pp, k))))
         out.append(("negative_binomial_log_pmf", r, pp, [float(k) for k in ks if k != 0 or r != 1], lambda k, r=r, pp=pp: negative_binomial_log_pmf(r, pp, k)))
-        out.append(("negative_binomial_cdf", r, pp, [float(k) for k in ks], lambda k, r=r, pp=pp: g.ibeta_reference(r, float(k) + 1, pp)[0]))
-        out.append(("negative_binomial_ccdf", r, pp, [float(k) for k in ks], lambda k, r=r, pp=pp: g.ibeta_reference(r, float(k) + 1, pp)[1]))
+        out.append(("negative_binomial_cdf", r, pp, [float(k) for k in ks], lambda k, r=r, pp=pp: ibeta_reference(r, float(k) + 1, pp)[0]))
+        out.append(("negative_binomial_ccdf", r, pp, [float(k) for k in ks], lambda k, r=r, pp=pp: ibeta_reference(r, float(k) + 1, pp)[1]))
     for N, K, n in HYPERGEOMETRIC:
         lo, hi = max(0, n - (N - K)), min(n, K)
         mean = n * K / N
@@ -203,7 +203,7 @@ def entries(kind):
 
 def tables():
     return [("quantile_point2", name, discrete_quantiles(name, cases, cdf, start, *low)) for name, cases, cdf, start, *low in (
-        ("negative_binomial_quantile", NEGATIVE_BINOMIAL, lambda r, pp, k: g.ibeta_reference(r, float(k) + 1, pp)[0],
+        ("negative_binomial_quantile", NEGATIVE_BINOMIAL, lambda r, pp, k: ibeta_reference(r, float(k) + 1, pp)[0],
          lambda r, pp, u: max(0.0, r * (1 - pp) / pp + math.sqrt(r * (1 - pp)) / pp * normal_start(u))),
         ("beta_binomial_quantile", [(float(n), a) for n, a, _ in BETA_BINOMIAL if n <= 1000],
          lambda n, a, k: beta_binomial_cdf(int(n), a, BETA_BINOMIAL_BETA[(int(n), a)], int(k)), lambda n, a, u: n * u),

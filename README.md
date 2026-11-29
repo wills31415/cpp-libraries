@@ -180,8 +180,9 @@ du CHANGELOG.
 - **`tools/release.sh`** : publication d'une version (voir plus haut).
 - **`tools/check.sh`** : vérification rapide des bibliothèques touchées, sur une copie figée.
 - **`tools/ci/`** : sélection des chemins, résumés et annotations, notes de version.
-- **`tools/elementary_functions/generate.py`** : tables et valeurs de référence (mpmath) des
-  fonctions ; **`tools/elementary_functions/benchmark.sh`** : mesures de performance.
+- **`tools/elementary_functions/generate.py`** : tables des fonctions (mpmath) ;
+  **`tools/elementary_functions/references/`** : leurs valeurs de référence, une famille par
+  module ; **`tools/elementary_functions/benchmark.sh`** : mesures de performance.
 - **`tools/random/`** : vecteurs des moteurs, tables de la ziggourat ;
   **`tools/probability/`** : références des lois (mpmath) ;
   **`tools/mdarray/benchmark.sh`** : performances de mdarray.

@@ -249,8 +249,12 @@ if(WSL_BUILD_TESTS)
     find_package(Python3 COMPONENTS Interpreter QUIET)
     set(reference_generator "")
     set(reference_salt "mpmath ${WSL_MPMATH_VERSION}")
+    # gmpy2 accélère mpmath (entiers de GMP) sans changer un octet des références (vérifié sur
+    # toutes les familles) : hors de la clé, et le python3 de secours peut s'en passer.
+    set(WSL_GMPY2_VERSION 2.3.2)
     if(WSL_UV)
-        set(reference_generator ${WSL_UV} run --no-project --quiet --with mpmath==${WSL_MPMATH_VERSION} python)
+        set(reference_generator ${WSL_UV} run --no-project --quiet --with mpmath==${WSL_MPMATH_VERSION}
+            --with gmpy2==${WSL_GMPY2_VERSION} python)
     elseif(Python3_Interpreter_FOUND)
         execute_process(COMMAND ${Python3_EXECUTABLE} -c "import mpmath; print(mpmath.__version__)"
                         RESULT_VARIABLE no_mpmath OUTPUT_VARIABLE python_mpmath
@@ -344,10 +348,56 @@ if(WSL_BUILD_TESTS)
     wsl_is_tested(special_functions special_tested)
     wsl_is_tested(probability random_tested)
     if(reference_generator AND special_tested)
-        set(references ${PROJECT_BINARY_DIR}/generated/data/special_elementary_reference.hpp)
-        wsl_reference(functions ${references} ${PROJECT_SOURCE_DIR}/tools/elementary_functions/generate.py
-            ${reference_generator} ${PROJECT_SOURCE_DIR}/tools/elementary_functions/generate.py --references ${references})
-        add_custom_target(special_references DEPENDS ${references})
+        # Une famille par module de tools/elementary_functions/references/ : seules les familles
+        # modifiées (ou toutes, si un module partagé change) sont recalculées.
+        set(function_families exponential logarithm trigonometric root power error gamma digamma
+                              incomplete_gamma beta bessel)
+        set(function_sources ${PROJECT_SOURCE_DIR}/tools/elementary_functions)
+        set(function_outputs "")
+        set(function_includes "")
+        foreach(family IN LISTS function_families)
+            set(output ${PROJECT_BINARY_DIR}/generated/data/function_reference/${family}.hpp)
+            set(inputs ${function_sources}/function_references.py ${function_sources}/references/common.py
+                       ${function_sources}/references/exact.py ${function_sources}/references/parameters.py
+                       ${function_sources}/references/${family}.py)
+            wsl_reference(function-${family} ${output} "${inputs}"
+                ${reference_generator} ${function_sources}/function_references.py ${family} ${output})
+            list(APPEND function_outputs ${output})
+            string(APPEND function_includes "#include \"data/function_reference/${family}.hpp\"\n")
+        endforeach()
+        file(CONFIGURE OUTPUT ${PROJECT_BINARY_DIR}/generated/data/special_elementary_reference.hpp CONTENT [[
+// ENGENDRÉ par CMake — ne pas modifier à la main.
+#pragma once
+
+// Valeurs de référence des fonctions (mpmath), une famille par en-tête : x, arrondi correct de
+// f(x), position exacte de f(x) en ulp.
+
+namespace reference_data
+{
+    template <class T>
+    struct reference
+    {
+        T x, rounded;
+        double offset;
+    };
+
+    template <class T>
+    struct reference2
+    {
+        T x, y, rounded;
+        double offset;
+    };
+
+    template <class T>
+    struct reference3
+    {
+        T a, b, x, rounded;
+        double offset;
+    };
+}
+
+@function_includes@]] @ONLY)
+        add_custom_target(special_references DEPENDS ${function_outputs})
         # tests/special_functions/precision.cpp (enregistré avec l'arbre des tests).
         add_dependencies(special_functions.precision special_references)
         target_include_directories(special_functions.precision PRIVATE ${PROJECT_BINARY_DIR}/generated)
@@ -373,7 +423,8 @@ if(WSL_BUILD_TESTS)
                 set(extra ${law_sources}/base.py)
             endif()
             set(inputs ${PROJECT_SOURCE_DIR}/tools/probability/law_references.py ${law_sources}/${family}.py
-                       ${law_sources}/common.py ${PROJECT_SOURCE_DIR}/tools/elementary_functions/generate.py ${extra})
+                       ${law_sources}/common.py ${PROJECT_SOURCE_DIR}/tools/elementary_functions/references/common.py
+                       ${PROJECT_SOURCE_DIR}/tools/elementary_functions/references/exact.py ${extra})
             wsl_reference(law-${family} ${output} "${inputs}"
                 ${reference_generator} ${PROJECT_SOURCE_DIR}/tools/probability/law_references.py ${family} ${output})
             list(APPEND law_outputs ${output})

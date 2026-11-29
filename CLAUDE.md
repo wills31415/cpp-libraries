@@ -117,12 +117,18 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
   paramètre ; tout appel interne porte son `<R>` (un appel qui l'oublie ne compile pas,
   plutôt que de basculer sans bruit en déterministe). `fmul` reste l'ancien nom de
   `unfused_mul`, dans le socle double-double et random, pas encore convertis.
-- Tables engendrées et versionnées : `uv run --no-project --with mpmath python
-  tools/elementary_functions/generate.py --tables` (ne jamais modifier `elementary_functions/detail/*tables.hpp` ni
-  `special_functions/detail/*tables.hpp` à la
-  main). Valeurs de référence des tests : **non versionnées**, engendrées par CMake
-  dans `build/<preset>/generated/` (uv, ou python3 + mpmath ; sinon le test de
-  précision est sauté), et seulement quand `generate.py` change.
+- Tables engendrées et versionnées : `uv run --no-project --with mpmath --with gmpy2 python
+  tools/elementary_functions/generate.py --tables` (ne jamais modifier
+  `elementary_functions/detail/*tables.hpp` ni `special_functions/detail/*tables.hpp` à la
+  main). Valeurs de référence des tests : **non versionnées**, engendrées par CMake dans
+  `build/<preset>/generated/` (uv, ou python3 + mpmath ; sinon le test de précision est sauté),
+  **une famille par module** de `tools/elementary_functions/references/` (`function_references.py
+  FAMILLE FICHIER`), chacune avec sa graine : seules les familles modifiées sont recalculées,
+  toutes si un module partagé change (`common.py` : arrondis, écriture ; `exact.py` : valeurs
+  exactes partagées avec les lois ; `parameters.py` : paramètres des tables que les points
+  visent). Une nouvelle fonction va dans la famille de ses voisines, ou une nouvelle famille
+  (déclarée dans `function_families` du CMakeLists). gmpy2 accélère mpmath sans changer un octet
+  (vérifié) : il reste hors de la clé du magasin.
 - `tests/special_functions/fingerprints.cpp` contient les empreintes attendues : un changement
   voulu d'algorithme les change partout (rupture, à noter au CHANGELOG) ; un
   changement sur une seule plateforme est un bug.

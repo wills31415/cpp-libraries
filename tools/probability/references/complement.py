@@ -12,7 +12,7 @@ ARCSINE = [(0.0, 1.0), (-2.0, 3.0), (1e3, 1e3 + 1e-3)]
 
 def complement_laws(kind):
     """Gumbel, Fréchet, Rayleigh, triangulaire, arcsinus (Erlang : la gamma, déjà mesurée)."""
-    to_type = (lambda x: x) if kind == "double" else (lambda x: g.to_f32(x))
+    to_type = (lambda x: x) if kind == "double" else (lambda x: to_f32(x))
     count = 100 if kind == "double" else 40
     out = []
     qs = lambda: probabilities(count // 3)
