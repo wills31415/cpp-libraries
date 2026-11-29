@@ -1,20 +1,20 @@
 // Étiquettes : fingerprints
-// Preuve de la garantie bit-exacte de wsl::special.
+// Empreintes des fonctions approchées (design/interfaces.md, décision 51, option c).
 //
 // Pour chaque fonction, empreinte (FNV-1a 64 bits) des résultats sur 2^20 entrées
-// fixées, couvrant tout le domaine. Les empreintes attendues ont été relevées une
-// fois : toute plateforme, tout compilateur et toute option de compilation doivent
-// les reproduire. Ce test tourne sur les environnements de la CI (x86-64 et ARM64,
-// GCC et Clang, avec et sans fma) : c'est lui qui prouve la garantie, au lieu de
-// la supposer.
+// fixées, couvrant tout le domaine. Elles sont vérifiées là où le compilateur ne peut
+// rien fusionner (cible sans fma : jobs Release et Sanitizers de la CI, x86-64 de base) ;
+// sur une cible avec fma, la fusion est permise et l'approché peut différer d'un
+// arrondi : seule sa précision y est vérifiée (precision). L'exact, correctement
+// arrondi, est comparé au bit près partout par les tests de précision.
 //
-// Une empreinte qui change sur une seule plateforme : la garantie est cassée, à
-// corriger. Une empreinte qui change partout, après une modification voulue d'un
-// algorithme : c'est une rupture, à noter au CHANGELOG, puis mettre à jour ici.
+// Une empreinte qui change sur une seule de ces configurations : un bug, à corriger. Une
+// empreinte qui change partout, après une modification voulue d'un algorithme : c'est
+// une rupture, à noter au CHANGELOG, puis mettre à jour ici.
 
 #include <wsl/elementary_functions.hpp>
 #include <wsl/special_functions.hpp>
-#include <wsl/special_functions/detail/pinned_portable.hpp>
+#include <wsl/special_functions/detail/pinned_approximate.hpp>
 
 #include <array>
 #include <bit>
@@ -24,7 +24,7 @@
 #include <cstdio>
 #include <utility>
 
-namespace sp = wsl::special_functions::detail::pinned_portable;   // fonctions figées en mode portable
+namespace sp = wsl::special_functions::detail::pinned_approximate;   // fonctions figées en mode approché
 
 namespace
 {
@@ -56,14 +56,12 @@ namespace
 
     constexpr int count = 1 << 20;
 
-    // Réel uniforme de [low, high]. Les entrées doivent elles aussi être les mêmes
-    // partout : le produit passe par la barrière de wsl::special, sans quoi
-    // -ffp-contract=fast en ferait une fma et changerait les entrées, pas les
-    // fonctions testées.
+    // Réel uniforme de [low, high] (produit non fusionné : les entrées ne dépendent pas
+    // de la cible).
     double uniform(splitmix64& g, double low, double high)
     {
         double const u = double(g() >> 11) * 0x1p-53;
-        return low + wsl::floating_point_arithmetic::detail::fmul(high - low, u);
+        return low + wsl::floating_point_arithmetic::detail::unfused_mul(high - low, u);
     }
 
     template <class F>
@@ -90,6 +88,11 @@ namespace
 // expression seraient évalués dans un ordre que la norme ne fixe pas.
 int main()
 {
+    if constexpr (wsl::floating_point_arithmetic::detail::hardware_fma)
+    {
+        std::printf("cible avec fma : empreintes de l'approché non vérifiées (décision 51)\n");
+        return 0;
+    }
     // exp : moitié uniforme sur tout le domaine, moitié petites valeurs de tous
     // exposants (bits aléatoires sous 2), de signe aléatoire.
     auto const exp_double = fingerprint([](splitmix64& g) {
@@ -256,7 +259,7 @@ int main()
     auto const digamma_float = fingerprint([&](splitmix64& g) { return of_float(sp::digamma(static_cast<float>(uniform(g, -40, 1e6)))); });
     auto const igamma_input = [&](splitmix64& g) {
         double const a = std::bit_cast<double>((std::uint64_t{1023 - 30 + g() % 64} << 52) | (g() >> 12));   // 2^-30 … 2^34
-        double const x = g() % 2 == 0 ? a + wsl::floating_point_arithmetic::detail::fmul(uniform(g, -8, 8), sp::sqrt(a))
+        double const x = g() % 2 == 0 ? a + wsl::floating_point_arithmetic::detail::unfused_mul(uniform(g, -8, 8), sp::sqrt(a))
                                       : a * std::bit_cast<double>((std::uint64_t{1023 - 6 + g() % 12} << 52) | (g() >> 12));
         return std::pair{a, x < 0 ? -x : x};
     };

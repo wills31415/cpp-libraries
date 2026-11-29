@@ -296,7 +296,7 @@ if(WSL_BUILD_TESTS)
     file(GLOB_RECURSE tree_tests CONFIGURE_DEPENDS RELATIVE ${PROJECT_SOURCE_DIR}/tests
          ${PROJECT_SOURCE_DIR}/tests/*.cpp)
     foreach(relative IN LISTS tree_tests)
-        if(relative MATCHES "^package/|(^|/)no_contraction/")
+        if(relative MATCHES "^package/")
             continue()
         endif()
         string(REGEX REPLACE "\\.cpp$" "" stem ${relative})
@@ -467,14 +467,6 @@ namespace law_reference_data
     endif()
     if(NOT reference_generator)
         message(WARNING "Ni uv ni python3 avec mpmath : tests de précision de wsl::special et wsl::random sautés")
-    endif()
-    # Aucun produit de wsl::special ne doit pouvoir être fusionné en fma.
-    if(special_tested)
-        add_test(NAME special_functions.no_contraction
-                 COMMAND ${CMAKE_COMMAND} -DCXX=${CMAKE_CXX_COMPILER} -DINCLUDE=${PROJECT_SOURCE_DIR}/include
-                         -DSOURCES=${PROJECT_SOURCE_DIR}/tests/special_functions/no_contraction
-                         -DPROCESSOR=${CMAKE_SYSTEM_PROCESSOR}
-                         -P ${PROJECT_SOURCE_DIR}/cmake/check_no_contraction.cmake)
     endif()
 endif()
 

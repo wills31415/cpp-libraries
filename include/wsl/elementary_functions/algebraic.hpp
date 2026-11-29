@@ -37,7 +37,6 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
         // Racine carrée correctement arrondie, en arithmétique entière : ne sert
         // qu'à l'évaluation constante, où l'instruction matérielle n'est pas
         // disponible. Même résultat qu'elle, puisque l'arrondi correct est unique.
-        template <reproducibility_mode R = portable_t>
         constexpr double sqrt_by_integers(double x) noexcept     // x > 0 fini
         {
             std::uint64_t const b = bits(x);
@@ -81,13 +80,12 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
                 result >>= 1;
                 ++result_exponent;
             }
-            return mul<R>(static_cast<double>(result), power_of_two(result_exponent));
+            return static_cast<double>(result) * power_of_two(result_exponent);
         }
     }
 
     namespace detail
     {
-    template <reproducibility_mode R>
     constexpr double sqrt(double x) noexcept
     {
         if (!std::is_constant_evaluated())
@@ -96,7 +94,7 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
             return x;
         if (x < 0)
             return detail::quiet_nan;
-        return detail::sqrt_by_integers<R>(x);
+        return detail::sqrt_by_integers(x);
     }
     }
 
@@ -111,13 +109,12 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
     namespace detail
     {
     // |x| = 2^(3q) z, z dans [1, 8) (x fini non nul) ; sous-normaux ramenés par 2^54 (exact).
-    template <reproducibility_mode R>
     constexpr double cbrt_reduce(double ax, int& q) noexcept
     {
         int adjust = 0;
         if (ax < 0x1p-1022)                                             // sous-normal : × 2^54, exact
         {
-            ax = mul<R>(ax, 0x1p54);
+            ax = ax * 0x1p54;
             adjust = -18;
         }
         std::uint64_t const b = bits(ax);
@@ -134,32 +131,29 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
         double y, residual, delta;
     };
 
-    template <reproducibility_mode R>
     constexpr root_step cbrt_step(double z) noexcept
     {
         double y = from_bits(bits(z) / 3 + 0x2a9f789300000000);
         for (int i = 0; i < 2; ++i)                                     // Halley
         {
-            double const y3 = mul<R>(y * y, y);
-            y = y * (y3 + mul<R>(2.0, z)) / (mul<R>(2.0, y3) + z);
+            double const y3 = y * y * y;
+            y = y * (y3 + 2.0 * z) / (2.0 * y3 + z);
         }
 
         // Pas de Newton exact : y ← y + (z − y³)/(3y²).
         auto const [a, a_error] = two_product(y, y);                    // y² exactement
         auto const [c, c_error] = two_product(a, y);
-        double const residual = ((z - c) - c_error) - mul<R>(a_error, y); // z − y³, à 2^-104 z près
-        return {y, residual, residual / mul<R>(3.0, a)};
+        double const residual = ((z - c) - c_error) - a_error * y; // z − y³, à 2^-104 z près
+        return {y, residual, residual / (3.0 * a)};
     }
 
     // cbrt(z), z dans [1, 8), à 2^-89 près en relatif.
-    template <reproducibility_mode R>
     constexpr double cbrt_kernel(double z) noexcept
     {
-        auto const [y, residual, delta] = cbrt_step<R>(z);
+        auto const [y, residual, delta] = cbrt_step(z);
         return y + delta;
     }
 
-    template <reproducibility_mode R>
     constexpr double cbrt(double x) noexcept
     {
         using namespace detail;
@@ -167,8 +161,8 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
             return x;
         bool const negative = x < 0;
         int q = 0;
-        double const z = cbrt_reduce<R>(negative ? -x : x, q);
-        double const result = mul<R>(cbrt_kernel<R>(z), power_of_two(q));   // exact
+        double const z = cbrt_reduce(negative ? -x : x, q);
+        double const result = cbrt_kernel(z) * power_of_two(q);   // exact
         return negative ? -result : result;
     }
     }
@@ -184,7 +178,6 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
     {
     // √(a² + b²), a dans [1, 2), a 2^-54 <= b <= a (mise à l'échelle faite) : h = √s arrondie,
     // s = fl(a² + b²), puis le pas de Newton à résidu exact (h + delta).
-    template <reproducibility_mode R>
     constexpr root_step hypot_step(double a, double b) noexcept
     {
         auto const [a2, a2_error] = two_product(a, a);
@@ -192,21 +185,19 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
         auto const [s, s_error] = two_sum(a2, b2);
         double const s_lo = (s_error + a2_error) + b2_error;
 
-        double const h = detail::sqrt<R>(s);
+        double const h = detail::sqrt(s);
         auto const [hh, hh_error] = two_product(h, h);
         double const residual = ((s - hh) - hh_error) + s_lo;           // s − h², à 2^-102 près
-        return {h, residual, residual / mul<R>(2.0, h)};
+        return {h, residual, residual / (2.0 * h)};
     }
 
     // √(a² + b²) à 2^-100 près.
-    template <reproducibility_mode R>
     constexpr double hypot_kernel(double a, double b) noexcept
     {
-        auto const [h, residual, delta] = hypot_step<R>(a, b);
+        auto const [h, residual, delta] = hypot_step(a, b);
         return h + delta;
     }
 
-    template <reproducibility_mode R>
     constexpr double hypot(double x, double y) noexcept
     {
         using namespace detail;
@@ -220,7 +211,7 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
         double b = ax > ay ? ay : ax;
         if (b == 0)
             return a;
-        if (b < mul<R>(a, 0x1p-54))                                       // b²/a² < 2^-108 : √ arrondie à a
+        if (b < a * 0x1p-54)                                       // b²/a² < 2^-108 : √ arrondie à a
             return a;
 
         // a ramené dans [1, 2) par une puissance de 2 (exact ; b >= a 2^-54 reste
@@ -228,7 +219,7 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
         int const exponent = exponent_of(a);
         a = scale_by_power_of_two(a, -exponent);
         b = scale_by_power_of_two(b, -exponent);
-        return scale_by_power_of_two(hypot_kernel<R>(a, b), exponent);  // un seul arrondi s'il est sous-normal
+        return scale_by_power_of_two(hypot_kernel(a, b), exponent);  // un seul arrondi s'il est sous-normal
     }
     }
 
@@ -308,23 +299,23 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
         return c;
     }
 
-    template <class T, reproducibility_mode R>
+    template <class T>
     constexpr T cbrt_correct(double x) noexcept
     {
         if (!(x == x) || x == 0 || x == infinity || x == -infinity)
             return static_cast<T>(x);
         bool const negative = x < 0;
         int q = 0;
-        double const z = cbrt_reduce<R>(negative ? -x : x, q);
+        double const z = cbrt_reduce(negative ? -x : x, q);
         // z < 8 au bit 2^-52 près, m dans [1, 2] au bit 2^-54 près : m³ exact sur 3 mots (F = 176).
         constexpr int L = 3;
-        T const c = round_root(static_cast<T>(cbrt_kernel<R>(z)), from_double<L>(z), T{1},
+        T const c = round_root(static_cast<T>(cbrt_kernel(z)), from_double<L>(z), T{1},
                                [](fixed<L> const& m) { return multiply(multiply(m, m), m); });
-        double const result = mul<R>(static_cast<double>(c), power_of_two(q));   // exact, normal
+        double const result = static_cast<double>(c) * power_of_two(q);   // exact, normal
         return static_cast<T>(negative ? -result : result);
     }
 
-    template <class T, reproducibility_mode R>
+    template <class T>
     constexpr T hypot_correct(double x, double y) noexcept
     {
         double const ax = x < 0 ? -x : x;
@@ -335,7 +326,7 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
             return static_cast<T>(x + y);
         double a = ax > ay ? ax : ay;
         double b = ax > ay ? ay : ax;
-        if (b == 0 || b < mul<R>(a, 0x1p-54))                           // b²/a² < 2^-108 : arrondi à a
+        if (b == 0 || b < a * 0x1p-54)                           // b²/a² < 2^-108 : arrondi à a
             return static_cast<T>(a);
         constexpr double tiny = std::numeric_limits<T>::denorm_min();
         if (a < static_cast<double>(std::numeric_limits<T>::min()))
@@ -344,7 +335,7 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
             // A, B entiers (< 2^52) ; (2N ± 1)² impair contre 4S pair : jamais de milieu.
             auto const A = static_cast<std::uint64_t>(a / tiny), B = static_cast<std::uint64_t>(b / tiny);
             uint128 const S4 = 4 * (uint128{A} * A + uint128{B} * B);
-            auto n = static_cast<std::uint64_t>(detail::sqrt<R>(static_cast<double>(S4 / 4)));
+            auto n = static_cast<std::uint64_t>(detail::sqrt(static_cast<double>(S4 / 4)));
             while (uint128{2 * n + 1} * (2 * n + 1) < S4)
                 ++n;
             while (n > 0 && uint128{2 * n - 1} * (2 * n - 1) > S4)
@@ -357,42 +348,39 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
         // a² + b² < 8, au bit 2^-214 près : exact sur 4 mots (F = 240), comme m² (m au bit 2^-54).
         constexpr int L = 4;
         fixed<L> const A = from_double<L>(a), B = from_double<L>(b);
-        T const c = round_root(static_cast<T>(hypot_kernel<R>(a, b)), add(multiply(A, A), multiply(B, B)), T{1},
+        T const c = round_root(static_cast<T>(hypot_kernel(a, b)), add(multiply(A, A), multiply(B, B)), T{1},
                                [](fixed<L> const& m) { return multiply(m, m); });
         return static_cast<T>(scale_by_power_of_two(static_cast<double>(c), exponent));   // exact, ou ±∞
     }
 
-    template <reproducibility_mode R>
     constexpr double cbrt_exact(double x) noexcept
     {
         if (!(x == x) || x == 0 || x == infinity || x == -infinity)
             return x;
         bool const negative = x < 0;
         int q = 0;
-        double const z = cbrt_reduce<R>(negative ? -x : x, q);
-        auto const [y, residual, delta] = cbrt_step<R>(z);
+        double const z = cbrt_reduce(negative ? -x : x, q);
+        auto const [y, residual, delta] = cbrt_step(z);
         double const rho = (residual < 0 ? -residual : residual) / z;
         if (rho < 0x1p-20)
         {
             auto const [h, l] = fast_two_sum(y, delta);
-            double const epsilon = (mul<R>(2.0 * rho, rho) + mul<R>(rho, 0x1p-52)) + 0x1p-95;
-            if (rounding_decided<R>(h, l, epsilon))
+            double const epsilon = (2.0 * rho * rho + rho * 0x1p-52) + 0x1p-95;
+            if (rounding_decided(h, l, epsilon))
             {
-                double const result = mul<R>(h, power_of_two(q));     // exact, normal
+                double const result = h * power_of_two(q);     // exact, normal
                 return negative ? -result : result;
             }
         }
-        return cbrt_correct<double, R>(x);
+        return cbrt_correct<double>(x);
     }
 
-    template <reproducibility_mode R>
     constexpr float cbrt_exact_float(float x) noexcept
     {
-        double const d = cbrt_exact<R>(x);
-        return float_midpoint(d) ? cbrt_correct<float, R>(x) : static_cast<float>(d);
+        double const d = cbrt_exact(x);
+        return float_midpoint(d) ? cbrt_correct<float>(x) : static_cast<float>(d);
     }
 
-    template <reproducibility_mode R>
     constexpr double hypot_exact(double x, double y) noexcept
     {
         double const ax = x < 0 ? -x : x;
@@ -400,23 +388,22 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
         double const a = ax > ay ? ax : ay;
         double const b = ax > ay ? ay : ax;
         // Voie rapide : cas généraux seulement (finis, b ≠ 0, a normal, b >= a 2^-54).
-        if (a <= 0x1.fffffffffffffp1023 && a >= 0x1p-1022 && b != 0 && !(b < mul<R>(a, 0x1p-54)))
+        if (a <= 0x1.fffffffffffffp1023 && a >= 0x1p-1022 && b != 0 && !(b < a * 0x1p-54))
         {
             int const exponent = exponent_of(a);
-            auto const [h, residual, delta] = hypot_step<R>(scale_by_power_of_two(a, -exponent),
+            auto const [h, residual, delta] = hypot_step(scale_by_power_of_two(a, -exponent),
                                                             scale_by_power_of_two(b, -exponent));
             auto const [hh, ll] = fast_two_sum(h, delta);
-            if (rounding_decided<R>(hh, ll, 0x1p-95))
+            if (rounding_decided(hh, ll, 0x1p-95))
                 return scale_by_power_of_two(hh, exponent);             // exact, ou +∞
         }
-        return hypot_correct<double, R>(x, y);
+        return hypot_correct<double>(x, y);
     }
 
-    template <reproducibility_mode R>
     constexpr float hypot_exact_float(float x, float y) noexcept
     {
-        double const d = hypot_exact<R>(x, y);
-        return float_midpoint(d) ? hypot_correct<float, R>(x, y) : static_cast<float>(d);
+        double const d = hypot_exact(x, y);
+        return float_midpoint(d) ? hypot_correct<float>(x, y) : static_cast<float>(d);
     }
     }
 

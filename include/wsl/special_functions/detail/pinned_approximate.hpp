@@ -1,22 +1,21 @@
 #pragma once
 
-// Transition (refonte, passe 4b) : les fonctions spéciales, figées en mode portable (et approché : la seule version), pour les
-// appelants pas encore convertis aux modes (<wsl/special>, donc random et probability ; le
-// mode portable de mdarray). À retirer avec la passe 5b.
+// Les fonctions spéciales figées en mode approché (leur seule version), pour le code qui ne
+// doit pas basculer sous WSL_EXACT : les lois de probability (#50) et mdarray.
 
-#include <wsl/elementary_functions/detail/pinned_portable.hpp>
+#include <wsl/elementary_functions/detail/pinned_approximate.hpp>
 #include <wsl/modes.hpp>
 #include <wsl/special_functions.hpp>
 
-namespace wsl::inline WSL_DEFAULTS::special_functions::detail::pinned_portable
+namespace wsl::inline WSL_DEFAULTS::special_functions::detail::pinned_approximate
 {
-    using namespace elementary_functions::detail::pinned_portable;
+    using namespace elementary_functions::detail::pinned_approximate;
 
 #define WSL_SF_PINNED(name)                                                                                    \
     template <class... A>                                                                                      \
-    constexpr auto name(A... a) noexcept -> decltype(special_functions::name(a..., wsl::portable, wsl::approximate))            \
+    constexpr auto name(A... a) noexcept -> decltype(special_functions::name(a..., wsl::approximate))            \
     {                                                                                                          \
-        return special_functions::name(a..., wsl::portable, wsl::approximate);                                                   \
+        return special_functions::name(a..., wsl::approximate);                                                   \
     }
     WSL_SF_PINNED(erf)
     WSL_SF_PINNED(erfc)

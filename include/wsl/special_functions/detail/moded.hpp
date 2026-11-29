@@ -1,13 +1,13 @@
 #pragma once
 
 // Interfaces publiques des fonctions spéciales dans le mode des étiquettes (design/
-// interfaces.md, décisions 24 à 27, 38) : déterministe par défaut, wsl::portable sur demande ;
+// interfaces.md, décisions 24 à 27, 51) :
 // wsl::approximate accepté ; wsl::exact refusé (aucune n'est correctement arrondie).
 //
 //   WSL_SF_FUNCTION(nom, conversion_float, arité)   nom(double…, M...), nom(float…, M...),
 //                                                    arguments entiers ou mêlés en double
 //
-// L'implémentation est detail::nom<R>(…), R le mode de reproductibilité.
+// L'implémentation est detail::nom(…).
 
 #include <wsl/modes.hpp>
 
@@ -35,7 +35,7 @@ namespace wsl::inline WSL_DEFAULTS::special_functions::detail
     constexpr double name(double x, M...) noexcept                                                             \
     {                                                                                                          \
         WSL_SF_REFUSE_EXACT(name);                                                                             \
-        return detail::name<reproducibility_of<M...>>(x);                                                      \
+        return detail::name(x);                                                      \
     }                                                                                                          \
     template <class... M>                                                                                      \
         requires mode_set<M...>                                                                                \
@@ -56,7 +56,7 @@ namespace wsl::inline WSL_DEFAULTS::special_functions::detail
     constexpr double name(double a, double x, M...) noexcept                                                   \
     {                                                                                                          \
         WSL_SF_REFUSE_EXACT(name);                                                                             \
-        return detail::name<reproducibility_of<M...>>(a, x);                                                   \
+        return detail::name(a, x);                                                   \
     }                                                                                                          \
     template <class... M>                                                                                      \
         requires mode_set<M...>                                                                                \
@@ -77,7 +77,7 @@ namespace wsl::inline WSL_DEFAULTS::special_functions::detail
     constexpr double name(double a, double b, double x, M...) noexcept                                         \
     {                                                                                                          \
         WSL_SF_REFUSE_EXACT(name);                                                                             \
-        return detail::name<reproducibility_of<M...>>(a, b, x);                                                \
+        return detail::name(a, b, x);                                                \
     }                                                                                                          \
     template <class... M>                                                                                      \
         requires mode_set<M...>                                                                                \

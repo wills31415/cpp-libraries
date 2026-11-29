@@ -12,9 +12,8 @@
 // erf_inv(±1) = ±∞, erf_inv hors de [−1, 1] : NaN ; erfc_inv(0) = +∞,
 // erfc_inv(1) = +0, erfc_inv(2) = −∞, erfc_inv hors de [0, 2] : NaN.
 //
-// Règle d'écriture (design/interfaces.md, décision 38) : tout produit dont le résultat entre
-// dans une addition ou une soustraction passe par mul<R> ou, s'il entre directement dans une
-// somme exacte ou un découpage, par unfused_mul ; tout appel porte son mode (<R>).
+// Règle d'écriture (design/interfaces.md, décisions 38 et 51) : fusion en fma permise ; un
+// produit qui entre directement dans une somme exacte ou un découpage passe par unfused_mul.
 
 #include <wsl/elementary_functions/algebraic.hpp>
 #include <wsl/special_functions/detail/erf_tables.hpp>
@@ -46,27 +45,26 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
         // x² et −1/3 en double-double), le reste ne pesant que 2^-11. (Avec x²
         // arrondi, l'erreur relative était de 2^-59 : assez pour erf, pas pour
         // erf_inv, qui la reporte telle quelle sur son résultat.)
-        template <reproducibility_mode R = portable_t>
         constexpr double_double erf_small(double x) noexcept
         {
             auto const [p, p_error] = two_product(x, two_over_sqrt_pi_hi);
             if (x > -0x1p-300 && x < 0x1p-300)                              // x² Q < 2^-600 : sans effet, et x², x³
             {                                                               // tomberaient dans les sous-normaux
-                auto const [hi, lo] = fast_two_sum(p, p_error + mul<R>(x, two_over_sqrt_pi_lo));
+                auto const [hi, lo] = fast_two_sum(p, p_error + x * two_over_sqrt_pi_lo);
                 return {hi, lo};
             }
             auto const [u, u_lo] = two_product(x, x);
             constexpr int terms = sizeof(erf_small_q) / sizeof(erf_small_q[0]);
             double rest = erf_small_q[terms - 1];                           // q_2 + q_3 u + …
             for (int n = terms - 2; n >= 1; --n)
-                rest = erf_small_q[n] + mul<R>(u, rest);
+                rest = erf_small_q[n] + u * rest;
             double const q1 = erf_small_q[0];                               // −1/3 arrondi
             auto const [m, m_error] = two_product(u, q1);                   // u q_1, exact
-            double const uq_lo = (m_error + (mul<R>(u_lo, q1) + mul<R>(u, erf_small_q1_lo))) + mul<R>(u * u, rest);
+            double const uq_lo = (m_error + (u_lo * q1 + u * erf_small_q1_lo)) + u * u * rest;
             auto const [c, c_error] = two_product(p, m);                    // p · x² Q, terme de tête exact
             auto const [s, s_error] = two_sum(p, c);
-            double const tail = (s_error + (p_error + mul<R>(x, two_over_sqrt_pi_lo)))
-                              + (c_error + mul<R>(p, uq_lo));
+            double const tail = (s_error + (p_error + x * two_over_sqrt_pi_lo))
+                              + (c_error + p * uq_lo);
             auto const [hi, lo] = fast_two_sum(s, tail);
             return {hi, lo};
         }
@@ -76,31 +74,30 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
         // delà), Taylor de degré 15 autour du milieu c (reste < 2^-66, vérifié par
         // le générateur). t = x − c est exact (Sterbenz) ; le terme a_1 t est
         // formé exactement, le reste ne pesant que quelques pour cent.
-        template <reproducibility_mode R = portable_t>
         constexpr double_double erfc_factor(double x) noexcept
         {
             int i = 0;
             double c = 0;
             if (x < 4.0)
             {
-                i = static_cast<int>(mul<R>(x - 0.25, 8.0));
-                c = mul<R>(static_cast<double>(2 * i + 1), 0x1p-4) + 0.25;   // exact
+                i = static_cast<int>((x - 0.25) * 8.0);
+                c = static_cast<double>(2 * i + 1) * 0x1p-4 + 0.25;   // exact
             }
             else
             {
-                int const j = static_cast<int>(mul<R>(x - 4.0, 2.0));
+                int const j = static_cast<int>((x - 4.0) * 2.0);
                 i = erfc_fine_pieces + j;
-                c = mul<R>(static_cast<double>(2 * j + 1), 0x1p-2) + 4.0;    // exact
+                c = static_cast<double>(2 * j + 1) * 0x1p-2 + 4.0;    // exact
             }
             double const t = x - c;                                         // exact
             auto const& a = erfc_table[i];
             constexpr int last = 4 + erfc_degree - 2;                       // a_15
             double h = a[last];
             for (int k = last - 1; k >= 4; --k)                             // a_2 + a_3 t + … + a_15 t^13
-                h = a[k] + mul<R>(t, h);
+                h = a[k] + t * h;
             auto const [q, q_error] = two_product(a[2], t);
             auto const [s, s_error] = two_sum(a[0], q);
-            double const tail = ((s_error + a[1]) + (q_error + mul<R>(a[3], t))) + mul<R>(t * t, h);
+            double const tail = ((s_error + a[1]) + (q_error + a[3] * t)) + t * t * h;
             auto const [hi, lo] = fast_two_sum(s, tail);
             return {hi, lo};
         }
@@ -114,27 +111,25 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
             int e;
         };
 
-        template <reproducibility_mode R = portable_t>
         constexpr scaled_double_double erfc_scaled(double x) noexcept
         {
             auto const [s, s_lo] = two_product(x, x);
-            auto const [k, r_hi, r_lo] = reduce_exp<R>(-s);
-            auto const [t_hi, tail, e] = exp_parts_dd<R>(k, r_hi, r_lo - s_lo);
-            auto const [f_hi, f_lo] = erfc_factor<R>(x);
+            auto const [k, r_hi, r_lo] = reduce_exp(-s);
+            auto const [t_hi, tail, e] = exp_parts_dd(k, r_hi, r_lo - s_lo);
+            auto const [f_hi, f_lo] = erfc_factor(x);
             auto const [m, m_error] = two_product(t_hi, f_hi);
-            double const m_tail = m_error + (mul<R>(t_hi, f_lo) + mul<R>(tail, f_hi));
+            double const m_tail = m_error + (t_hi * f_lo + tail * f_hi);
             int const shift = 1023 - static_cast<int>(bits(m) >> 52);       // m · 2^shift dans [1, 2)
             double const scale = power_of_two(shift);
-            return {mul<R>(m, scale), mul<R>(m_tail, scale), e - shift};
+            return {m * scale, m_tail * scale, e - shift};
         }
 
         // erfc(x) en double-double, pour x dans [1/4, 6] (résultat normal).
-        template <reproducibility_mode R = portable_t>
         constexpr double_double erfc_dd(double x) noexcept
         {
-            auto const [hi, lo, e] = erfc_scaled<R>(x);
+            auto const [hi, lo, e] = erfc_scaled(x);
             double const scale = power_of_two(e);
-            return {mul<R>(hi, scale), mul<R>(lo, scale)};
+            return {hi * scale, lo * scale};
         }
     }
 
@@ -143,7 +138,6 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
     // sous le demi-ulp de 1.
     namespace detail
     {
-    template <reproducibility_mode R>
     constexpr double erf(double x) noexcept
     {
         using namespace detail;
@@ -158,13 +152,13 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
         {
             if (ax < 0x1p-900)                                              // produits partiels normaux
             {
-                auto const [hi, lo] = erf_small<R>(mul<R>(x, 0x1p200));          // exact
-                return mul<R>(hi + lo, 0x1p-200);
+                auto const [hi, lo] = erf_small(x * 0x1p200);          // exact
+                return (hi + lo) * 0x1p-200;
             }
-            auto const [hi, lo] = erf_small<R>(x);
+            auto const [hi, lo] = erf_small(x);
             return hi + lo;
         }
-        auto const [c_hi, c_lo] = erfc_dd<R>(ax);
+        auto const [c_hi, c_lo] = erfc_dd(ax);
         auto const [u, u_error] = two_sum(1.0, -c_hi);
         double const y = u + (u_error - c_lo);
         return x < 0 ? -y : y;
@@ -175,7 +169,6 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
     // arrondi, résultats sous-normaux compris), 2 − erfc(−x) pour x <= −1/4.
     namespace detail
     {
-    template <reproducibility_mode R>
     constexpr double erfc(double x) noexcept
     {
         using namespace detail;
@@ -188,18 +181,18 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
         {
             if (ax < 0x1p-60)                                               // |erf(x)| < 2^-59
                 return 1.0;
-            auto const [e_hi, e_lo] = erf_small<R>(x);
+            auto const [e_hi, e_lo] = erf_small(x);
             auto const [u, u_error] = two_sum(1.0, -e_hi);
             return u + (u_error - e_lo);
         }
         if (x > 0)
         {
-            auto const [hi, lo, e] = erfc_scaled<R>(x);
-            return scale_exp<R>(hi, lo, e);
+            auto const [hi, lo, e] = erfc_scaled(x);
+            return scale_exp(hi, lo, e);
         }
         if (ax >= 6.0)                                                      // 2 − erfc(6) s'arrondit à 2 ; −∞ compris
             return 2.0;
-        auto const [c_hi, c_lo] = erfc_dd<R>(ax);
+        auto const [c_hi, c_lo] = erfc_dd(ax);
         auto const [u, u_error] = two_sum(2.0, -c_hi);
         return u + (u_error - c_lo);
     }
@@ -208,12 +201,12 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
     namespace detail
     {
         // Polynôme aux coefficients rangés du degré le plus haut au plus bas.
-        template <reproducibility_mode R = portable_t, std::size_t N>
+        template <std::size_t N>
         constexpr double horner(double const (&c)[N], double u) noexcept
         {
             double p = c[0];
             for (std::size_t i = 1; i < N; ++i)
-                p = c[i] + mul<R>(u, p);
+                p = c[i] + u * p;
             return p;
         }
 
@@ -221,44 +214,42 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
         // z = 1 − |y| : erf⁻¹(y) = |y| P, P en w = −log(z (2 − z)) au centre
         // (w <= 5), en s = √w dans les queues (six morceaux). z est fourni à part :
         // près de 1, calculer 1 − |y| ne garderait rien.
-        template <reproducibility_mode R = portable_t>
         constexpr double erfinv_initial(double ay, double z) noexcept
         {
-            double const w = -detail::log<R>(z * (2.0 - z));
+            double const w = -detail::log(z * (2.0 - z));
             if (w <= 5.0)
-                return mul<R>(ay, horner<R>(erfinv_central, mul<R>(w, 0.4) - 1.0));
-            double const s = detail::sqrt<R>(w);
+                return ay * horner(erfinv_central, w * 0.4 - 1.0);
+            double const s = detail::sqrt(w);
             int i = 0;
             while (i < 5 && s > erfinv_tail_bounds[i + 1])
                 ++i;
             double const a = erfinv_tail_bounds[i], b = erfinv_tail_bounds[i + 1];
-            double u = (s - mul<R>(a + b, 0.5)) / mul<R>(b - a, 0.5);
+            double u = (s - (a + b) * 0.5) / ((b - a) * 0.5);
             u = u < -1.0 ? -1.0 : (u > 1.0 ? 1.0 : u);
-            return mul<R>(ay, horner<R>(erfinv_tail[i], u));
+            return ay * horner(erfinv_tail[i], u);
         }
 
         // Un pas de Newton sur erf, pour |y| <= 1/2 : le résidu erf(x) − |y| en
         // double-double (erf_small ou 1 − erfc), d'où x − résidu / erf'(x) ; parti
         // de 2^-35, le pas laisse 2^-70.
-        template <reproducibility_mode R = portable_t>
         constexpr double erfinv_refine_central(double ay, double x) noexcept
         {
             double e_hi = 0, e_lo = 0;
             if (x < 0.25)
             {
-                auto const [hi, lo] = erf_small<R>(x);
+                auto const [hi, lo] = erf_small(x);
                 e_hi = hi;
                 e_lo = lo;
             }
             else
             {
-                auto const [c_hi, c_lo] = erfc_dd<R>(x);
+                auto const [c_hi, c_lo] = erfc_dd(x);
                 auto const [u, u_error] = two_sum(1.0, -c_hi);
                 e_hi = u;
                 e_lo = u_error - c_lo;
             }
             double const residual = (e_hi - ay) + e_lo;                       // e_hi − |y| exact
-            double const slope = mul<R>(two_over_sqrt_pi_hi, detail::exp<R>(-(x * x)));
+            double const slope = two_over_sqrt_pi_hi * detail::exp(-(x * x));
             return x - residual / slope;
         }
 
@@ -267,25 +258,24 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
         //     x ← x + log(erfc(x)/z) · F(x) · √π/2,
         // le rapport erfc(x)/z formé en double-double par mises à l'échelle
         // (erfc(x) = 2^e (h + l), z = 2^ez m), sans quitter le domaine normal.
-        template <reproducibility_mode R = portable_t>
         constexpr double erfcinv_refine(double z, double x) noexcept
         {
             x = x < 0.25 ? 0.25 : (x > 27.9 ? 27.9 : x);
-            auto const [h, l, e] = erfc_scaled<R>(x);
+            auto const [h, l, e] = erfc_scaled(x);
             double zs = z;
             int ez = 0;
             if (zs < 0x1p-1022)
             {
-                zs = mul<R>(zs, 0x1p64);                                          // exact
+                zs = zs * 0x1p64;                                          // exact
                 ez = -64;
             }
             std::uint64_t const bz = bits(zs);
             ez += static_cast<int>(bz >> 52) - 1023;
             double const m = from_bits((bz & 0x000fffffffffffff) | 0x3ff0000000000000);
             double const scale = power_of_two(e - ez);
-            double const q = ((mul<R>(h, scale) - m) + mul<R>(l, scale)) / m;    // erfc(x)/z − 1
-            double const f = erfc_factor<R>(x).hi;
-            return x + mul<R>(mul<R>(detail::log1p<R>(q), f), half_sqrt_pi_hi);
+            double const q = ((h * scale - m) + l * scale) / m;    // erfc(x)/z − 1
+            double const f = erfc_factor(x).hi;
+            return x + detail::log1p(q) * f * half_sqrt_pi_hi;
         }
     }
 
@@ -293,7 +283,6 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
     // erfc⁻¹(1 − |y|), 1 − |y| exact (Sterbenz).
     namespace detail
     {
-    template <reproducibility_mode R>
     constexpr double erf_inv(double y) noexcept
     {
         using namespace detail;
@@ -309,15 +298,15 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
         double x = 0;
         if (ay < 0x1p-60)                                                       // (√π/2) y (1 + π y²/12), y² négligeable
         {
-            double const ys = ay < 0x1p-900 ? mul<R>(ay, 0x1p200) : ay;           // produits partiels normaux
+            double const ys = ay < 0x1p-900 ? ay * 0x1p200 : ay;           // produits partiels normaux
             auto const [p, p_error] = two_product(ys, half_sqrt_pi_hi);
-            double const r = p + (p_error + mul<R>(ys, half_sqrt_pi_lo));
-            x = ay < 0x1p-900 ? mul<R>(r, 0x1p-200) : r;
+            double const r = p + (p_error + ys * half_sqrt_pi_lo);
+            x = ay < 0x1p-900 ? r * 0x1p-200 : r;
         }
         else if (ay <= 0.5)
-            x = erfinv_refine_central<R>(ay, erfinv_initial<R>(ay, 1.0 - ay));
+            x = erfinv_refine_central(ay, erfinv_initial(ay, 1.0 - ay));
         else
-            x = erfcinv_refine<R>(1.0 - ay, erfinv_initial<R>(ay, 1.0 - ay));
+            x = erfcinv_refine(1.0 - ay, erfinv_initial(ay, 1.0 - ay));
         return y < 0 ? -x : x;
     }
     }
@@ -326,7 +315,6 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
     // z >= 3/2, −erfc⁻¹(2 − z) (exacts : Sterbenz).
     namespace detail
     {
-    template <reproducibility_mode R>
     constexpr double erfc_inv(double z) noexcept
     {
         using namespace detail;
@@ -339,11 +327,11 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
         if (z == 2)
             return -infinity;
         if (z <= 0.5)
-            return erfcinv_refine<R>(z, erfinv_initial<R>(1.0 - z, z));
+            return erfcinv_refine(z, erfinv_initial(1.0 - z, z));
         if (z < 1.5)
-            return detail::erf_inv<R>(1.0 - z);
+            return detail::erf_inv(1.0 - z);
         double const w = 2.0 - z;
-        return -erfcinv_refine<R>(w, erfinv_initial<R>(1.0 - w, w));
+        return -erfcinv_refine(w, erfinv_initial(1.0 - w, w));
     }
     }
 

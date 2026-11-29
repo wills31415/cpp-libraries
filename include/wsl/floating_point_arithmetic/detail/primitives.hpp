@@ -2,19 +2,21 @@
 
 #include <wsl/modes.hpp>
 
-// Socle de elementary_functions et special_functions : conditions de la garantie bit-exacte, et opérations
-// flottantes élémentaires dont le résultat est imposé par IEEE 754.
+// Socle de elementary_functions et special_functions : conditions de la reproductibilité, et
+// opérations flottantes élémentaires dont le résultat est imposé par IEEE 754.
 //
-// Toute fonction de elementary_functions et special_functions est écrite avec les seules opérations + − × ÷,
-// dont la norme IEEE 754 impose l'arrondi correct : leur résultat est donc le même
-// sur toute plateforme. Trois choses pourraient le changer, et sont exclues ici :
+// Toute fonction de elementary_functions et special_functions est écrite avec les seules opérations + − × ÷
+// (et sqrt, fma explicites), dont la norme IEEE 754 impose l'arrondi correct. Garantie
+// (design/interfaces.md, décision 51) : à build égal, mêmes bits ; d'une plateforme à l'autre,
+// même résultat à la borne d'erreur près ; mêmes bits partout pour une fonction correctement
+// arrondie. Deux choses la rendraient fausse, et sont refusées à la compilation :
 //
-//   - les optimisations « rapides » (-ffast-math) : refusées à la compilation ;
-//   - le calcul en précision étendue (x87) : refusé à la compilation ;
-//   - la contraction de a*b + c en une fma, qu'un compilateur a le droit de faire
-//     (Clang par défaut sur ARM64, GCC dès que la cible a une fma, et les deux
-//     sous -ffp-contract=fast, même avec #pragma) : tout produit dont le résultat
-//     entre dans une addition passe par fmul, qui la rend impossible.
+//   - les optimisations « rapides » (-ffast-math) ;
+//   - le calcul en précision étendue (x87).
+//
+// La contraction de a*b + c en une fma, que le compilateur a le droit de faire, est permise :
+// les bornes d'erreur, établies opération par opération, restent valables avec un arrondi de
+// moins. Seul un produit dont l'algorithme exige la valeur arrondie passe par unfused_mul.
 //
 // Le mode d'arrondi est supposé être celui par défaut (au plus proche, pair).
 
@@ -25,7 +27,7 @@
 #include <type_traits>
 
 #if defined(__FAST_MATH__) || (defined(__FINITE_MATH_ONLY__) && __FINITE_MATH_ONLY__)
-#error "wsl::floating_point_arithmetic : -ffast-math (ou -ffinite-math-only) rend la garantie bit-exacte impossible"
+#error "wsl::floating_point_arithmetic : -ffast-math (ou -ffinite-math-only) rend la garantie de reproductibilité impossible"
 #endif
 
 #if !defined(FLT_EVAL_METHOD) || FLT_EVAL_METHOD != 0
@@ -59,33 +61,17 @@ namespace wsl::inline WSL_DEFAULTS::floating_point_arithmetic::detail
         return value;
     }
 
-    // Les deux rôles d'une barrière contre la fusion en fma (design/interfaces.md, décision 38).
-    //
-    // unfused_mul : justesse. Le produit doit être arrondi exactement une fois, parce que
-    // l'algorithme s'appuie sur sa valeur arrondie (découpage de Veltkamp, produit d'une
-    // transformation sans erreur, astuce d'arrondi par addition) : jamais fusionné, dans
-    // aucun mode.
-    //
-    // mul<R> : portabilité. En mode portable, une barrière (mêmes bits partout) ; en mode
-    // déterministe, un simple produit que le compilateur peut fusionner (un arrondi de
-    // moins : les bornes d'erreur, établies opération par opération, restent valables).
+    // Barrière de justesse contre la fusion en fma (design/interfaces.md, décisions 38 et 51) :
+    // le produit doit être arrondi exactement une fois, parce que l'algorithme s'appuie sur sa
+    // valeur arrondie (découpage de Veltkamp, produit d'une transformation sans erreur, astuce
+    // d'arrondi par addition, identité exacte comme a*a − b*b pour a == b).
     template <class T>
     constexpr T unfused_mul(T a, T b) noexcept
     {
         return opaque(a * b);
     }
 
-    template <reproducibility_mode R, class T>
-    constexpr T mul(T a, T b) noexcept
-    {
-        if constexpr (std::is_same_v<R, portable_t>)
-            return opaque(a * b);
-        else
-            return a * b;
-    }
-
-    // Ancien nom, le temps de l'audit : toute barrière non encore classée reste une barrière
-    // de justesse (le comportement d'avant).
+    // Ancien nom, encore employé par random et probability (#54).
     template <class T>
     constexpr T fmul(T a, T b) noexcept
     {
@@ -116,7 +102,7 @@ namespace wsl::inline WSL_DEFAULTS::floating_point_arithmetic::detail
 
     constexpr halves split(double x) noexcept
     {
-        double const t = fmul(x, 0x1.0000002p27);   // 2^27 + 1
+        double const t = unfused_mul(x, 0x1.0000002p27);   // 2^27 + 1
         double const high = t - (t - x);
         return {high, x - high};
     }
@@ -129,8 +115,8 @@ namespace wsl::inline WSL_DEFAULTS::floating_point_arithmetic::detail
     // produit étant unique, les deux rendent les mêmes bits — tant que Dekker est
     // exact : facteurs sous 2^995 (le découpage multiplie par 2^27 + 1) et
     // exposants de a et b de somme >= −970 (pas de produit partiel sous-normal).
-    // Chaque appel doit le garantir ; les empreintes de test_special_bitexact,
-    // relevées sur des cibles avec et sans fma, le vérifient.
+    // Chaque appel doit le garantir ; les tests de précision de l'exact, comparés au bit
+    // près sur des cibles avec et sans fma, le vérifient.
     //
     // WSL_SPECIAL_NO_FMA force Dekker partout.
 #if (defined(__FMA__) || defined(__FP_FAST_FMA) || defined(__aarch64__)) && !defined(WSL_SPECIAL_NO_FMA)
@@ -141,7 +127,7 @@ namespace wsl::inline WSL_DEFAULTS::floating_point_arithmetic::detail
 
     constexpr sum_error two_product(double a, double b) noexcept
     {
-        double const product = fmul(a, b);
+        double const product = unfused_mul(a, b);
         if constexpr (hardware_fma)
         {
             if (!std::is_constant_evaluated())
@@ -149,8 +135,8 @@ namespace wsl::inline WSL_DEFAULTS::floating_point_arithmetic::detail
         }
         auto const [a_high, a_low] = split(a);
         auto const [b_high, b_low] = split(b);
-        double const error = (((fmul(a_high, b_high) - product) + fmul(a_high, b_low)) + fmul(a_low, b_high))
-                           + fmul(a_low, b_low);
+        double const error = (((unfused_mul(a_high, b_high) - product) + unfused_mul(a_high, b_low)) + unfused_mul(a_low, b_high))
+                           + unfused_mul(a_low, b_low);
         return {product, error};
     }
 
@@ -198,15 +184,15 @@ namespace wsl::inline WSL_DEFAULTS::floating_point_arithmetic::detail
     {
         while (n > 1023)
         {
-            x = fmul(x, power_of_two(1023));
+            x = unfused_mul(x, power_of_two(1023));
             n -= 1023;
         }
         while (n < -1022)
         {
-            x = fmul(x, power_of_two(-1022));
+            x = unfused_mul(x, power_of_two(-1022));
             n += 1022;
         }
-        return fmul(x, power_of_two(n));
+        return unfused_mul(x, power_of_two(n));
     }
 
     inline constexpr double infinity = std::numeric_limits<double>::infinity();

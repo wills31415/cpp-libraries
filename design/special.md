@@ -99,6 +99,13 @@ fusionne jamais. Règle d'écriture : **tout produit dont le résultat entre dan
 addition ou une soustraction passe par `fmul`**. Un oubli serait détecté par le test
 d'empreintes dans les configurations FMA de la CI.
 
+**Révisé par la décision 51** (2026-11-30, design/interfaces.md) : la garantie n'est plus
+« mêmes bits partout » mais « mêmes bits à build égal, même résultat à la borne d'erreur près
+d'une plateforme à l'autre, mêmes bits partout en `wsl::exact` ». La fusion est donc permise ;
+la barrière (`fpa::unfused_mul`) ne reste que là où l'algorithme s'appuie sur la valeur
+arrondie d'un produit (Veltkamp, transformations sans erreur, astuces d'arrondi). Les
+empreintes de l'approché ne sont plus vérifiées que sur les cibles sans fma.
+
 Là où une `fma` serait voulue, elle s'écrirait explicitement (`std::fma`) ; la phase 1
 n'en utilise aucune.
 
@@ -397,13 +404,7 @@ Autre piste : pour `float`, des algorithmes propres (encore évalués en `double
 avec moins de termes). Toute optimisation qui change des résultats est une rupture
 (§2.1) : à faire avant la version 1.0.
 
-**Vérification de la règle `fmul`** : le test `special_no_contraction` compile les
-fonctions avec fma disponible et `-ffp-contract=fast`, et refuse toute instruction fma
-dans le code engendré (contre-épreuve à l'appui). Limite : un compilateur ne fusionne
-qu'un produit à usage unique ; un oubli sur un produit utilisé plusieurs fois lui
-échappe (constaté : c'était le cas de `r_hi` dans la première version de `log`) — il
-ne change alors aucun résultat, et les empreintes le verraient si un compilateur futur
-le fusionnait.
+**Vérification de la règle `fmul`** (retirée avec la décision 51) : le test `special_no_contraction` refusait toute instruction fma dans le code engendré, avec fma disponible et `-ffp-contract=fast`.
 
 ## 7. Phase 4 : fonctions incomplètes
 

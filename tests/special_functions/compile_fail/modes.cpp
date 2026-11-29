@@ -12,8 +12,8 @@ double f(double x)
 #if CASE == 1
     return sf::erf(x, wsl::exact);
 #elif CASE == 2
-    return sf::lgamma(x, wsl::portable, wsl::exact);       // l'étiquette de l'autre axe n'y change rien
+    return sf::lgamma(1.0 + x, wsl::exact);
 #else
-    return sf::erf(x, wsl::approximate) + sf::lgamma(x, wsl::portable);
+    return sf::erf(x, wsl::approximate) + sf::lgamma(x);
 #endif
 }

@@ -104,22 +104,17 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
 ## Fonctions : floating_point_arithmetic, elementary_functions, special_functions
 
 - Conception et mesures : `design/special.md` ; guides : `docs/<domaine>/README.md`.
-- Le socle double-double (`special_functions/detail/{extended,loader}.hpp`) prend le mode `R`
-  comme le reste (#19) ; son défaut portable, et ses opérateurs `*` et `/` sur `scaled`
-  (portables ; sinon `multiply<R>`, `quotient<R>`), ne servent qu'aux lois, pas encore
-  converties (#20). Les lois n'ont qu'une version, portable (décision 42) : elles appellent les
-  fonctions figées en mode portable (`detail::pinned_portable` de ef et sf,
-  `random::detail::pm`), jamais `ef::exp(x)` sans étiquette (bascule sans bruit en
-  déterministe, attrapée par `special_functions.no_contraction`).
+- **Un seul mode de reproductibilité** (décision 51) : à build égal, mêmes bits ; d'une
+  plateforme à l'autre, même résultat à la borne d'erreur près ; mêmes bits partout en
+  `wsl::exact`. Les lois et mdarray appellent les fonctions figées en mode approché
+  (`detail::pinned_approximate` de ef et sf, `random::detail::pm`), pour ne pas basculer en
+  exact sous `WSL_EXACT` (#50).
 - **Règle d'écriture** : uniquement `+ − × ÷` (et `sqrt`, `fma` explicites), jamais de
-  fonction transcendante de `<cmath>`. **Tout produit qui entre dans une addition ou une
-  soustraction passe par `fpa::mul<R>`** (barrière en mode portable, fusion permise en mode
-  déterministe) **ou, si l'algorithme s'appuie sur sa valeur arrondie** (argument direct d'une
-  somme exacte, d'un découpage de Veltkamp, d'une astuce d'arrondi), **par
-  `fpa::unfused_mul`** (décision 38). Chaque fonction s'écrit une fois, le mode `R` en
-  paramètre ; tout appel interne porte son `<R>` (un appel qui l'oublie ne compile pas,
-  plutôt que de basculer sans bruit en déterministe). `fmul` reste l'ancien nom de
-  `unfused_mul`, dans random et probability, pas encore convertis.
+  fonction transcendante de `<cmath>`. La fusion en fma est permise ; **un produit dont
+  l'algorithme s'appuie sur la valeur arrondie** (argument direct d'une somme exacte, d'un
+  découpage de Veltkamp, d'une astuce d'arrondi, identité exacte comme `a*a − b*b`, décision
+  d'un tirage exact) **passe par `fpa::unfused_mul`** (décisions 38 et 51). `fmul` reste
+  l'ancien nom de `unfused_mul`, dans random et probability, pas encore convertis (#54).
 - Tables engendrées et versionnées : `uv run --no-project --with mpmath --with gmpy2 python
   tools/elementary_functions/generate.py --tables` (ne jamais modifier
   `elementary_functions/detail/*tables.hpp` ni `special_functions/detail/*tables.hpp` à la
@@ -132,22 +127,20 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
   visent). Une nouvelle fonction va dans la famille de ses voisines, ou une nouvelle famille
   (déclarée dans `function_families` du CMakeLists). gmpy2 accélère mpmath sans changer un octet
   (vérifié) : il reste hors de la clé du magasin.
-- `tests/special_functions/fingerprints.cpp` contient les empreintes attendues : un changement
-  voulu d'algorithme les change partout (rupture, à noter au CHANGELOG) ; un
-  changement sur une seule plateforme est un bug.
-- Les entrées des tests doivent elles aussi être protégées de la contraction
-  (`detail::fmul`), sinon ce sont les entrées qui changent sous `-ffp-contract=fast`.
-- Le test `special_functions.no_contraction` (cmake/check_no_contraction.cmake) refuse toute fma
-  dans le code engendré ; il ne voit pas un produit non protégé à usages multiples.
-  Il essaie aussi `1 + f(x)` pour chaque fonction : GCC fusionne, après intégration, un
-  produit **rendu** (`return y * 2^e`) ou un `x + x` (chemins NaN) avec l'addition de
-  l'appelant ; d'où `fmul` sur les produits rendus et `opaque(x + x)`. Le reproduire
-  avec GCC aussi (conteneur), Apple Clang ne le fait pas.
+- `tests/special_functions/fingerprints.cpp` contient les empreintes attendues de l'approché,
+  vérifiées sur les cibles sans fma seulement (`detail::hardware_fma` faux : jobs Release et
+  Sanitizers) : un changement voulu d'algorithme les change (rupture, à noter au CHANGELOG) ;
+  un changement sur une seule de ces configurations est un bug. L'exact est comparé au bit
+  près partout par les tests de précision.
+- Les entrées des tests d'empreintes passent par `unfused_mul` : elles ne dépendent pas de la
+  cible.
+- `opaque(x + x)` des chemins NaN : garde les mêmes bits de NaN en `-O0` et `-O1` (empreintes
+  communes aux jobs Debug et Release).
 - `two_product` : fma(a, b, −p) quand la cible a une fma (`detail::hardware_fma`),
   Dekker sinon et en évaluation constante ; mêmes bits **tant que Dekker est exact** :
   facteurs sous 2^995 (sinon le découpage déborde en NaN) et somme des exposants
   >= −970 (pas de produit partiel sous-normal). Vérifier ces bornes à chaque nouvel
-  appel (garder sinon) ; les empreintes comparent les deux voies (CI : ARM64 et jobs
+  appel (garder sinon) ; les tests de précision de l'exact vérifient les deux voies (jobs
   FMA contre x86-64 par défaut ; en local : un build `-march=native`).
 - Tests : ne jamais exiger l'égalité avec la libm du système (glibc n'est pas
   correctement arrondie partout) ; comparer à des valeurs exactes (mpmath) ou à 1 ulp.

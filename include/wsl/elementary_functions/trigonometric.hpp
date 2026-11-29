@@ -13,10 +13,9 @@
 // atan(±∞) = ±π/2 ; sin, cos, tan de ±∞ : NaN ; atan2 selon les signes et les
 // infinis (voir atan2) ; NaN donne NaN.
 //
-// Règle d'écriture (design/interfaces.md, décision 38) : tout produit dont le résultat entre
-// dans une addition ou une soustraction passe par mul<R> (barrière en mode portable, fusion
-// permise en mode déterministe) ou, si l'algorithme s'appuie sur sa valeur arrondie, par
-// unfused_mul (jamais fusionné). Modes : détail dans detail/moded.hpp.
+// Règle d'écriture (design/interfaces.md, décisions 38 et 51) : fusion en fma permise ; un
+// produit dont l'algorithme exige la valeur arrondie passe par unfused_mul (jamais fusionné).
+// Modes : détail dans detail/moded.hpp.
 
 #include <wsl/floating_point_arithmetic/detail/primitives.hpp>
 #include <wsl/elementary_functions/detail/trigonometric_tables.hpp>
@@ -54,18 +53,17 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
         // chaque k pio2_n est exact (|k| < 2^20, 20 + 33 bits), et les trois
         // premiers sont retranchés exactement (two_sum) ; les deux derniers, de
         // l'ordre de 2^-99 au plus, ne pèsent que sur la queue.
-        template <reproducibility_mode R = portable_t>
         constexpr trig_reduction reduce_trig_medium(double x) noexcept
         {
             constexpr double shift = 0x1.8p52;
-            double const t = mul<R>(x, inv_pio2) + shift;
+            double const t = x * inv_pio2 + shift;
             auto const k = static_cast<std::int64_t>(bits(t) - bits(shift));   // round(2x/π)
             double const kd = t - shift;
 
-            double const a = x - mul<R>(kd, pio2_1);                  // exact (Sterbenz)
+            double const a = x - kd * pio2_1;                  // exact (Sterbenz)
             auto const [t2, e2] = two_sum(a, -unfused_mul(kd, pio2_2));   // justesse : entrées des sommes exactes
             auto const [t3, e3] = two_sum(t2, -unfused_mul(kd, pio2_3));
-            double const lo = (e2 + e3) - (mul<R>(kd, pio2_4) + mul<R>(kd, pio2_5));
+            double const lo = (e2 + e3) - (kd * pio2_4 + kd * pio2_5);
             auto const [r_hi, r_lo] = two_sum(t3, lo);
             return {static_cast<int>(k & 3), r_hi, r_lo};
         }
@@ -83,7 +81,6 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
             return (two_over_pi_bits[word] << offset) | (two_over_pi_bits[word + 1] >> (64 - offset));
         }
 
-        template <reproducibility_mode R = portable_t>
         constexpr trig_reduction reduce_trig_large(double ax) noexcept   // ax >= 2^20, fini
         {
             std::uint64_t const b = bits(ax);
@@ -137,12 +134,12 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
             std::uint64_t const top = c == 0 ? a0 : (a0 << c) | (a1 >> (64 - c));
             std::uint64_t const next = c == 0 ? a1 : (a1 << c) | (a2 >> (64 - c));
             int const weight = 64 * (3 - first) - c - 254;              // poids du bit de tête : 2^(weight + 63)
-            double const f_hi = mul<R>(static_cast<double>(top >> 11), power_of_two(weight + 11));   // exacts
-            double const f_lo = mul<R>(static_cast<double>(((top & 0x7ff) << 42) | (next >> 22)), power_of_two(weight - 42));
+            double const f_hi = static_cast<double>(top >> 11) * power_of_two(weight + 11);   // exacts
+            double const f_lo = (static_cast<double>(((top & 0x7ff) << 42) | (next >> 22))) * power_of_two(weight - 42);
 
             // r = fraction · π/2.
             auto const [p, p_error] = two_product(f_hi, pio2_hi);
-            double const lo = p_error + (mul<R>(f_hi, pio2_lo) + mul<R>(f_lo, pio2_hi));
+            double const lo = p_error + (f_hi * pio2_lo + f_lo * pio2_hi);
             auto const [r_hi, r_lo] = fast_two_sum(p, lo);
             if (negative)
                 return {quadrant & 3, -r_hi, -r_lo};
@@ -150,14 +147,13 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
         }
 
         // ax >= 0 fini.
-        template <reproducibility_mode R = portable_t>
         constexpr trig_reduction reduce_trig(double ax) noexcept
         {
             if (ax <= 0x1.921fb54442d18p-1)                             // <= π/4 : rien à réduire
                 return {0, ax, 0.0};
             if (ax < 0x1p20)
-                return reduce_trig_medium<R>(ax);
-            return reduce_trig_large<R>(ax);
+                return reduce_trig_medium(ax);
+            return reduce_trig_large(ax);
         }
 
         // -------------------------------------------------------------------
@@ -178,7 +174,6 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
             double d, d_lo, sm, cm;             // d, sin d − d, cos d − 1
         };
 
-        template <reproducibility_mode R = portable_t>
         constexpr sincos_point sincos_prepare(double r_hi, double r_lo) noexcept
         {
             bool const negative = r_hi < 0;
@@ -186,54 +181,51 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
             double const a_lo = negative ? -r_lo : r_lo;
 
             constexpr double shift = 0x1.8p52;
-            double const t = mul<R>(a_hi, 64.0) + shift;                 // produit exact
+            double const t = a_hi * 64.0 + shift;                 // produit exact
             auto const i = static_cast<int>(bits(t) - bits(shift));     // dans [0, 51]
-            double const d = a_hi - mul<R>(t - shift, 0x1p-6);           // exact
+            double const d = a_hi - (t - shift) * 0x1p-6;           // exact
             double const d_lo = a_lo;
 
             double const d2 = d * d;
             // sin d − d = d³ (−1/6 + d²/120 − d⁴/5040)
-            double const sm = mul<R>(d * d2, -0x1.5555555555555p-3 + mul<R>(d2, 0x1.1111111111111p-7
-                                        + mul<R>(d2, -0x1.a01a01a01a01ap-13)));
+            double const sm = d * d2 * (-0x1.5555555555555p-3 + d2 * (0x1.1111111111111p-7
+                                        + d2 * -0x1.a01a01a01a01ap-13));
             // cos(d + d_lo) − 1 = d² (−1/2 + d²/24 − d⁴/720 + d⁶/40320) − d d_lo
-            double const cm = mul<R>(d2, -0x1p-1 + mul<R>(d2, 0x1.5555555555555p-5 + mul<R>(d2, -0x1.6c16c16c16c17p-10
-                                        + mul<R>(d2, 0x1.a01a01a01a01ap-16)))) - mul<R>(d, d_lo);
+            double const cm = d2 * (-0x1p-1 + d2 * (0x1.5555555555555p-5 + d2 * (-0x1.6c16c16c16c17p-10
+                                        + d2 * 0x1.a01a01a01a01ap-16))) - d * d_lo;
 
             auto const& entry = sincos_table[i];
             return {negative, entry[0], entry[1], entry[2], entry[3], d, d_lo, sm, cm};
         }
 
         // sin(r) = S + C d + S (cos d − 1) + C (sin d − d)
-        template <reproducibility_mode R = portable_t>
         constexpr double_double sin_of(sincos_point const& u) noexcept
         {
             auto const [p, p_error] = two_product(u.c_hi, u.d);
             auto const [s0, s_error] = two_sum(u.s_hi, p);
-            double const tail = ((s_error + p_error) + (u.s_lo + (mul<R>(u.c_hi, u.d_lo) + mul<R>(u.c_lo, u.d))))
-                              + (mul<R>(u.s_hi, u.cm) + mul<R>(u.c_hi, u.sm));
+            double const tail = ((s_error + p_error) + (u.s_lo + (u.c_hi * u.d_lo + u.c_lo * u.d)))
+                              + (u.s_hi * u.cm + u.c_hi * u.sm);
             auto const [hi, lo] = fast_two_sum(s0, tail);
             return u.negative ? double_double{-hi, -lo} : double_double{hi, lo};
         }
 
         // cos(r) = C − S d + C (cos d − 1) − S (sin d − d)
-        template <reproducibility_mode R = portable_t>
         constexpr double_double cos_of(sincos_point const& u) noexcept
         {
             auto const [q, q_error] = two_product(u.s_hi, u.d);
             auto const [c0, c_error] = two_sum(u.c_hi, -q);
-            double const tail = ((c_error - q_error) + (u.c_lo - (mul<R>(u.s_hi, u.d_lo) + mul<R>(u.s_lo, u.d))))
-                              + (mul<R>(u.c_hi, u.cm) - mul<R>(u.s_hi, u.sm));
+            double const tail = ((c_error - q_error) + (u.c_lo - (u.s_hi * u.d_lo + u.s_lo * u.d)))
+                              + (u.c_hi * u.cm - u.s_hi * u.sm);
             auto const [hi, lo] = fast_two_sum(c0, tail);
             return {hi, lo};
         }
 
         // n / d en double-double, n et d en double-double.
-        template <reproducibility_mode R = portable_t>
         constexpr double divide(double_double n, double_double d) noexcept
         {
             double const q = n.hi / d.hi;
             auto const [p, p_error] = two_product(q, d.hi);
-            double const q_lo = (((n.hi - p) - p_error) + (n.lo - mul<R>(q, d.lo))) / d.hi;
+            double const q_lo = (((n.hi - p) - p_error) + (n.lo - q * d.lo)) / d.hi;
             return q + q_lo;
         }
 
@@ -244,28 +236,27 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
         // |t| <= 1/128, et atan(v) = atan(c) + atan(t), atan(c) tabulé en
         // double-double, atan(t) − t en Taylor (reste < 2^-73 relativement à t).
         // -------------------------------------------------------------------
-        template <reproducibility_mode R = portable_t>
         constexpr double_double atan_kernel(double v_hi, double v_lo) noexcept
         {
             constexpr double shift = 0x1.8p52;
-            double const t = mul<R>(v_hi, 64.0) + shift;
+            double const t = v_hi * 64.0 + shift;
             auto const i = static_cast<int>(bits(t) - bits(shift));     // dans [0, 64]
             double t_hi = v_hi, t_lo = v_lo;
             if (i != 0)
             {
-                double const c = mul<R>(t - shift, 0x1p-6);
+                double const c = (t - shift) * 0x1p-6;
                 double const n = v_hi - c;                              // exact (Sterbenz)
                 auto const [m, m_error] = two_product(v_hi, c);
                 auto const [den, den_error] = two_sum(1.0, m);
-                double const den_lo = (den_error + m_error) + mul<R>(v_lo, c);
+                double const den_lo = (den_error + m_error) + v_lo * c;
                 t_hi = n / den;
                 auto const [p, p_error] = two_product(t_hi, den);
-                t_lo = (((n - p) - p_error) + (v_lo - mul<R>(t_hi, den_lo))) / den;
+                t_lo = (((n - p) - p_error) + (v_lo - t_hi * den_lo)) / den;
             }
             double const t2 = t_hi * t_hi;
             // atan t − t = t³ (−1/3 + t²/5 − t⁴/7 + t⁶/9)
-            double const at = mul<R>(t_hi * t2, -0x1.5555555555555p-2 + mul<R>(t2, 0x1.999999999999ap-3
-                                        + mul<R>(t2, -0x1.2492492492492p-3 + mul<R>(t2, 0x1.c71c71c71c71cp-4))));
+            double const at = t_hi * t2 * (-0x1.5555555555555p-2 + t2 * (0x1.999999999999ap-3
+                                        + t2 * (-0x1.2492492492492p-3 + t2 * 0x1.c71c71c71c71cp-4)));
             auto const& entry = atan_table[i];
             auto const [s, s_error] = two_sum(entry[0], t_hi);
             auto const [hi, lo] = fast_two_sum(s, (s_error + entry[1]) + (t_lo + at));
@@ -273,7 +264,6 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
         }
 
         // (c_hi + c_lo) − a, en double-double.
-        template <reproducibility_mode R = portable_t>
         constexpr double_double subtract_from(double c_hi, double c_lo, double_double a) noexcept
         {
             auto const [u, u_error] = two_sum(c_hi, -a.hi);
@@ -289,7 +279,6 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
     // -----------------------------------------------------------------------
     namespace detail
     {
-    template <reproducibility_mode R>
     constexpr double sin(double x) noexcept
     {
         using namespace detail;
@@ -300,9 +289,9 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
         double const ax = x < 0 ? -x : x;
         if (ax < 0x1p-27)                                               // sin x = x (1 − x²/6), x²/6 < 2^-55
             return x;
-        auto const [quadrant, r_hi, r_lo] = reduce_trig<R>(ax);
-        auto const point = sincos_prepare<R>(r_hi, r_lo);
-        auto const [hi, lo] = (quadrant & 1) == 0 ? sin_of<R>(point) : cos_of<R>(point);   // seul celui qui sert
+        auto const [quadrant, r_hi, r_lo] = reduce_trig(ax);
+        auto const point = sincos_prepare(r_hi, r_lo);
+        auto const [hi, lo] = (quadrant & 1) == 0 ? sin_of(point) : cos_of(point);   // seul celui qui sert
         double const y = quadrant < 2 ? hi + lo : -(hi + lo);
         return x < 0 ? -y : y;
     }
@@ -310,7 +299,6 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
 
     namespace detail
     {
-    template <reproducibility_mode R>
     constexpr double cos(double x) noexcept
     {
         using namespace detail;
@@ -321,9 +309,9 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
         double const ax = x < 0 ? -x : x;
         if (ax < 0x1p-27)                                               // cos x = 1 − x²/2, x²/2 < 2^-55
             return 1.0;
-        auto const [quadrant, r_hi, r_lo] = reduce_trig<R>(ax);
-        auto const point = sincos_prepare<R>(r_hi, r_lo);
-        auto const [hi, lo] = (quadrant & 1) == 0 ? cos_of<R>(point) : sin_of<R>(point);
+        auto const [quadrant, r_hi, r_lo] = reduce_trig(ax);
+        auto const point = sincos_prepare(r_hi, r_lo);
+        auto const [hi, lo] = (quadrant & 1) == 0 ? cos_of(point) : sin_of(point);
         return (quadrant == 0 || quadrant == 3) ? hi + lo : -(hi + lo);
     }
     }
@@ -332,7 +320,6 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
     // double-double.
     namespace detail
     {
-    template <reproducibility_mode R>
     constexpr double tan(double x) noexcept
     {
         using namespace detail;
@@ -343,10 +330,10 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
         double const ax = x < 0 ? -x : x;
         if (ax < 0x1p-27)                                               // tan x = x (1 + x²/3), x²/3 < 2^-55
             return x;
-        auto const [quadrant, r_hi, r_lo] = reduce_trig<R>(ax);
-        auto const point = sincos_prepare<R>(r_hi, r_lo);
-        double_double const s = sin_of<R>(point), c = cos_of<R>(point);
-        double const y = (quadrant & 1) == 0 ? divide<R>(s, c) : -divide<R>(c, s);
+        auto const [quadrant, r_hi, r_lo] = reduce_trig(ax);
+        auto const point = sincos_prepare(r_hi, r_lo);
+        double_double const s = sin_of(point), c = cos_of(point);
+        double const y = (quadrant & 1) == 0 ? divide(s, c) : -divide(c, s);
         return x < 0 ? -y : y;
     }
     }
@@ -363,17 +350,15 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
         inline constexpr double trig_fast_error = 0x1p-66;
 
         // n / d en double-double.
-        template <reproducibility_mode R>
         constexpr double_double divide_dd(double_double n, double_double d) noexcept
         {
             double const q = n.hi / d.hi;
             auto const [p, p_error] = two_product(q, d.hi);
-            double const q_lo = (((n.hi - p) - p_error) + (n.lo - mul<R>(q, d.lo))) / d.hi;
+            double const q_lo = (((n.hi - p) - p_error) + (n.lo - q * d.lo)) / d.hi;
             auto const [hi, lo] = fast_two_sum(q, q_lo);
             return {hi, lo};
         }
 
-        template <reproducibility_mode R>
         constexpr double sin_exact(double x) noexcept
         {
             if (!(x == x))
@@ -383,20 +368,19 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
             double const ax = x < 0 ? -x : x;
             if (ax < 0x1p-27)
                 return x;
-            auto const [quadrant, r_hi, r_lo] = reduce_trig<R>(ax);
-            auto const point = sincos_prepare<R>(r_hi, r_lo);
-            auto [hi, lo] = (quadrant & 1) == 0 ? sin_of<R>(point) : cos_of<R>(point);
+            auto const [quadrant, r_hi, r_lo] = reduce_trig(ax);
+            auto const point = sincos_prepare(r_hi, r_lo);
+            auto [hi, lo] = (quadrant & 1) == 0 ? sin_of(point) : cos_of(point);
             if ((quadrant >= 2) != (x < 0))
             {
                 hi = -hi;
                 lo = -lo;
             }
-            if (rounding_decided<R>(hi, lo, trig_fast_error))
+            if (rounding_decided(hi, lo, trig_fast_error))
                 return hi;
             return from_bits(accurate::sin<binary64>(x));
         }
 
-        template <reproducibility_mode R>
         constexpr double cos_exact(double x) noexcept
         {
             if (!(x == x))
@@ -406,20 +390,19 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
             double const ax = x < 0 ? -x : x;
             if (ax < 0x1p-27)
                 return 1.0;
-            auto const [quadrant, r_hi, r_lo] = reduce_trig<R>(ax);
-            auto const point = sincos_prepare<R>(r_hi, r_lo);
-            auto [hi, lo] = (quadrant & 1) == 0 ? cos_of<R>(point) : sin_of<R>(point);
+            auto const [quadrant, r_hi, r_lo] = reduce_trig(ax);
+            auto const point = sincos_prepare(r_hi, r_lo);
+            auto [hi, lo] = (quadrant & 1) == 0 ? cos_of(point) : sin_of(point);
             if (!(quadrant == 0 || quadrant == 3))
             {
                 hi = -hi;
                 lo = -lo;
             }
-            if (rounding_decided<R>(hi, lo, trig_fast_error))
+            if (rounding_decided(hi, lo, trig_fast_error))
                 return hi;
             return from_bits(accurate::cos<binary64>(x));
         }
 
-        template <reproducibility_mode R>
         constexpr double tan_exact(double x) noexcept
         {
             if (!(x == x))
@@ -429,25 +412,24 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
             double const ax = x < 0 ? -x : x;
             if (ax < 0x1p-27)
                 return x;
-            auto const [quadrant, r_hi, r_lo] = reduce_trig<R>(ax);
-            auto const point = sincos_prepare<R>(r_hi, r_lo);
-            double_double const s = sin_of<R>(point), c = cos_of<R>(point);
-            auto [hi, lo] = (quadrant & 1) == 0 ? divide_dd<R>(s, c) : divide_dd<R>(c, s);
+            auto const [quadrant, r_hi, r_lo] = reduce_trig(ax);
+            auto const point = sincos_prepare(r_hi, r_lo);
+            double_double const s = sin_of(point), c = cos_of(point);
+            auto [hi, lo] = (quadrant & 1) == 0 ? divide_dd(s, c) : divide_dd(c, s);
             if (((quadrant & 1) != 0) != (x < 0))
             {
                 hi = -hi;
                 lo = -lo;
             }
-            if (rounding_decided<R>(hi, lo, trig_fast_error))
+            if (rounding_decided(hi, lo, trig_fast_error))
                 return hi;
             return from_bits(accurate::tan<binary64>(x));
         }
 
 #define WSL_EF_EXACT_FLOAT_TRIG(name)                                                                          \
-        template <reproducibility_mode R>                                                                      \
         constexpr float name##_exact_float(float x) noexcept                                                   \
         {                                                                                                      \
-            double const d = name##_exact<R>(static_cast<double>(x));                                          \
+            double const d = name##_exact(static_cast<double>(x));                                          \
             if (!float_midpoint(d))                                                                            \
                 return static_cast<float>(d);                                                                  \
             return std::bit_cast<float>(static_cast<std::uint32_t>(accurate::name<binary32>(static_cast<double>(x)))); \
@@ -463,7 +445,6 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
     // -----------------------------------------------------------------------
     namespace detail
     {
-    template <reproducibility_mode R>
     constexpr double atan(double x) noexcept
     {
         using namespace detail;
@@ -477,7 +458,7 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
             y = pio2_hi;
         else if (ax <= 1)
         {
-            auto const [hi, lo] = atan_kernel<R>(ax, 0.0);
+            auto const [hi, lo] = atan_kernel(ax, 0.0);
             y = hi + lo;
         }
         else                                                            // π/2 − atan(1/x), 1/x en double-double
@@ -485,7 +466,7 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
             double const v = 1.0 / ax;
             auto const [m, m_error] = two_product(v, ax);
             double const v_lo = ((1.0 - m) - m_error) / ax;
-            auto const [hi, lo] = subtract_from<R>(pio2_hi, pio2_lo, atan_kernel<R>(v, v_lo));
+            auto const [hi, lo] = subtract_from(pio2_hi, pio2_lo, atan_kernel(v, v_lo));
             y = hi + lo;
         }
         return x < 0 ? -y : y;
@@ -501,7 +482,6 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
     // puis π/2 − ·, π − · selon l'octant, toujours en double-double.
     namespace detail
     {
-    template <reproducibility_mode R>
     constexpr double atan2(double y, double x) noexcept
     {
         using namespace detail;
@@ -537,13 +517,13 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
         double const smallest = ay > ax ? ax : ay;
         if (largest > 0x1p900)
         {
-            ay = mul<R>(ay, 0x1p-200);                                    // exacts, mais entrent dans n − p
-            ax = mul<R>(ax, 0x1p-200);
+            ay = ay * 0x1p-200;                                    // exacts, mais entrent dans n − p
+            ax = ax * 0x1p-200;
         }
         else if (smallest < 0x1p-800 && largest < 0x1p700)
         {
-            ay = mul<R>(ay, 0x1p200);
-            ax = mul<R>(ax, 0x1p200);
+            ay = ay * 0x1p200;
+            ax = ax * 0x1p200;
         }
 
         bool const swap = ay > ax;
@@ -556,11 +536,11 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
             auto const [p, p_error] = two_product(q, d);
             q_lo = ((n - p) - p_error) / d;
         }
-        double_double a = atan_kernel<R>(q, q_lo);
+        double_double a = atan_kernel(q, q_lo);
         if (swap)
-            a = subtract_from<R>(pio2_hi, pio2_lo, a);
+            a = subtract_from(pio2_hi, pio2_lo, a);
         if (x_negative)
-            a = subtract_from<R>(pi_hi, pi_lo, a);
+            a = subtract_from(pi_hi, pi_lo, a);
         return with_sign(a.hi + a.lo);
     }
     }
@@ -570,7 +550,6 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
     // basse omise) et cas indécis : voie précise.
     namespace detail
     {
-        template <reproducibility_mode R>
         constexpr double atan_exact(double x) noexcept
         {
             if (!(x == x))
@@ -582,21 +561,20 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
                 return x < 0 ? -pio2_hi : pio2_hi;                  // π/2 − 1/x : arrondi de π/2
             double_double a{};
             if (ax <= 1)
-                a = atan_kernel<R>(ax, 0.0);
+                a = atan_kernel(ax, 0.0);
             else
             {
                 double const v = 1.0 / ax;
                 auto const [m, m_error] = two_product(v, ax);
                 double const v_lo = ((1.0 - m) - m_error) / ax;
-                a = subtract_from<R>(pio2_hi, pio2_lo, atan_kernel<R>(v, v_lo));
+                a = subtract_from(pio2_hi, pio2_lo, atan_kernel(v, v_lo));
             }
             double const hi = x < 0 ? -a.hi : a.hi, lo = x < 0 ? -a.lo : a.lo;
-            if (rounding_decided<R>(hi, lo, trig_fast_error))
+            if (rounding_decided(hi, lo, trig_fast_error))
                 return hi;
             return from_bits(accurate::atan<binary64>(x));
         }
 
-        template <reproducibility_mode R>
         constexpr double atan2_exact(double y, double x) noexcept
         {
             if (!(x == x) || !(y == y))
@@ -622,13 +600,13 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
             double const smallest = ay > ax ? ax : ay;
             if (largest > 0x1p900)
             {
-                ay = mul<R>(ay, 0x1p-200);
-                ax = mul<R>(ax, 0x1p-200);
+                ay = ay * 0x1p-200;
+                ax = ax * 0x1p-200;
             }
             else if (smallest < 0x1p-800 && largest < 0x1p700)
             {
-                ay = mul<R>(ay, 0x1p200);
-                ax = mul<R>(ax, 0x1p200);
+                ay = ay * 0x1p200;
+                ax = ax * 0x1p200;
             }
             bool const swap = ay > ax;
             double const n = swap ? ax : ay;
@@ -638,30 +616,28 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
             double const q = n / d;
             auto const [p, p_error] = two_product(q, d);
             double const q_lo = ((n - p) - p_error) / d;
-            double_double a = atan_kernel<R>(q, q_lo);
+            double_double a = atan_kernel(q, q_lo);
             if (swap)
-                a = subtract_from<R>(pio2_hi, pio2_lo, a);
+                a = subtract_from(pio2_hi, pio2_lo, a);
             if (x_negative)
-                a = subtract_from<R>(pi_hi, pi_lo, a);
+                a = subtract_from(pi_hi, pi_lo, a);
             double const hi = y_negative ? -a.hi : a.hi, lo = y_negative ? -a.lo : a.lo;
-            if (rounding_decided<R>(hi, lo, trig_fast_error))
+            if (rounding_decided(hi, lo, trig_fast_error))
                 return hi;
             return from_bits(accurate::atan2<binary64>(y, x));
         }
 
-        template <reproducibility_mode R>
         constexpr float atan_exact_float(float x) noexcept
         {
-            double const d = atan_exact<R>(static_cast<double>(x));
+            double const d = atan_exact(static_cast<double>(x));
             if (!float_midpoint(d))
                 return static_cast<float>(d);
             return std::bit_cast<float>(static_cast<std::uint32_t>(accurate::atan<binary32>(static_cast<double>(x))));
         }
 
-        template <reproducibility_mode R>
         constexpr float atan2_exact_float(float y, float x) noexcept
         {
-            double const d = atan2_exact<R>(static_cast<double>(y), static_cast<double>(x));
+            double const d = atan2_exact(static_cast<double>(y), static_cast<double>(x));
             if (!float_midpoint(d))
                 return static_cast<float>(d);
             return std::bit_cast<float>(static_cast<std::uint32_t>(accurate::atan2<binary32>(static_cast<double>(y), static_cast<double>(x))));

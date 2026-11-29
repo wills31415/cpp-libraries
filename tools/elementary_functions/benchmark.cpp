@@ -5,7 +5,7 @@
 
 #include <wsl/elementary_functions.hpp>
 #include <wsl/special_functions.hpp>
-#include <wsl/special_functions/detail/pinned_portable.hpp>
+#include <wsl/special_functions/detail/pinned_approximate.hpp>
 
 #include <chrono>
 #include <cmath>

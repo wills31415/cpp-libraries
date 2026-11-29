@@ -1,21 +1,20 @@
 #pragma once
 
-// Les fonctions élémentaires figées en mode portable et approché, pour le code qui n'a qu'une
-// version portable : les lois de probability (design/interfaces.md, décision 42, jusqu'à leur
-// conversion aux deux modes) et le mode portable de mdarray.
+// Les fonctions élémentaires figées en mode approché, pour le code qui ne doit pas basculer
+// en exact sous WSL_EXACT : les lois de probability (#50) et mdarray.
 
 #include <wsl/elementary_functions/algebraic.hpp>
 #include <wsl/elementary_functions/exponential.hpp>
 #include <wsl/elementary_functions/trigonometric.hpp>
 #include <wsl/modes.hpp>
 
-namespace wsl::inline WSL_DEFAULTS::elementary_functions::detail::pinned_portable
+namespace wsl::inline WSL_DEFAULTS::elementary_functions::detail::pinned_approximate
 {
 #define WSL_EF_PINNED(name)                                                                                    \
     template <class... A>                                                                                      \
-    constexpr auto name(A... a) noexcept -> decltype(elementary_functions::name(a..., wsl::portable, wsl::approximate))         \
+    constexpr auto name(A... a) noexcept -> decltype(elementary_functions::name(a..., wsl::approximate))         \
     {                                                                                                          \
-        return elementary_functions::name(a..., wsl::portable, wsl::approximate);                                                \
+        return elementary_functions::name(a..., wsl::approximate);                                                \
     }
     WSL_EF_PINNED(exp)
     WSL_EF_PINNED(exp2)
