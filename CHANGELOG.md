@@ -7,6 +7,9 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 ## [Non publié]
 
 ### Toutes les bibliothèques
+- CI : les valeurs de référence qui manquent au cache sont calculées une seule fois, par le bloc
+  Références (Linux), que les autres blocs attendent ; chaque runner les recalculait (≈ 30 min
+  sur les Mac quand un générateur change).
 - CI : la fusion automatique d'une PR enchaînée (base autre que main) est désactivée, avec un
   commentaire, jusqu'à son recalage sur main ; elle la fusionnait dans sa branche de base.
 - release.sh : la PR de version met aussi à jour la version citée par le README.

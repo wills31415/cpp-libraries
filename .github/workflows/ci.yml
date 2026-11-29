@@ -7,6 +7,9 @@
 #   FMA         reproductibilité sous fusion (-march=x86-64-v3 -ffp-contract=fast) : les
 #               empreintes doivent y être les mêmes qu'ailleurs ;
 #   Paquet      installation et FetchContent du point de vue d'un consommateur ;
+#   Références  calcule une seule fois, sous Linux, les valeurs de référence qui manquent au
+#               cache (elles ne dépendent ni du système ni du compilateur) ; les autres blocs
+#               l'attendent puis les restaurent ;
 #   Synthèse    toujours lancée : verte si tout ce qui devait tourner a réussi. C'est le seul
 #               contrôle qu'exige la protection de main.
 #
@@ -15,7 +18,7 @@
 #                        tools/ci/changed_files.sh, cmake/affected.cmake) ; un nouveau push
 #                        annule le run en cours ;
 #   fusion dans main     run léger : la PR a testé exactement ce contenu (branche à jour
-#                        exigée) ; seuls le cache des références et la Synthèse ;
+#                        exigée) ; seules les Références (cache de main) et la Synthèse ;
 #   tag v*               Publication seulement (la PR de version a passé la CI complète) ;
 #   hebdomadaire, manuel tout.
 name: CI
@@ -59,7 +62,7 @@ jobs:
 
       # Clé du cache des références : les générateurs, leurs modules et la version de mpmath.
       - id: key
-        run: echo "key=references-${{ hashFiles('tools/elementary_functions/generate.py', 'tools/probability/**', 'include/wsl/special_functions/detail/extended.hpp', 'cmake/reference_store.cmake', 'cmake/mpmath_version.txt') }}" >> "$GITHUB_OUTPUT"
+        run: echo "key=references-${{ hashFiles('tools/elementary_functions/**', 'tools/probability/**', 'include/wsl/special_functions/detail/extended.hpp', 'cmake/reference_store.cmake', 'cmake/mpmath_version.txt') }}" >> "$GITHUB_OUTPUT"
 
       - id: list
         run: |
@@ -82,7 +85,7 @@ jobs:
 
   release:
     name: ${{ matrix.compiler.name && format('Release · {0}', matrix.compiler.name) || 'Release' }}
-    needs: changes
+    needs: [changes, references]
     if: needs.changes.outputs.tests == 'true'
     runs-on: ${{ matrix.compiler.os }}
     strategy:
@@ -101,7 +104,7 @@ jobs:
     steps: &build-steps
       - uses: actions/checkout@v7
 
-      # uv engendre les valeurs de référence (mpmath) qui manquent au magasin.
+      # Les références viennent du cache rempli par le bloc Références ; uv ne sert qu'en secours.
       - uses: astral-sh/setup-uv@v10.3.3
 
       - name: ccache
@@ -194,15 +197,6 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-      - name: Références (enregistrement)
-        if: always() && steps.references.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        continue-on-error: true
-        with:
-          path: .references
-          key: ${{ needs.changes.outputs.reference_key }}
-          enableCrossOsArchive: true
-
       - name: ccache (enregistrement)
         if: always()
         uses: actions/cache/save@v6
@@ -213,7 +207,7 @@ jobs:
 
   sanitizers:
     name: ${{ matrix.compiler.name && format('Sanitizers · {0}', matrix.compiler.name) || 'Sanitizers' }}
-    needs: changes
+    needs: [changes, references]
     if: needs.changes.outputs.tests == 'true'
     runs-on: ${{ matrix.compiler.os }}
     strategy:
@@ -233,7 +227,7 @@ jobs:
 
   fma:
     name: ${{ matrix.compiler.name && format('FMA · {0}', matrix.compiler.name) || 'FMA' }}
-    needs: changes
+    needs: [changes, references]
     if: needs.changes.outputs.tests == 'true'
     runs-on: ${{ matrix.compiler.os }}
     strategy:
@@ -279,18 +273,31 @@ jobs:
           cmake --build build/consumer-subdirectory
           ctest --test-dir build/consumer-subdirectory --output-on-failure
 
-  # Après une fusion dans main : les caches d'une PR ne sont visibles que d'elle ; si la PR a
-  # changé un générateur, main calcule ici les familles qui manquent et les enregistre.
+  # Seul bloc qui calcule et enregistre les références : une PR qui change un générateur ne
+  # recalcule que les familles changées (magasin adressé par contenu), une fois, ici. Après une
+  # fusion dans main, il remplit le cache de main (ceux d'une PR ne sont visibles que d'elle).
+  # Cache déjà complet : simple consultation, sans checkout (quelques secondes).
   references:
     name: Références
     needs: changes
-    if: needs.changes.outputs.mode == 'light'
+    if: needs.changes.outputs.mode == 'light' || needs.changes.outputs.tests == 'true'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - name: Cache complet ?
+        id: complete
+        uses: actions/cache/restore@v6
+        with:
+          path: .references
+          key: ${{ needs.changes.outputs.reference_key }}
+          lookup-only: true
+          enableCrossOsArchive: true
 
-      - name: Cache
+      - uses: actions/checkout@v7
+        if: steps.complete.outputs.cache-hit != 'true'
+
+      - name: Cache précédent
         id: references
+        if: steps.complete.outputs.cache-hit != 'true'
         uses: actions/cache/restore@v6
         with:
           path: .references
@@ -299,16 +306,16 @@ jobs:
           enableCrossOsArchive: true
 
       - uses: astral-sh/setup-uv@v10.3.3
-        if: steps.references.outputs.cache-hit != 'true'
+        if: steps.complete.outputs.cache-hit != 'true'
 
       - name: Calcul des familles manquantes
-        if: steps.references.outputs.cache-hit != 'true'
+        if: steps.complete.outputs.cache-hit != 'true'
         run: |
           cmake --preset release -DCMAKE_CXX_COMPILER=g++-14
           cmake --build --preset release --target special_references random_law_references
 
       - name: Enregistrement
-        if: steps.references.outputs.cache-hit != 'true'
+        if: steps.complete.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: .references
