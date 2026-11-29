@@ -222,9 +222,9 @@ retirées, documentation (`docs/`, `examples/`). cpp-init garde `wsl_libraries` 
 dernier tag est `v0.1.0` (à changer au prochain tag).
 
 La feuille de route est en tickets sur GitHub (`gh issue list`), un par chantier, avec ses
-sous-tickets, dans l'ordre : #4 circuit de déploiement et v0.2.0 ; #11 arrondi correct de
-`ef` (Ziv, décision 41) ; #18 lois dans les deux modes et algèbre des
+sous-tickets, dans l'ordre : #18 lois dans les deux modes et algèbre des
 lois dans `measure_theory` (décisions 38, 39, 42) ; #22 interface publique de
 `floating_point_arithmetic` ; #23 référence engendrée et langue de la documentation ; #24 lot 2
 de mdarray, puis les objets mathématiques de `design/algebra.md` ; #41 niveau `certified`
-(encadrements rigoureux, décision 50), plus tard.
+(encadrements rigoureux, décision 50), plus tard. Faits : #4 circuit de déploiement (v0.2.0), #11 arrondi
+correct de toutes les fonctions de `ef` (Ziv, décisions 41 et 50 ; v0.4.0).
