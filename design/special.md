@@ -133,9 +133,10 @@ n'en utilise aucune.
 ## 4. Tests ◻︎
 
 1. **Précision** : valeurs de référence calculées par `mpmath` (précision arbitraire)
-   par `tools/special/generate.py --references`, que CMake lance dans le dossier de
-   build (uv, ou python3 + mpmath). Elles ne sont pas versionnées : déterministes,
-   elles se régénèrent en quelques secondes, et pèseraient plusieurs Mo par version. Points choisis aux bords de domaine, autour
+   par `tools/elementary_functions/function_references.py`, une famille par module de
+   `tools/elementary_functions/references/`, que CMake lance dans le dossier de build (uv, ou
+   python3 + mpmath) et ne recalcule que si la famille change. Elles ne sont pas versionnées :
+   déterministes, et elles pèseraient plusieurs Mo par version. Points choisis aux bords de domaine, autour
    des zéros, des pôles, des changements d'algorithme, plus des points aléatoires.
    Le test vérifie l'erreur en ulp de chaque point contre la borne documentée.
 2. **Bit-exactitude** : empreinte (hachage) des résultats sur un grand ensemble fixe

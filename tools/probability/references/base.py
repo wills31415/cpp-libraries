@@ -4,7 +4,7 @@ from common import *                                         # noqa: F401,F403
 
 
 def laws(kind):
-    to_type = (lambda x: x) if kind == "double" else (lambda x: g.to_f32(x))
+    to_type = (lambda x: x) if kind == "double" else (lambda x: to_f32(x))
     out = []
     for rate in EXPONENTIAL_RATES:
         if kind == "float" and not (2.0 ** -120 < rate < 2.0 ** 120):
@@ -119,7 +119,7 @@ def geometric_quantiles():
             k = int(mp.ceil(t)) - 1
             if abs(t - mp.nint(t)) < mpf(2) ** -90 * t or k >= 2 ** 62:
                 continue
-            rows.append(f"        {{{g.hexd(p)}, {g.hexd(u)}, {k}}},\n")
+            rows.append(f"        {{{hexd(p)}, {hexd(u)}, {k}}},\n")
     return rows
 
 
@@ -129,7 +129,7 @@ P4_BINOMIAL = [(20, 0.3), (1000, 0.5), (10 ** 6, 1e-3), (50, 0.999), (3, 1e-10),
 
 
 def phase4_laws(kind):
-    to_type = (lambda x: x) if kind == "double" else (lambda x: g.to_f32(x))
+    to_type = (lambda x: x) if kind == "double" else (lambda x: to_f32(x))
     out = []
     count = 120 if kind == "double" else 50
     for shape, rate, by_scale in GAMMA:
@@ -141,12 +141,12 @@ def phase4_laws(kind):
         xs = [x for x in xs if 0 < x < math.inf]
         t = lambda x, lam=lam, r=r, by_scale=by_scale: (mpf(x) / mpf(r)) if by_scale else mpf(x) * lam
         name = "gamma_scale" if by_scale else "gamma"
-        out.append((f"{name}_cdf", shape, rate, xs, lambda x, a=a, t=t: g.igamma_reference(a, t(x))[0]))
-        out.append((f"{name}_ccdf", shape, rate, xs, lambda x, a=a, t=t: g.igamma_reference(a, t(x))[1]))
+        out.append((f"{name}_cdf", shape, rate, xs, lambda x, a=a, t=t: igamma_reference(a, t(x))[0]))
+        out.append((f"{name}_ccdf", shape, rate, xs, lambda x, a=a, t=t: igamma_reference(a, t(x))[1]))
         ps = probabilities(count // 3)
         if shape <= 1e4:                                                # coût de la référence (inverse à 320 bits)
             out.append((f"{name}_quantile", shape, rate, ps,
-                        lambda u, a=a, r=r, by_scale=by_scale: g.igamma_inverse_exact(a, u, False) * (mpf(r) if by_scale else 1 / mpf(r))))
+                        lambda u, a=a, r=r, by_scale=by_scale: igamma_inverse_exact(a, u, False) * (mpf(r) if by_scale else 1 / mpf(r))))
     for alpha, beta in BETA:
         if kind == "float" and not all(2.0 ** -120 < v < 2.0 ** 120 for v in (alpha, beta)):
             continue
@@ -156,11 +156,11 @@ def phase4_laws(kind):
             u = rng.random()
             xs.append(to_type(rng.random() if u < 0.4 else log_uniform(2.0 ** -40, 0.5) if u < 0.7 else 1 - log_uniform(2.0 ** -40, 0.5)))
         xs = [x for x in xs if 0 < x < 1]
-        out.append(("beta_cdf", alpha, beta, xs, lambda x, a=a, b=b: g.ibeta_reference(a, b, x)[0]))
-        out.append(("beta_ccdf", alpha, beta, xs, lambda x, a=a, b=b: g.ibeta_reference(a, b, x)[1]))
+        out.append(("beta_cdf", alpha, beta, xs, lambda x, a=a, b=b: ibeta_reference(a, b, x)[0]))
+        out.append(("beta_ccdf", alpha, beta, xs, lambda x, a=a, b=b: ibeta_reference(a, b, x)[1]))
         if max(alpha, beta) <= 2.0 ** 12:
             out.append(("beta_quantile", alpha, beta, probabilities(count // 3),
-                        lambda u, a=a, b=b: g.ibeta_inverse_exact(a, b, u, False)))
+                        lambda u, a=a, b=b: ibeta_inverse_exact(a, b, u, False)))
     # Entropies : une valeur par loi (x sans objet).
     for shape, rate, by_scale in GAMMA:
         if kind == "float" and not all(2.0 ** -120 < v < 2.0 ** 120 for v in (shape, rate)):
@@ -180,13 +180,13 @@ def phase4_laws(kind):
     if kind == "double":
         for mu in P4_POISSON:
             ks = [k for k in integer_points(mu, math.sqrt(mu) + 1, 0, 2 ** 62, 80) if k >= 0]
-            out.append(("poisson_cdf", mu, 0.0, ks, lambda k, mu=mu: g.igamma_reference(float(k) + 1, mu)[1]))
-            out.append(("poisson_ccdf", mu, 0.0, ks, lambda k, mu=mu: g.igamma_reference(float(k) + 1, mu)[0]))
+            out.append(("poisson_cdf", mu, 0.0, ks, lambda k, mu=mu: igamma_reference(float(k) + 1, mu)[1]))
+            out.append(("poisson_ccdf", mu, 0.0, ks, lambda k, mu=mu: igamma_reference(float(k) + 1, mu)[0]))
         for n, pp in P4_BINOMIAL:
             sd = math.sqrt(n * pp * (1 - pp)) + 1
             ks = [k for k in (list(range(n)) if n <= 60 else integer_points(n * pp, sd, 0, n - 1, 80)) if k < n]
-            out.append(("binomial_cdf", float(n), pp, ks, lambda k, n=n, pp=pp: g.ibeta_reference(float(k) + 1, float(n - k), pp)[1]))
-            out.append(("binomial_ccdf", float(n), pp, ks, lambda k, n=n, pp=pp: g.ibeta_reference(float(k) + 1, float(n - k), pp)[0]))
+            out.append(("binomial_cdf", float(n), pp, ks, lambda k, n=n, pp=pp: ibeta_reference(float(k) + 1, float(n - k), pp)[1]))
+            out.append(("binomial_ccdf", float(n), pp, ks, lambda k, n=n, pp=pp: ibeta_reference(float(k) + 1, float(n - k), pp)[0]))
     return out
 
 
@@ -195,9 +195,9 @@ def entries(kind):
 
 
 def tables():
-    poisson_cdf = lambda mu, _, k: g.igamma_reference(float(k) + 1, mu)[1]
+    poisson_cdf = lambda mu, _, k: igamma_reference(float(k) + 1, mu)[1]
     poisson_start = lambda mu, _, u: mu + math.sqrt(mu) * normal_start(u)
-    binomial_cdf = lambda n, pp, k: mpf(1) if k >= n else g.ibeta_reference(float(k) + 1, float(n - k), pp)[1]
+    binomial_cdf = lambda n, pp, k: mpf(1) if k >= n else ibeta_reference(float(k) + 1, float(n - k), pp)[1]
     binomial_start = lambda n, pp, u: min(n, max(0.0, n * pp + math.sqrt(n * pp * (1 - pp)) * normal_start(u)))
     return [("quantile_point", "geometric_quantile", geometric_quantiles()),
             ("quantile_point2", "poisson_quantile", discrete_quantiles("poisson_quantile", [(mu, 0.0) for mu in P4_POISSON], poisson_cdf, poisson_start)),

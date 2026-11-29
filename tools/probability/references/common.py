@@ -1,7 +1,8 @@
 """Outils communs des références des lois de wsl::random (une famille de lois par module).
 
 Chaque module engendre un en-tête data/random_law_reference/<famille>.hpp, que CMake ne
-recalcule que si le module (ou ce fichier, ou generate.py) change. Valeurs calculées avec
+recalcule que si le module (ou ce fichier, ou les modules partagés des fonctions,
+tools/elementary_functions/references/common.py et exact.py) change. Valeurs calculées avec
 mpmath à 256 bits, arrondies au plus proche en double ou en float, avec la position exacte
 de la valeur entre deux flottants (en ulp). Déterministe : graine fixe par famille.
 """
@@ -14,7 +15,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools/elementary_functions"))
-import generate as g                                         # noqa: E402  (arrondis, inverse d'erfc)
+from references.common import hexd, hexf, parallel_map, round_double, round_float, to_f32, ulp_double, ulp_float  # noqa: E402,F401
+from references.exact import (erfcinv_exact, ibeta_inverse_exact, ibeta_reference,  # noqa: E402,F401
+                              igamma_inverse_exact, igamma_reference)
 from mpmath import mp, mpf                                   # noqa: E402
 
 mp.prec = 256
@@ -77,7 +80,7 @@ def probabilities(count):
 
 
 def normal_quantile(p):
-    return -mp.sqrt(2) * g.erfcinv_exact(2 * mpf(p))       # 2p exact : mpmath garde l'exposant à part
+    return -mp.sqrt(2) * erfcinv_exact(2 * mpf(p))       # 2p exact : mpmath garde l'exposant à part
 
 
 def discrete_quantiles(name, cases, cdf, start, low=0):
@@ -110,9 +113,9 @@ def discrete_quantiles(name, cases, cdf, start, low=0):
         near = lambda j: j >= low and abs(cdf(a, b, j) - u) < mpf(2) ** -90 * u
         return ambiguous if near(k) or near(k - 1) or k >= 2 ** 62 else mpf(k)
     rows = []
-    for (a, b, u), k in zip(tasks, g.parallel_map(solve, tasks)):
+    for (a, b, u), k in zip(tasks, parallel_map(solve, tasks)):
         if k != ambiguous:
-            rows.append(f"        {{{g.hexd(float(a))}, {g.hexd(float(b))}, {g.hexd(u)}, {int(k)}}},\n")
+            rows.append(f"        {{{hexd(float(a))}, {hexd(float(b))}, {hexd(u)}, {int(k)}}},\n")
     return rows
 
 
@@ -127,13 +130,13 @@ def run(family, entries, tables=lambda: [], check=None):
         check()
     out = [HEADER.format(family), "#pragma once\n\n", "namespace law_reference_data\n{\n"]
     total = 0
-    for kind, rounder, ulp, fmt in (("double", g.round_double, g.ulp_double, g.hexd),
-                                    ("float", g.round_float, g.ulp_float, g.hexf)):
+    for kind, rounder, ulp, fmt in (("double", round_double, ulp_double, hexd),
+                                    ("float", round_float, ulp_float, hexf)):
         groups = {}
         listed = entries(kind)
         # tous les points de la famille dans un seul calcul parallèle
         tasks = [(i, x) for i, (_, _, _, xs, _) in enumerate(listed) for x in xs]
-        values = iter(g.parallel_map(lambda i, v: listed[i][4](mpf(v)), tasks))
+        values = iter(parallel_map(lambda i, v: listed[i][4](mpf(v)), tasks))
         for name, a, b, xs, f in listed:
             rows = groups.setdefault(name, [])
             for x, exact in zip(xs, [next(values) for _ in xs]):
@@ -141,7 +144,7 @@ def run(family, entries, tables=lambda: [], check=None):
                 if math.isinf(cr) or cr == 0:
                     continue
                 offset = float((exact - mpf(cr)) / mpf(ulp(cr)))
-                rows.append(f"        {{{g.hexd(float(a))}, {g.hexd(float(b))}, {g.hexd(float(x))}, {fmt(cr)}, {offset!r}}},\n")
+                rows.append(f"        {{{hexd(float(a))}, {hexd(float(b))}, {hexd(float(x))}, {fmt(cr)}, {offset!r}}},\n")
         for name, rows in groups.items():
             out.append(f"    inline constexpr point<{kind}> {name}_{kind}[] = {{\n")
             out += rows
@@ -161,4 +164,4 @@ def run(family, entries, tables=lambda: [], check=None):
 
 def normal_start(u):
     """Φ⁻¹(u) en double (départ des recherches de quantiles discrets)."""
-    return float(-mp.sqrt(2) * g.erfcinv_exact(2 * mpf(u)))
+    return float(-mp.sqrt(2) * erfcinv_exact(2 * mpf(u)))

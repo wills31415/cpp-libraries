@@ -7,6 +7,12 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 ## [Non publié]
 
 ### Toutes les bibliothèques
+- Références des fonctions : une famille par module de `tools/elementary_functions/references/`
+  (11 familles, chacune avec sa graine), comme les lois ; `generate.py` ne fait plus que les tables.
+  Un changement d'une fonction ne recalcule plus que sa famille, et plus les lois (elles
+  déclaraient tout `generate.py` comme entrée) ; points de test renouvelés pour les familles
+  qui partageaient la graine commune. gmpy2 accélère mpmath (5 à 15 % mesurés), sans changer
+  un octet des références (vérifié sur toutes les familles, lois comprises).
 - CI : les valeurs de référence qui manquent au cache sont calculées une seule fois, par le bloc
   Références (Linux), que les autres blocs attendent ; chaque runner les recalculait (≈ 30 min
   sur les Mac quand un générateur change).

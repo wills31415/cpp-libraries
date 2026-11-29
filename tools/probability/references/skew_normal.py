@@ -87,7 +87,7 @@ def skew_normal_quantile(a, xi, om, t, upper):
 
 
 def skew_normal_laws(kind):
-    to_type = (lambda x: x) if kind == "double" else (lambda x: g.to_f32(x))
+    to_type = (lambda x: x) if kind == "double" else (lambda x: to_f32(x))
     count = 30 if kind == "double" else 12
     out = []
     for a, xi, om in SKEW_NORMAL:

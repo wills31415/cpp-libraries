@@ -42,7 +42,7 @@ def inverse_gaussian_quantile(mu, lam, t, upper):
 
 
 def inverse_gaussian_laws(kind):
-    to_type = (lambda x: x) if kind == "double" else (lambda x: g.to_f32(x))
+    to_type = (lambda x: x) if kind == "double" else (lambda x: to_f32(x))
     count = 80 if kind == "double" else 30
     out = []
     for mu_, lam_ in INVERSE_GAUSSIAN:

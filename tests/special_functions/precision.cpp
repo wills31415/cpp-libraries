@@ -2,7 +2,7 @@
 // Précision et cas limites des fonctions élémentaires de wsl::special.
 //
 // Précision : erreur en ulp contre les valeurs de référence de mpmath
-// (tests/data, engendrées par tools/elementary_functions/generate.py), avec la position exacte
+// (engendrées par tools/elementary_functions/function_references.py), avec la position exacte
 // de la valeur vraie entre deux flottants : l'erreur est mesurée, pas seulement
 // « arrondi correct ou non ».
 
