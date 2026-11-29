@@ -47,8 +47,9 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
   étiquette de nature (`rupture`, `nouveauté`, `correction`, `interne`) posée à la création ;
   fusion automatique par commit de fusion (`gh pr merge --auto --merge`) quand la Synthèse est
   verte. Étapes suivantes sur des branches enchaînées, recalées par rebase sur `main` après la
-  fusion de la précédente (jamais « Update branch »). Avant chaque push : `tools/check.sh`
-  (le hook `tools/git-hooks/pre-push` l'exige ; activer par
+  fusion de la précédente (jamais « Update branch ») ; leur fusion automatique ne s'active
+  qu'après ce recalage (`.github/workflows/stacked.yml` la désactive sinon). Avant chaque push :
+  `tools/check.sh` (le hook `tools/git-hooks/pre-push` l'exige ; activer par
   `git config core.hooksPath tools/git-hooks`).
 - Publication : `tools/release.sh prepare X.Y.Z` (PR de version), puis, fusionnée,
   `tools/release.sh tag X.Y.Z` (la CI publie). Proposer une version à la fin d'un chantier

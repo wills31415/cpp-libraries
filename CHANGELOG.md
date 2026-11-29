@@ -6,6 +6,11 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+### Toutes les bibliothèques
+- CI : la fusion automatique d'une PR enchaînée (base autre que main) est désactivée, avec un
+  commentaire, jusqu'à son recalage sur main ; elle la fusionnait dans sa branche de base.
+- release.sh : la PR de version met aussi à jour la version citée par le README.
+
 ## [0.3.0] — 2026-11-29
 
 ### elementary_functions
