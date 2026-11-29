@@ -5,7 +5,8 @@
 #   tools/release.sh prepare X.Y.Z
 #       Depuis origin/main : branche release/vX.Y.Z, project(VERSION X.Y.Z), section
 #       [Non publié] du CHANGELOG renommée [X.Y.Z] — date (et une nouvelle [Non publié]),
-#       liens de comparaison ; commit, push, PR (fusion automatique quand la CI est verte :
+#       liens de comparaison, version citée par le README (GIT_TAG, find_package) ; commit,
+#       push, PR (fusion automatique quand la CI est verte :
 #       CMakeLists.txt change, la CI est donc complète).
 #
 #   tools/release.sh tag X.Y.Z
@@ -28,6 +29,8 @@ if [[ "$step" == prepare ]]; then
     grep -q '^## \[Non publié\]' CHANGELOG.md || err "pas de section [Non publié] dans CHANGELOG.md"
     git switch -q -c "$branch" origin/main
     sed -i.bak -E "/^project\(/,/\)/s/^( *VERSION )[0-9.]+/\1$version/" CMakeLists.txt && rm CMakeLists.txt.bak
+    sed -i.bak -E -e "s/^( *GIT_TAG +)v[0-9]+\.[0-9]+\.[0-9]+/\1$tag/" \
+                  -e "s/find_package\(wsl [0-9]+\.[0-9]+ /find_package(wsl ${version%.*} /" README.md && rm README.md.bak
     previous=$(git describe --tags --abbrev=0 origin/main 2>/dev/null || echo "")
     python3 - "$version" "$previous" <<'PY'
 import datetime, re, sys
@@ -49,7 +52,8 @@ Version $version : section [$version] du CHANGELOG.
 
 ## Changements
 - cmake : project(VERSION $version) ;
-- CHANGELOG : [Non publié] devient [$version].
+- CHANGELOG : [Non publié] devient [$version] ;
+- README : GIT_TAG $tag, find_package(wsl ${version%.*}).
 
 ## Rupture
 Voir la section [$version] du CHANGELOG.
