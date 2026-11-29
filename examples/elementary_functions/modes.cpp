@@ -1,7 +1,7 @@
-// Fonctions élémentaires : les deux modes de reproductibilité (design/interfaces.md, décisions 24
-// à 27). Par défaut, le mode déterministe : même résultat d'une exécution à l'autre sur une même
-// machine, le compilateur pouvant fusionner les produits en fma. wsl::portable : mêmes bits sur
-// toute plateforme, au prix de quelques pour cent.
+// Fonctions élémentaires : les deux modes de l'algorithme (design/interfaces.md, décisions 24 à
+// 27, 51). Par défaut, approché : erreur < 0,51 ulp, mêmes bits à build égal (le compilateur
+// peut fusionner des produits en fma). wsl::exact : l'arrondi correct, donc mêmes bits sur toute
+// plateforme, à la compilation comme à l'exécution.
 
 #include <wsl/elementary_functions>
 
@@ -12,12 +12,12 @@ namespace ef = wsl::elementary_functions;
 int main()
 {
     double const x = 0.75;
-    double const fast = ef::exp(x);                    // déterministe (le défaut)
-    double const same = ef::exp(x, wsl::portable);     // mêmes bits sur toute plateforme
-    std::printf("exp(%g) = %.17g (déterministe), %.17g (portable)\n", x, fast, same);
+    double const fast = ef::exp(x);                    // approché (le défaut)
+    double const same = ef::exp(x, wsl::exact);        // arrondi correct : mêmes bits partout
+    std::printf("exp(%g) = %.17g (approché), %.17g (exact)\n", x, fast, same);
 
-    // Calcul à la compilation : c'est la voie portable, la même qu'à l'exécution.
-    constexpr double c = ef::log(2.0, wsl::portable);
+    // Calcul à la compilation : en exact, le même résultat qu'à l'exécution.
+    constexpr double c = ef::log(2.0, wsl::exact);
     std::printf("log(2) = %.17g, constexpr\n", c);
-    return c == ef::log(2.0, wsl::portable) ? 0 : 1;
+    return c == ef::log(2.0, wsl::exact) ? 0 : 1;
 }

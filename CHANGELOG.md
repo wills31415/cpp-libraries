@@ -12,8 +12,7 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   une fonction approchée peut changer d'un arrondi par rapport à v0.4.0, dans les mêmes bornes
   d'erreur ; sans fma (x86-64 de base), les bits sont ceux de v0.4.0 (empreintes inchangées).
   `wsl::exact` rend toujours les mêmes bits partout. Le socle double-double des fonctions
-  incomplètes et de Bessel suit la même règle. Les étiquettes `wsl::deterministic` et
-  `wsl::portable` sont encore acceptées, sans effet, jusqu'à leur retrait (#56).
+  incomplètes et de Bessel suit la même règle.
 - Interne : `fpa::mul<R>` et le paramètre de mode `R` disparaissent ; seule reste la barrière
   de justesse `unfused_mul`. `detail::pinned_portable` devient `detail::pinned_approximate`
   (figé en approché). Test `special_functions.no_contraction` retiré ; empreintes vérifiées
@@ -24,8 +23,7 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   fusion en fma est désormais permise (décision 51, #54) : sur une cible avec fma, une fonction
   de loi ou un tirage approché peut changer d'un arrondi par rapport à v0.4.0, et une décision
   de rejet peut alors basculer et décaler la suite tirée. Sans fma, mêmes bits qu'en v0.4.0 ;
-  tirages exacts identiques partout. Les étiquettes `wsl::deterministic` et `wsl::portable`,
-  acceptées sans effet, disparaissent avec #56.
+  tirages exacts identiques partout.
 - Interne : `detail::fmul` devient `unfused_mul` partout (aucun bit changé ; tri des barrières :
   #60) ; `random/detail/portable_math.hpp` devient `float_math.hpp`.
 
@@ -39,6 +37,14 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   fonction de l'utilisateur s'écrit sans signature), comme l'option `WSL_PORTABLE` pour mdarray.
 - Interne : `mode.hpp` (réécriture des arbres, produit à barrière vectorielle) retiré ; tests
   `mdarray.modes*` remplacés par `mdarray.reproducibility`.
+
+### modes
+- Rupture : l'axe de la reproductibilité disparaît (décision 51, #56) : plus de `wsl::deterministic`,
+  `wsl::portable`, `wsl::assume_portable`, `wsl::reproducibility_mode`, `wsl::reproducibility_of`,
+  `wsl::default_reproducibility` ni d'option `WSL_PORTABLE` ; les étiquettes ne sont plus appelables
+  en enveloppe. Correction : effacer ces étiquettes (le résultat est reproductible à build égal ;
+  `wsl::exact` donne les mêmes bits partout). L'espace de noms en ligne du défaut devient
+  `defaults_approximate` ou `defaults_exact`.
 
 ## [0.4.0] — 2026-11-29
 

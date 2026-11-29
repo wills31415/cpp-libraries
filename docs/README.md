@@ -32,34 +32,30 @@ domaine (choix, algorithmes, mesures) est dans [`design/`](../design).
 
 ## Modes de calcul
 
-Deux axes, les mêmes dans toutes les bibliothèques (`<wsl/modes>`, décisions 24 à 27 de
-[design/interfaces.md](../design/interfaces.md)). Le défaut est toujours la **permission**, la
-voie la plus rapide ; une étiquette **exige** davantage.
+Un axe, l'algorithme, le même dans toutes les bibliothèques (`<wsl/modes>`, décisions 24 à 27,
+50 et 51 de [design/interfaces.md](../design/interfaces.md)). Le défaut est la **permission**,
+la voie la plus rapide ; l'étiquette **exige** davantage.
 
-| Axe | Permission (défaut) | Exigence |
-|---|---|---|
-| Reproductibilité | `wsl::deterministic` : mêmes bits d'une exécution à l'autre sur une même configuration (le compilateur peut fusionner en fma) | `wsl::portable` : mêmes bits sur toute configuration IEEE 754 |
-| Algorithme | `wsl::approximate` : erreur bornée et documentée | `wsl::exact` : le résultat de l'algorithme idéal (tirage exact, arrondi correct) |
+| Permission (défaut) | Exigence |
+|---|---|
+| `wsl::approximate` : erreur bornée et documentée | `wsl::exact` : le résultat de l'algorithme idéal (tirage exact, arrondi correct) |
 
 ```cpp
-double y = ef::exp(x);                             // déterministe, approché
-double z = ef::exp(x, wsl::portable);              // mêmes bits partout
+double y = ef::exp(x);                             // approché (erreur < 0,51 ulp)
+double z = ef::exp(x, wsl::exact);                 // arrondi correct
 double u = N(g, wsl::exact);                       // tirage exact d'une loi
-y_[i] = wsl::portable(A[i, j] * x[j] + b[i]);      // enveloppe : toute l'expression
 ```
 
+- **Reproductibilité** (décision 51), sans étiquette : à build égal, mêmes bits ; d'une
+  plateforme à l'autre, même résultat à la borne d'erreur près (le compilateur peut fusionner
+  des produits en fma) ; en `wsl::exact`, mêmes bits partout, tirages compris.
 - Une exigence qu'une fonction ne sait pas honorer est **refusée à la compilation**
   (`N(g, wsl::exact)` pour une loi sans tirage exact) ; une permission est toujours acceptée,
   la fonction rend ce qu'elle a de mieux. `wsl::provides<F, Mode>` dit si `F` a une vraie
   variante pour une permission.
-- Dans une expression portable, une fonction de l'utilisateur se signe
-  `wsl::assume_portable(f)` : la bibliothèque ne peut pas inspecter son corps.
-- **Défaut du projet** : les options CMake `WSL_PORTABLE` et `WSL_EXACT` (propagées à tout
-  consommateur) renforcent le défaut, jamais ne l'affaiblissent. `WSL_EXACT` est
-  strict, pour les preuves (décision 50) : tout ce qui compile est exact ; une fonction sans
-  version exacte est refusée, sauf avec `wsl::approximate` écrit en clair.
-- Les **lois** de `probability` n'ont pour l'instant que leur version portable (décision 42) :
-  `wsl::deterministic` y est accepté et rend le résultat portable.
+- **Défaut du projet** : l'option CMake `WSL_EXACT` (propagée à tout consommateur) renforce le
+  défaut. Elle est stricte, pour les preuves (décision 50) : tout ce qui compile est exact ;
+  une fonction sans version exacte est refusée, sauf avec `wsl::approximate` écrit en clair.
 
 ## Permutations
 
