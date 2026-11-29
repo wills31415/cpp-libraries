@@ -21,7 +21,7 @@ comme des erreurs.
 namespace ef = wsl::elementary_functions;
 namespace proba = wsl::probability;
 
-double y = ef::exp(0.75, wsl::portable);                  // mêmes bits sur toute plateforme
+double y = ef::exp(0.75, wsl::exact);                     // arrondi correct : mêmes bits partout
 proba::laws::normal const N({.mean = 1.0, .stddev = 2.0});
 wsl::random::engines::pcg64 g(7);
 double p = N.cdf(3.0), x = N(g), z = N(g, wsl::exact);   // tirage approché, puis exact
@@ -44,9 +44,9 @@ exécutés par la CI : [examples/](examples) ; conception et charte : [design/](
 | [`wsl::permutation`](docs/README.md#permutations) | permutations : composition, cycles, signature, rang |
 | [`wsl::floating_point_arithmetic`](docs/floating_point_arithmetic/README.md) (`fpa`) | primitives flottantes (interface à venir) |
 
-Les **modes de calcul** sont les mêmes partout : par défaut la voie la plus rapide
-(déterministe, approchée) ; `wsl::portable` exige les mêmes bits sur toute plateforme,
-`wsl::exact` le résultat exact ; une exigence impossible est refusée à la compilation
+Les **modes de calcul** sont les mêmes partout : par défaut la voie approchée (erreur bornée,
+mêmes bits à build égal) ; `wsl::exact` exige le résultat exact (mêmes bits sur toute
+plateforme) ; une exigence impossible est refusée à la compilation
 ([détails](docs/README.md#modes-de-calcul)).
 
 Chaque domaine a sa cible CMake du même nom (`wsl::random`,
