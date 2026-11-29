@@ -6,6 +6,8 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+## [0.4.0] — 2026-11-29
+
 ### elementary_functions
 - Voie exacte plus rapide dans ses cas les plus lents (résultats inchangés) : `expm1` et `log1p`
   près de 0, de 365 et 378 ns à 56–88 et 24–64 ns (coefficients tabulés en double-double, sans
@@ -725,7 +727,8 @@ Première version : regroupement des bibliothèques existantes.
 ### elo, progress
 - Reprise de cpp-traversal, namespace `wsl`.
 
-[Non publié]: https://github.com/wills31415/cpp-libraries/compare/v0.3.0...HEAD
+[Non publié]: https://github.com/wills31415/cpp-libraries/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/wills31415/cpp-libraries/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/wills31415/cpp-libraries/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/wills31415/cpp-libraries/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/wills31415/cpp-libraries/releases/tag/v0.1.0
