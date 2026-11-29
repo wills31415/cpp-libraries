@@ -29,6 +29,17 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 - Interne : `detail::fmul` devient `unfused_mul` partout (aucun bit changé ; tri des barrières :
   #60) ; `random/detail/portable_math.hpp` devient `float_math.hpp`.
 
+### mdarray
+- Rupture : un seul mode (décision 51, #55). Les fonctions élément par élément (`exp`, `log`,
+  `sin`, `pow`, `erf`, `lgamma`…) viennent désormais de `ef` et `sf`, en approché (erreur
+  < 0,51 ulp, `constexpr`, indépendantes de la libm) au lieu de `<cmath>` ; `<cmath>` reste pour
+  `asin`, `acos`, les fonctions hyperboliques (#57) et les fonctions exactes par nature (`abs`,
+  `floor`, `fmin`…). Elles n'acceptent plus `long double`. La fusion en fma est permise partout ;
+  `wsl::deterministic(…)`, `wsl::portable(…)` et `wsl::assume_portable` disparaissent (une
+  fonction de l'utilisateur s'écrit sans signature), comme l'option `WSL_PORTABLE` pour mdarray.
+- Interne : `mode.hpp` (réécriture des arbres, produit à barrière vectorielle) retiré ; tests
+  `mdarray.modes*` remplacés par `mdarray.reproducibility`.
+
 ## [0.4.0] — 2026-11-29
 
 ### elementary_functions

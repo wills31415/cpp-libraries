@@ -8,8 +8,8 @@
 // et à la sémantique de <mdspan> ; conteneur (mdarray, P1684), equal ; axes (axis) ;
 // monde des tableaux entiers (opérations terme à terme, fonctions, vectorize,
 // masques, where, réductions sum, prod, min, max, argmin, argmax, all, any, count) ;
-// monde des axes (m[i, j], convention « le membre de gauche décide », réducteurs sum(j)(…)) ;
-// modes déterministe et portable (wsl::deterministic, wsl::portable).
+// monde des axes (m[i, j], convention « le membre de gauche décide », réducteurs sum(j)(…)).
+// Reproductibilité (décision 51) : à build égal, mêmes bits ; l'ordre des sommes est fixé.
 
 #include <wsl/mdarray/axis.hpp>
 #include <wsl/mdarray/container.hpp>
@@ -17,7 +17,6 @@
 #include <wsl/mdarray/extents.hpp>
 #include <wsl/mdarray/indexed.hpp>
 #include <wsl/mdarray/integer.hpp>
-#include <wsl/mdarray/mode.hpp>
 #include <wsl/mdarray/layout.hpp>
 #include <wsl/mdarray/mdspan.hpp>
 #include <wsl/mdarray/position.hpp>

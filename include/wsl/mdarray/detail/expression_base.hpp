@@ -33,10 +33,9 @@ namespace wsl::inline WSL_DEFAULTS::detail::mdarray
     template <class T>
     concept indexed = std::derived_from<std::remove_cvref_t<T>, indexed_tag>;
 
-    // +, −, × élément par élément. En mode rapide, leur fusion en fma est permise
-    // (I9) : marquée explicitement, puisqu'elles viennent de fonctions distinctes que
-    // le compilateur ne fusionnerait pas d'elles-mêmes. En mode reproductible, le produit
-    // passe par une barrière (mode.hpp) : aucune fusion possible.
+    // +, −, × élément par élément. Leur fusion en fma est permise (I9, décision 51) :
+    // marquée explicitement, puisqu'elles viennent de fonctions distinctes que le
+    // compilateur ne fusionnerait pas d'elles-mêmes.
     struct add_op
     {
         template <class A, class B>
@@ -70,15 +69,6 @@ namespace wsl::inline WSL_DEFAULTS::detail::mdarray
             return a * b;
         }
     };
-
-    // Modes de calcul (mode.hpp) : réécriture d'un arbre, mode par défaut d'une
-    // instruction non marquée. Inclure <wsl/mdarray.hpp>.
-    template <class Mode, class T>
-    constexpr auto with_mode(T&& t);
-    template <class Mode, class Op>
-    constexpr auto with_mode_op(Op op);
-    template <class T>
-    constexpr decltype(auto) default_mode(T&& t);
 
     // m[i, j] avec au moins un axe : défini dans indexed.hpp.
     template <class Source, class... Args>
