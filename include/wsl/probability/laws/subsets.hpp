@@ -34,7 +34,7 @@
 #include <wsl/probability/law.hpp>
 #include <wsl/probability/laws/permutations.hpp>
 #include <wsl/random/uniform.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <algorithm>
 #include <cstddef>
@@ -100,8 +100,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr explicit uniform_subset(parameters p) : n_(p.size) {}
 
         constexpr std::size_t size() const noexcept { return n_; }
-        constexpr double mean_size() const noexcept { return detail::sd::fmul(double(n_), 0.5); }
-        constexpr double entropy() const noexcept { return detail::sd::fmul(double(n_), detail::sd::ln2_hi); }
+        constexpr double mean_size() const noexcept { return detail::sd::unfused_mul(double(n_), 0.5); }
+        constexpr double entropy() const noexcept { return detail::sd::unfused_mul(double(n_), detail::sd::ln2_hi); }
 
         constexpr double pmf(value_type const& s) const noexcept
         {
@@ -161,7 +161,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         constexpr std::size_t size() const noexcept { return n_; }
         constexpr double p() const noexcept { return p_; }
-        constexpr double mean_size() const noexcept { return detail::sd::fmul(double(n_), p_); }
+        constexpr double mean_size() const noexcept { return detail::sd::unfused_mul(double(n_), p_); }
 
         // p^k (1 − p)^{n − k}
         constexpr double log_pmf(value_type const& s) const noexcept

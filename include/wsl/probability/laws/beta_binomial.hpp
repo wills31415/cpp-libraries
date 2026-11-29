@@ -26,7 +26,7 @@
 #include <wsl/probability/detail/loader.hpp>
 #include <wsl/probability/law.hpp>
 #include <wsl/probability/laws/permutations.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <cstdint>
 #include <limits>
@@ -130,7 +130,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return 0;
             if (u == 1)
                 return X.n_;
-            double guess = X.mean() + sd::fmul(detail::normal_quantile_guess(u), wsl::random::detail::pm::sqrt(X.variance()));
+            double guess = X.mean() + sd::unfused_mul(detail::normal_quantile_guess(u), wsl::random::detail::pm::sqrt(X.variance()));
             guess = guess < 0 ? 0 : guess > double(X.n_) ? double(X.n_) : guess;
             auto const ge = [&](I k) {
                 if (k >= X.n_)
@@ -208,7 +208,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 term = detail::mul(term, r);
                 j = lower ? j - 1 : j + 1;
                 total = detail::sum(total, term);
-                if (concave && r.hi < 1 && detail::magnitude(term.hi) < detail::sd::fmul(total.hi, 0x1p-112))
+                if (concave && r.hi < 1 && detail::magnitude(term.hi) < detail::sd::unfused_mul(total.hi, 0x1p-112))
                     break;
             }
             if (!(l.hi > -1500))

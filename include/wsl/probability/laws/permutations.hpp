@@ -27,7 +27,7 @@
 #include <wsl/probability/detail/loader.hpp>
 #include <wsl/probability/law.hpp>
 #include <wsl/random/uniform.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -339,12 +339,12 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr detail::sd::double_double mean_code(std::size_t i) const noexcept
         {
             if (q_ == 1)
-                return {detail::sd::fmul(double(i - 1), 0.5), 0.0};
+                return {detail::sd::unfused_mul(double(i - 1), 0.5), 0.0};
             // r/(1 − r) − i rⁱ/(1 − rⁱ), r = q < 1 ; q > 1 : (i − 1) − celle de r = 1/q (en double)
             bool const below = q_ < 1;
             double const r = below ? q_ : 1 / q_;
-            double const ri = wsl::random::detail::pm::exp(detail::sd::fmul(double(i), below ? log_q_.hi : -log_q_.hi));
-            double const v = r / (1 - r) - detail::sd::fmul(double(i), ri) / (1 - ri);
+            double const ri = wsl::random::detail::pm::exp(detail::sd::unfused_mul(double(i), below ? log_q_.hi : -log_q_.hi));
+            double const v = r / (1 - r) - detail::sd::unfused_mul(double(i), ri) / (1 - ri);
             return {below ? v : double(i - 1) - v, 0.0};
         }
 

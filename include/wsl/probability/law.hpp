@@ -156,8 +156,8 @@ namespace wsl::inline WSL_DEFAULTS::probability
         // sample(X, g, M...) : le tirage dans le mode des étiquettes (décisions 24 à 27).
         // Approché par défaut : la variante approchée de la loi (law.sample(g, approximate)) si
         // elle en a une, sinon son tirage natif ; exact sur wsl::exact : le tirage natif, refusé à
-        // la compilation pour une loi sans tirage exact (décision 25). L'axe de la
-        // reproductibilité est accepté sans effet : tous les tirages sont portables.
+        // la compilation pour une loi sans tirage exact (décision 25).
+        // Reproductibilité : décision 51 (exact : mêmes bits partout).
         struct sample_fn;
     }
     namespace detail

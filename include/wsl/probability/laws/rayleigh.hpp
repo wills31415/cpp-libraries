@@ -18,7 +18,7 @@
 #include <wsl/random/detail/arithmetic.hpp>
 #include <wsl/probability/laws/exponential.hpp>
 #include <wsl/probability/law.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <limits>
 #include <random>
@@ -65,8 +65,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         {
             namespace fp = detail::sd;
             auto h = detail::sum({1.0, 0.0}, detail::log_precise(double(sigma_)));
-            h = detail::sum(h, {fp::fmul(fp::ln2_hi, -0.5), fp::fmul(fp::ln2_lo, -0.5)});
-            h = detail::sum(h, {fp::fmul(fp::euler_gamma_hi, 0.5), fp::fmul(fp::euler_gamma_lo, 0.5)});
+            h = detail::sum(h, {fp::unfused_mul(fp::ln2_hi, -0.5), fp::unfused_mul(fp::ln2_lo, -0.5)});
+            h = detail::sum(h, {fp::unfused_mul(fp::euler_gamma_hi, 0.5), fp::unfused_mul(fp::euler_gamma_lo, 0.5)});
             return static_cast<T>(h.hi + h.lo);
         }
 
@@ -110,7 +110,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         {
             auto const& R = *this;
             double const e = detail::native_sample(exponential<double>({.rate = 1.0}), g);
-            return static_cast<T>(detail::sd::fmul(double(R.sigma_), wsl::random::detail::pm::sqrt(detail::sd::fmul(2.0, e))));
+            return static_cast<T>(detail::sd::unfused_mul(double(R.sigma_), wsl::random::detail::pm::sqrt(detail::sd::unfused_mul(2.0, e))));
         }
 
         friend constexpr bool operator==(rayleigh const&, rayleigh const&) = default;

@@ -8,7 +8,7 @@
 
 #include <wsl/random/detail/arithmetic.hpp>
 #include <wsl/probability/detail/trigonometry.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 namespace wsl::inline WSL_DEFAULTS::probability::detail
 {
@@ -57,7 +57,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
     constexpr scaled legendre12(F const& f, sd::double_double a, sd::double_double b) noexcept
     {
         auto const width = sum(b, negated(a));
-        sd::double_double const half{sd::fmul(width.hi, 0.5), sd::fmul(width.lo, 0.5)};
+        sd::double_double const half{sd::unfused_mul(width.hi, 0.5), sd::unfused_mul(width.lo, 0.5)};
         if (!(half.hi > 0))
             return {0.0, 0.0, 0};
         auto const middle = sum(a, half);
@@ -111,7 +111,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         {
             interval const it = stack[--top];
             auto const width = sum(it.b, negated(it.a));
-            auto const m = sum(it.a, {sd::fmul(width.hi, 0.5), sd::fmul(width.lo, 0.5)});
+            auto const m = sum(it.a, {sd::unfused_mul(width.hi, 0.5), sd::unfused_mul(width.lo, 0.5)});
             scaled const left = legendre12(f, it.a, m), right = legendre12(f, m, it.b);
             scaled const both = add_scaled(left, right);
             ++evaluations;

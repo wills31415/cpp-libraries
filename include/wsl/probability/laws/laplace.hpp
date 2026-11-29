@@ -20,7 +20,7 @@
 #include <wsl/random/detail/lazy.hpp>
 #include <wsl/probability/law.hpp>
 #include <wsl/probability/laws/normal.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <limits>
 #include <random>
@@ -59,7 +59,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr T mean() const noexcept { return mu_; }
         constexpr T median() const noexcept { return mu_; }
         constexpr T mode() const noexcept { return mu_; }
-        constexpr T variance() const noexcept { return static_cast<T>(detail::sd::fmul(2.0, detail::sd::fmul(double(b_), double(b_)))); }
+        constexpr T variance() const noexcept { return static_cast<T>(detail::sd::unfused_mul(2.0, detail::sd::unfused_mul(double(b_), double(b_)))); }
         constexpr T skewness() const noexcept { return 0; }
         constexpr T excess_kurtosis() const noexcept { return 3; }
         // 1 + log 2 + log b
@@ -114,7 +114,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             if (p == 0.5)
                 return X.mu_;
             bool const lower = p < 0.5;
-            double const q = detail::sd::fmul(lower ? p : 1.0 - p, 2.0);   // exact, dans (0, 1)
+            double const q = detail::sd::unfused_mul(lower ? p : 1.0 - p, 2.0);   // exact, dans (0, 1)
             auto const [l_hi, l_lo] = detail::log_precise(q);               // < 0
             detail::scaled const t = detail::normalized(-l_hi, -l_lo) * detail::normalized(double(X.b_), 0.0);
             return static_cast<T>(detail::affine_scaled(X.mu_, lower, t));
@@ -130,7 +130,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return wsl::probability::quantile(X, 1.0 - q);                                // 1 − q exact
             if (q == 0)
                 return std::numeric_limits<T>::infinity();
-            auto const [l_hi, l_lo] = detail::log_precise(detail::sd::fmul(q, 2.0));   // μ − b log(2q)
+            auto const [l_hi, l_lo] = detail::log_precise(detail::sd::unfused_mul(q, 2.0));   // μ − b log(2q)
             detail::scaled const t = detail::normalized(-l_hi, -l_lo) * detail::normalized(double(X.b_), 0.0);
             return static_cast<T>(detail::affine_scaled(X.mu_, false, t));
         }

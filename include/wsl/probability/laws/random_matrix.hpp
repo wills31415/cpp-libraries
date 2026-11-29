@@ -20,7 +20,7 @@
 // (n(n − 1)/2 pour le GUE) ; −∞ si H n'est pas symétrique (hermitienne).
 //
 // Valeurs : wsl::probability::square_matrix<T, N> ou wsl::probability::square_matrix<std::complex<T>, N>. Les
-// produits complexes sont calculés ici (fmul), jamais par l'opérateur * de
+// produits complexes sont calculés ici (unfused_mul), jamais par l'opérateur * de
 // std::complex, qui se contracterait en fma selon les options du projet.
 // Tirage (approché, bit-exact) : normales exactes, colonne par colonne (Haar), ou
 // triangle supérieur ligne par ligne (GOE, GUE), parties réelles puis imaginaires.
@@ -29,7 +29,7 @@
 #include <wsl/probability/law.hpp>
 #include <wsl/probability/multivariate.hpp>
 #include <wsl/probability/laws/normal.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <complex>
 #include <cstddef>
@@ -71,11 +71,11 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
                         {
                             if constexpr (Complex)
                             {
-                                re[j][i] = (re[j][i] - sd::fmul(c_re, re[k][i])) + sd::fmul(c_im, im[k][i]);
-                                im[j][i] = (im[j][i] - sd::fmul(c_re, im[k][i])) - sd::fmul(c_im, re[k][i]);
+                                re[j][i] = (re[j][i] - sd::unfused_mul(c_re, re[k][i])) + sd::unfused_mul(c_im, im[k][i]);
+                                im[j][i] = (im[j][i] - sd::unfused_mul(c_re, im[k][i])) - sd::unfused_mul(c_im, re[k][i]);
                             }
                             else
-                                re[j][i] = re[j][i] - sd::fmul(c_re, re[k][i]);
+                                re[j][i] = re[j][i] - sd::unfused_mul(c_re, re[k][i]);
                         }
                     }
                 auto r2 = dot(n, [&](std::size_t i) { return std::pair{re[j][i], re[j][i]}; });
@@ -246,7 +246,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                     if (!(v == double(h[j, i])) || !detail::is_finite(v))
                         return none;
                     auto const q = detail::product(v, v);
-                    s = detail::sum(s, i == j ? fp::double_double{fp::fmul(q.hi, 0.5), fp::fmul(q.lo, 0.5)} : q);
+                    s = detail::sum(s, i == j ? fp::double_double{fp::unfused_mul(q.hi, 0.5), fp::unfused_mul(q.lo, 0.5)} : q);
                 }
             return normalized_log(n, s, 0.25);
         }
@@ -271,7 +271,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         {
             namespace fp = detail::sd;
             auto l = detail::sum({-s.hi, -s.lo}, detail::mul({-double(n), 0.0}, {detail::half_log_2pi_hi, detail::half_log_2pi_lo}));
-            auto const k = detail::mul({-fp::fmul(c, double(n) * double(n - 1)), 0.0}, {fp::log_pi_hi, fp::log_pi_lo});
+            auto const k = detail::mul({-fp::unfused_mul(c, double(n) * double(n - 1)), 0.0}, {fp::log_pi_hi, fp::log_pi_lo});
             return detail::sum(l, k);
         }
         // e^{l}, un arrondi.
@@ -321,7 +321,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                     if (!(a == double(h[j, i].real())) || !(b == -double(h[j, i].imag())) || !detail::is_finite(a) || !detail::is_finite(b) || (i == j && b != 0))
                         return none;
                     auto const q = detail::sum(detail::product(a, a), detail::product(b, b));
-                    s = detail::sum(s, i == j ? fp::double_double{fp::fmul(q.hi, 0.5), fp::fmul(q.lo, 0.5)} : q);
+                    s = detail::sum(s, i == j ? fp::double_double{fp::unfused_mul(q.hi, 0.5), fp::unfused_mul(q.lo, 0.5)} : q);
                 }
             return goe<T, N>::normalized_log(n, s, 0.5);
         }

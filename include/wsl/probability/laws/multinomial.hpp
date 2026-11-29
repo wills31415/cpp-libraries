@@ -21,7 +21,7 @@
 #include <wsl/probability/detail/loader.hpp>
 #include <wsl/probability/law.hpp>
 #include <wsl/probability/multivariate.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -88,7 +88,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         {
             auto m = detail::make_vector<double, N>(dimension());
             for (std::size_t i = 0; i < dimension(); ++i)
-                m[i] = detail::sd::fmul(double(n_), p_[i]);
+                m[i] = detail::sd::unfused_mul(double(n_), p_[i]);
             return m;
         }
         constexpr vector_of<double, N> variance() const noexcept

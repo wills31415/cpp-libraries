@@ -32,7 +32,7 @@
 #include <wsl/probability/detail/loader.hpp>
 #include <wsl/probability/laws/gamma.hpp>
 #include <wsl/probability/law.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <limits>
 #include <random>
@@ -51,12 +51,12 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
             namespace fp = sd;
             auto const [n_hi, n_lo] = fp::two_sum(a, b);
             fp::double_double const n{n_hi, n_lo};
-            auto const half = [](fp::double_double v) { return fp::double_double{fp::fmul(v.hi, 0.5), fp::fmul(v.lo, 0.5)}; };
+            auto const half = [](fp::double_double v) { return fp::double_double{fp::unfused_mul(v.hi, 0.5), fp::unfused_mul(v.lo, 0.5)}; };
             auto const negated = [](fp::double_double v) { return fp::double_double{-v.hi, -v.lo}; };
             auto const reciprocal = [](fp::double_double v) {
                 double const q = 1.0 / v.hi;
                 auto const [m, m_error] = fp::two_product(q, v.hi);
-                return fp::double_double{q, (((1.0 - m) - m_error) - fp::fmul(q, v.lo)) / v.hi};
+                return fp::double_double{q, (((1.0 - m) - m_error) - fp::unfused_mul(q, v.lo)) / v.hi};
             };
             auto const ln = detail::log(detail::normalized(n_hi, n_lo));
             fp::double_double h = half(detail::log_precise(a));
@@ -67,7 +67,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
             c = detail::sum(c, negated(reciprocal({a, 0.0})));
             c = detail::sum(c, negated(reciprocal({b, 0.0})));
             fp::double_double const two_over_n = reciprocal(n);
-            c = detail::sum(c, {fp::fmul(two_over_n.hi, 2.0), fp::fmul(two_over_n.lo, 2.0)});
+            c = detail::sum(c, {fp::unfused_mul(two_over_n.hi, 2.0), fp::unfused_mul(two_over_n.lo, 2.0)});
             h = detail::sum(h, half(c));
             h = detail::sum(h, detail::stirling_error(a));
             h = detail::sum(h, detail::stirling_error(b));
@@ -105,9 +105,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 throw std::domain_error("wsl::probability::laws::beta : il faut alpha > 0 et beta > 0, finis");
             double const a = a_ >= 1 ? double(a_) : double(a_) + 1, b = b_ >= 1 ? double(b_) : double(b_) + 1;
             d_a_ = a - 1.0 / 3;
-            c_a_ = 1 / wsl::random::detail::pm::sqrt(fp::fmul(9.0, d_a_));
+            c_a_ = 1 / wsl::random::detail::pm::sqrt(fp::unfused_mul(9.0, d_a_));
             d_b_ = b - 1.0 / 3;
-            c_b_ = 1 / wsl::random::detail::pm::sqrt(fp::fmul(9.0, d_b_));
+            c_b_ = 1 / wsl::random::detail::pm::sqrt(fp::unfused_mul(9.0, d_b_));
         }
 
         constexpr T a() const noexcept { return a_; }
@@ -151,7 +151,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             double const a = a_, b = b_, s = a + b;
             double const d = a - b;
             namespace fp = detail::sd;
-            double const numerator = fp::fmul(fp::fmul(d, d), s + 1) - fp::fmul(fp::fmul(a, b), s + 2);
+            double const numerator = fp::unfused_mul(fp::unfused_mul(d, d), s + 1) - fp::unfused_mul(fp::unfused_mul(a, b), s + 2);
             return static_cast<T>(6 * numerator / (a * b * (s + 2) * (s + 3)));
         }
 

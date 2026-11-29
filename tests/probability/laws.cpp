@@ -808,10 +808,9 @@ int main()
             assert(v == wr::sample(N, e));
         assert(c == d && d == e && N(c, wsl::approximate) == wr::sample(N, d, wsl::approximate));
         // Le défaut est approché (décision 27) : X(g) == X(g, wsl::approximate) ; wsl::exact
-        // donne le tirage natif d'une loi exacte ; l'axe de la reproductibilité est sans effet.
+        // donne le tirage natif d'une loi exacte.
         wr::xoshiro256pp g1(5), g2(5), g3(5), g4(5);
         assert(N(g1) == N(g2, wsl::approximate) && N(g3, wsl::exact) == wr::native(N, g4) && g1 == g2 && g3 == g4);
-        assert(N(g1, wsl::portable) == N(g2, wsl::deterministic, wsl::approximate));
     }
 
     // ---- Tirage rapide demandé : à défaut de méthode propre, le tirage par défaut ----
@@ -911,9 +910,9 @@ int main()
         ok &= check("cauchy", fingerprint([&] { return bits(wr::native(Cy, x)); }), 0xf82fd9546762bb11);
         ok &= check("derived functions", fingerprint([&] {
             namespace fp = wsl::random::detail::sd;                            // entrées protégées de la contraction
-            double const u = wr::uniform_real(x, wsl::exact), t = fp::fmul(20.0, u) - 10;
-            return bits(wr::cdf(St, t)) ^ (bits(wr::quantile(St, u)) << 1) ^ (bits(wr::pdf(Ln, fp::fmul(3.0, u))) << 2) ^ (bits(wr::quantile(Ln, u)) << 3)
-                 ^ (bits(wr::cdf(Cy, t)) << 4) ^ (bits(wr::quantile(Cy, u)) << 5) ^ (bits(wr::cdf(Cq, fp::fmul(10.0, u))) << 6);
+            double const u = wr::uniform_real(x, wsl::exact), t = fp::unfused_mul(20.0, u) - 10;
+            return bits(wr::cdf(St, t)) ^ (bits(wr::quantile(St, u)) << 1) ^ (bits(wr::pdf(Ln, fp::unfused_mul(3.0, u))) << 2) ^ (bits(wr::quantile(Ln, u)) << 3)
+                 ^ (bits(wr::cdf(Cy, t)) << 4) ^ (bits(wr::quantile(Cy, u)) << 5) ^ (bits(wr::cdf(Cq, fp::unfused_mul(10.0, u))) << 6);
         }, 1 << 10), 0x6e71d9a455e07fde);
         wr::fisher_f const Ff({.d1 = 4, .d2 = 9});
         wr::weibull const Wb({.scale = 3, .shape = 2.2});
@@ -927,7 +926,7 @@ int main()
         ok &= check("pareto", fingerprint([&] { return bits(wr::native(Pa, x)); }), 0x6a50d8d1248f5578);
         ok &= check("second functions", fingerprint([&] {
             namespace fp = wsl::random::detail::sd;
-            double const u = wr::uniform_real(x, wsl::exact), t = fp::fmul(20.0, u) - 10, y = fp::fmul(8.0, u);
+            double const u = wr::uniform_real(x, wsl::exact), t = fp::unfused_mul(20.0, u) - 10, y = fp::unfused_mul(8.0, u);
             return bits(wr::cdf(Ff, y)) ^ (bits(wr::quantile(Ff, u)) << 1) ^ (bits(wr::pdf(Wb, y)) << 2) ^ (bits(wr::quantile(Wb, u)) << 3)
                  ^ (bits(wr::cdf(Lp, t)) << 4) ^ (bits(wr::quantile(Lo, u)) << 5) ^ (bits(wr::ccdf(Pa, y + 2)) << 6);
         }, 1 << 10), 0x572d7f7b8ca7f626);
@@ -942,20 +941,20 @@ int main()
         }, 1 << 12), 0x8048e3cc57673536);
         ok &= check("complement functions", fingerprint([&] {
             namespace fp = wsl::random::detail::sd;
-            double const u = wr::uniform_real(x, wsl::exact), t = fp::fmul(8.0, u);
+            double const u = wr::uniform_real(x, wsl::exact), t = fp::unfused_mul(8.0, u);
             return bits(wr::cdf(Gu, t)) ^ (bits(wr::quantile(Fr, u)) << 1) ^ (bits(wr::pdf(Ra, t)) << 2) ^ (bits(wr::cquantile(Tr, u)) << 3) ^ (bits(wr::cdf(Ar, u)) << 4) ^ (bits(wr::pdf(Fr, t + 0.1)) << 5);
         }, 1 << 10), 0x31ef6ddc23202445);
         wr::inverse_gaussian const Ig({.mean = 1.5, .shape = 0.8});
         ok &= check("inverse_gaussian", fingerprint([&] { return bits(wr::native(Ig, x)); }), 0xb65cd37eac96c4a3);
         ok &= check("inverse_gaussian functions", fingerprint([&] {
             namespace fp = wsl::random::detail::sd;
-            double const u = wr::uniform_real(x, wsl::exact), t = fp::fmul(40.0, u);
+            double const u = wr::uniform_real(x, wsl::exact), t = fp::unfused_mul(40.0, u);
             return bits(wr::cdf(Ig, t)) ^ (bits(wr::ccdf(Ig, t)) << 1) ^ (bits(wr::pdf(Ig, t)) << 2) ^ (bits(wr::quantile(Ig, u)) << 3) ^ (bits(wr::cquantile(Ig, u)) << 4);
         }, 1 << 8), 0x2c052dfac3fa0be4);
         wr::von_mises const Vm({.location = 0.25, .concentration = 7.5});
         ok &= check("von_mises functions", fingerprint([&] {
             namespace fp = wsl::random::detail::sd;
-            double const u = wr::uniform_real(x, wsl::exact), t = fp::fmul(6.0, u) - 2.75;
+            double const u = wr::uniform_real(x, wsl::exact), t = fp::unfused_mul(6.0, u) - 2.75;
             return bits(wr::cdf(Vm, t)) ^ (bits(wr::ccdf(Vm, t)) << 1) ^ (bits(wr::quantile(Vm, u)) << 2) ^ (bits(wr::cquantile(Vm, u)) << 3);
         }, 1 << 8), 0xedcd34abd3d9dd7f);
         wr::negative_binomial const Nb({.successes = 2.5, .p = 0.3});
@@ -980,7 +979,7 @@ int main()
         ok &= check("skew_normal", fingerprint([&] { return bits(wr::native(Sn, x)); }, 1 << 12), 0x646d26c92778b5d5);
         ok &= check("skew_normal functions", fingerprint([&] {
             namespace fp = wsl::random::detail::sd;
-            double const u = wr::uniform_real(x, wsl::exact), t = fp::fmul(10.0, u) - 4;
+            double const u = wr::uniform_real(x, wsl::exact), t = fp::unfused_mul(10.0, u) - 4;
             return bits(wr::pdf(Sn, t)) ^ (bits(wr::cdf(Sn, t)) << 1) ^ (bits(wr::ccdf(Sn, t)) << 2) ^ (bits(wr::quantile(Sn, u)) << 3);
         }, 1 << 7), 0x564a5825a3a680fd);
         wr::stable const S1({.location = 0.2, .scale = 0.8, .alpha = 1.3, .beta = -0.6});
@@ -988,7 +987,7 @@ int main()
         ok &= check("stable", fingerprint([&] { return bits(wr::native(S1, x)) ^ (bits(wr::native(S2, x)) << 1); }, 1 << 12), 0x3e15bab78fbb0172);
         ok &= check("stable functions", fingerprint([&] {
             namespace fp = wsl::random::detail::sd;
-            double const u = wr::uniform_real(x, wsl::exact), t = fp::fmul(10.0, u) - 5;
+            double const u = wr::uniform_real(x, wsl::exact), t = fp::unfused_mul(10.0, u) - 5;
             return bits(wr::pdf(S1, t)) ^ (bits(wr::cdf(S1, t)) << 1) ^ (bits(wr::ccdf(S2, t)) << 2);
         }, 1 << 5), 0xba852547a6b18b91);
         wr::normal const NV({.mean = 0.5, .variance = 2.0});                 // √2 : tirage exact par les carrés
@@ -996,7 +995,7 @@ int main()
         ok &= check("normal variance", fingerprint([&] { return bits(wr::native(NV, x)) ^ (std::uint64_t{std::bit_cast<std::uint32_t>(wr::native(NVF, x))} << 1); }, 1 << 12), 0x2df7ca19b86ab85d);
         ok &= check("normal variance fns", fingerprint([&] {
             namespace fp = wsl::random::detail::sd;
-            double const u = wr::uniform_real(x, wsl::exact), t = fp::fmul(12.0, u) - 6;
+            double const u = wr::uniform_real(x, wsl::exact), t = fp::unfused_mul(12.0, u) - 6;
             return bits(NV.pdf(t)) ^ (bits(NV.cdf(t)) << 1) ^ (bits(NV.ccdf(t)) << 2) ^ (bits(NV.quantile(u)) << 3);
         }, 1 << 12), 0xe9abcd992c0dde7d);
         wr::skellam const SK({.mean1 = 3.5, .mean2 = 1.25});
@@ -1014,7 +1013,7 @@ int main()
         wr::rice const RC({.scale = 1.5, .noncentrality = 2.0});
         ok &= check("rice", fingerprint([&] { return bits(wr::native(RC, x)); }, 1 << 12), 0xba4941ebb4520dcc);
         ok &= check("rice functions", fingerprint([&] {
-            double const u = wr::uniform_real(x, wsl::exact), t = wsl::floating_point_arithmetic::detail::fmul(8.0, u);   // entrées protégées de la contraction
+            double const u = wr::uniform_real(x, wsl::exact), t = wsl::floating_point_arithmetic::detail::unfused_mul(8.0, u);   // entrées protégées de la contraction
             return bits(RC.pdf(t)) ^ (bits(RC.cdf(t)) << 1) ^ (bits(RC.ccdf(t)) << 2) ^ (bits(RC.quantile(u)) << 3);
         }, 1 << 8), 0x36a6e864e0bde893);
     }
@@ -1111,7 +1110,7 @@ int main()
             std::uint64_t const w = (h() >> 11) >> (h() % 50);
             int const b = static_cast<int>(h() % 80);
             bool const negative = (h() & 1) != 0;
-            double const mu = i % 3 == 0 ? 0.0 : fp::fmul(wr::uniform_real(h, wsl::exact) - 0.5, 1e3);
+            double const mu = i % 3 == 0 ? 0.0 : fp::unfused_mul(wr::uniform_real(h, wsl::exact) - 0.5, 1e3);
             double const exact = wsl::probability::detail::round_root_affine<double>(mu, square, wsl::special_functions::detail::pinned_approximate::sqrt(2.0), negative, wsl::probability::detail::big(w), b);
             if (w == 0)
             {

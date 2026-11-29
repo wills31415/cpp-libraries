@@ -24,7 +24,7 @@
 #include <wsl/random/detail/lazy.hpp>
 #include <wsl/probability/law.hpp>
 #include <wsl/probability/laws/normal.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <limits>
 #include <random>
@@ -45,8 +45,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
             if (u < 0x1p-30)
             {
                 scaled const r = normalized(inv_pi_hi, inv_pi_lo) / u;
-                double const pu = sd::fmul(sd::pi_hi, u);
-                double const c = sd::fmul(pu, pu) / 3;
+                double const pu = sd::unfused_mul(sd::pi_hi, u);
+                double const c = sd::unfused_mul(pu, pu) / 3;
                 auto const [c_hi, c_lo] = sd::two_sum(1.0, -c);
                 return r * normalized(c_hi, c_lo);
             }
@@ -166,7 +166,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto const& X = *this;
             double const w = detail::uniform_positive(g);                   // |Z| = cot(πW/2)
             bool const negative = (random::random_bits(g) >> 63) != 0;
-            detail::scaled const t = detail::cot_pi(detail::sd::fmul(w, 0.5)) * detail::normalized(double(X.gamma_), 0.0);
+            detail::scaled const t = detail::cot_pi(detail::sd::unfused_mul(w, 0.5)) * detail::normalized(double(X.gamma_), 0.0);
             return static_cast<T>(detail::affine_scaled(X.x0_, negative, t));
         }
 
@@ -211,7 +211,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 auto const [a, a_lo] = detail::unscaled(z);
                 auto const [v_hi, v_lo] = fp::quotient_dd({1.0, 0.0}, {a, a_lo});   // 1/|z|
                 fp::double_double const at = v_hi < 0x1p-27                    // atan v = v − v³/3 (le terme suivant : 2^-108)
-                    ? fp::double_double{v_hi, v_lo - fp::fmul(fp::fmul(v_hi, v_hi), v_hi) / 3} : fp::atan_kernel(v_hi, v_lo);
+                    ? fp::double_double{v_hi, v_lo - fp::unfused_mul(fp::unfused_mul(v_hi, v_hi), v_hi) / 3} : fp::atan_kernel(v_hi, v_lo);
                 tail = detail::normalized(at.hi, at.lo) * detail::normalized(detail::inv_pi_hi, detail::inv_pi_lo);
             }
             else

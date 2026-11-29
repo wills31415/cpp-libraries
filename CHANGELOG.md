@@ -19,6 +19,16 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   (figé en approché). Test `special_functions.no_contraction` retiré ; empreintes vérifiées
   sur les cibles sans fma seulement.
 
+### random, probability
+- Rupture (cibles avec fma seulement) : les lois appellent les fonctions de `ef` et `sf`, où la
+  fusion en fma est désormais permise (décision 51, #54) : sur une cible avec fma, une fonction
+  de loi ou un tirage approché peut changer d'un arrondi par rapport à v0.4.0, et une décision
+  de rejet peut alors basculer et décaler la suite tirée. Sans fma, mêmes bits qu'en v0.4.0 ;
+  tirages exacts identiques partout. Les étiquettes `wsl::deterministic` et `wsl::portable`,
+  acceptées sans effet, disparaissent avec #56.
+- Interne : `detail::fmul` devient `unfused_mul` partout (aucun bit changé ; tri des barrières :
+  #60) ; `random/detail/portable_math.hpp` devient `float_math.hpp`.
+
 ## [0.4.0] — 2026-11-29
 
 ### elementary_functions

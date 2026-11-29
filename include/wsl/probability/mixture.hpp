@@ -29,7 +29,7 @@
 #include <wsl/probability/detail/discrete.hpp>
 #include <wsl/probability/law.hpp>
 #include <wsl/random/uniform.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <array>
 #include <bit>
@@ -153,8 +153,8 @@ namespace wsl::inline WSL_DEFAULTS::probability
             double const m = mean_double(), v = variance_double();
             auto const s = average([m](auto const& c) {                    // E[(X − m)³ | i]
                 double const d = double(c.mean()) - m, vi = c.variance();
-                double const si = fp::fmul(double(c.skewness()), fp::fmul(vi, wsl::random::detail::pm::sqrt(vi)));
-                return (si + fp::fmul(fp::fmul(3.0, vi), d)) + fp::fmul(fp::fmul(d, d), d);
+                double const si = fp::unfused_mul(double(c.skewness()), fp::unfused_mul(vi, wsl::random::detail::pm::sqrt(vi)));
+                return (si + fp::unfused_mul(fp::unfused_mul(3.0, vi), d)) + fp::unfused_mul(fp::unfused_mul(d, d), d);
             });
             return static_cast<moment_type>((s.hi + s.lo) / (v * wsl::random::detail::pm::sqrt(v)));
         }
@@ -165,12 +165,12 @@ namespace wsl::inline WSL_DEFAULTS::probability
             double const m = mean_double(), v = variance_double();
             auto const s = average([m](auto const& c) {                    // E[(X − m)⁴ | i]
                 double const d = double(c.mean()) - m, vi = c.variance();
-                double const k = fp::fmul(double(c.excess_kurtosis()) + 3.0, fp::fmul(vi, vi));
-                double const t3 = fp::fmul(fp::fmul(4.0, d), fp::fmul(double(c.skewness()), fp::fmul(vi, wsl::random::detail::pm::sqrt(vi))));
-                double const d2 = fp::fmul(d, d);
-                return ((k + t3) + fp::fmul(fp::fmul(6.0, vi), d2)) + fp::fmul(d2, d2);
+                double const k = fp::unfused_mul(double(c.excess_kurtosis()) + 3.0, fp::unfused_mul(vi, vi));
+                double const t3 = fp::unfused_mul(fp::unfused_mul(4.0, d), fp::unfused_mul(double(c.skewness()), fp::unfused_mul(vi, wsl::random::detail::pm::sqrt(vi))));
+                double const d2 = fp::unfused_mul(d, d);
+                return ((k + t3) + fp::unfused_mul(fp::unfused_mul(6.0, vi), d2)) + fp::unfused_mul(d2, d2);
             });
-            return static_cast<moment_type>((s.hi + s.lo) / fp::fmul(v, v) - 3.0);
+            return static_cast<moment_type>((s.hi + s.lo) / fp::unfused_mul(v, v) - 3.0);
         }
         constexpr value_type median() const requires(has_quantile<L> && ...) && (has_cdf<L> && ...) && (has_ccdf<L> && ...)
         {
@@ -298,7 +298,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
             double const m = mean_double();
             auto const s = average([m](auto const& c) {
                 double const d = double(c.mean()) - m;
-                return double(c.variance()) + detail::sd::fmul(d, d);
+                return double(c.variance()) + detail::sd::unfused_mul(d, d);
             });
             return s.hi + s.lo;
         }

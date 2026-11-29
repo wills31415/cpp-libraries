@@ -5,7 +5,7 @@
 // Arithmétique étendue des lois : celle de special_functions (detail/extended.hpp), et ses
 // compléments communs (opposé, somme, différence et complément à l'échelle, e^l arrondi…).
 
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 #include <wsl/special_functions/detail/extended.hpp>
 
 #include <cstdint>

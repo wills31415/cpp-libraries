@@ -26,7 +26,7 @@
 #include <wsl/probability/laws/gamma.hpp>
 #include <wsl/probability/law.hpp>
 #include <wsl/probability/laws/normal.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <limits>
 #include <random>
@@ -53,10 +53,10 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             namespace fp = detail::sd;
             if (!(nu_ > 0) || !detail::is_finite(nu_))
                 throw std::domain_error("wsl::probability::laws::student_t : il faut degrees_of_freedom > 0, fini");
-            double const h = detail::sd::fmul(double(nu_), 0.5);
+            double const h = detail::sd::unfused_mul(double(nu_), 0.5);
             double const a = h >= 1 ? h : h + 1;                            // Marsaglia–Tsang pour V/2 ~ Γ(ν/2)
             d_ = a - 1.0 / 3;
-            c_ = 1 / wsl::random::detail::pm::sqrt(fp::fmul(9.0, d_));
+            c_ = 1 / wsl::random::detail::pm::sqrt(fp::unfused_mul(9.0, d_));
         }
 
         constexpr T degrees_of_freedom() const noexcept { return nu_; }
@@ -93,7 +93,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr T entropy() const noexcept
         {
             namespace fp = detail::sd;
-            double const h = detail::sd::fmul(double(nu_), 0.5);
+            double const h = detail::sd::unfused_mul(double(nu_), 0.5);
             auto const [hp_hi, hp_lo] = fp::two_sum(h, 0.5);                // h + ½
             // ψ(h + ½) − ψ(h) = log1p(1/(2h)) − 1/(2(h + ½)) + 1/(2h) + δ'(h + ½) − δ'(h)
             double const r = 0.5 / h;
@@ -108,8 +108,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             diff = detail::sum(diff, {-dp0.hi, -dp0.lo});
             fp::double_double e = detail::mul({hp_hi, hp_lo}, diff);
             auto const ln = detail::log_precise(double(nu_));
-            e = detail::sum(e, {fp::fmul(ln.hi, 0.5), fp::fmul(ln.lo, 0.5)});
-            e = detail::sum(e, {fp::fmul(fp::log_pi_hi, 0.5), fp::fmul(fp::log_pi_lo, 0.5)});
+            e = detail::sum(e, {fp::unfused_mul(ln.hi, 0.5), fp::unfused_mul(ln.lo, 0.5)});
+            e = detail::sum(e, {fp::unfused_mul(fp::log_pi_hi, 0.5), fp::unfused_mul(fp::log_pi_lo, 0.5)});
             e = detail::sum(e, fp::log_gamma_ratio(0.5, h));                 // lgamma(h) − lgamma(h + ½)
             return static_cast<T>(e.hi + e.lo);
         }
@@ -150,17 +150,17 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return 0;
             double const tail = p < 0.5 ? p : 1.0 - p;                      // exact
             double const nu = X.nu_;
-            auto const [x, y] = fp::beta_inverse_xy(detail::sd::fmul(nu, 0.5), 0.5, 2.0 * tail, false);   // I_x(ν/2, ½) = 2 tail
+            auto const [x, y] = fp::beta_inverse_xy(detail::sd::unfused_mul(nu, 0.5), 0.5, 2.0 * tail, false);   // I_x(ν/2, ½) = 2 tail
             if (x.hi < 0x1p-900)                                            // x perdu sous les sous-normaux, t encore
             {                                                               // représentable : I_x(a, ½) = xᵃ/(a B(a, ½))
-                double const a = detail::sd::fmul(nu, 0.5);                                    // à 2^-900 près, d'où log x, puis
+                double const a = detail::sd::unfused_mul(nu, 0.5);                                    // à 2^-900 près, d'où log x, puis
                 auto l = detail::log_precise(2.0 * tail);                   // log t = (log ν − log x)/2
                 l = detail::sum(l, detail::log_precise(a));
                 l = detail::sum(l, detail::log_beta(a, 0.5));
                 fp::double_double const lx = fp::quotient_dd(l, {a, 0.0});
                 auto const ln = detail::log_precise(nu);
                 auto const d = detail::sum(ln, {-lx.hi, -lx.lo});
-                double const lt_hi = fp::fmul(d.hi, 0.5), lt_lo = fp::fmul(d.lo, 0.5);
+                double const lt_hi = fp::unfused_mul(d.hi, 0.5), lt_lo = fp::unfused_mul(d.lo, 0.5);
                 double const t = lt_hi > 1400 ? std::numeric_limits<double>::infinity() : detail::rounded(detail::exp_scaled(lt_hi, lt_lo));
                 return static_cast<T>(p < 0.5 ? -t : t);
             }
@@ -190,7 +190,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             double const h = double(X.nu_) / 2;
             double w = detail::marsaglia_tsang(X.d_, X.c_, g);              // Γ(h) (ou Γ(h + 1))
             if (h < 1)
-                w = fp::fmul(w, wsl::random::detail::pm::exp(wsl::random::detail::pm::log(detail::uniform_positive(g)) / h));
+                w = fp::unfused_mul(w, wsl::random::detail::pm::exp(wsl::random::detail::pm::log(detail::uniform_positive(g)) / h));
             return static_cast<T>(z / wsl::random::detail::pm::sqrt(w / h));           // V/ν = 2W/(2h) = W/h
         }
 
@@ -201,12 +201,12 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr detail::sd::double_double log_density_dd(double t) const noexcept
         {
             namespace fp = detail::sd;
-            double const nu = nu_, h = detail::sd::fmul(nu, 0.5);
+            double const nu = nu_, h = detail::sd::unfused_mul(nu, 0.5);
             fp::double_double const ratio = fp::log_gamma_ratio(0.5, h);    // lgamma(h) − lgamma(h + ½)
             fp::double_double e{-ratio.hi, -ratio.lo};
             auto const ln = detail::log_precise(nu);
-            e = detail::sum(e, {fp::fmul(ln.hi, -0.5), fp::fmul(ln.lo, -0.5)});
-            e = detail::sum(e, {fp::fmul(fp::log_pi_hi, -0.5), fp::fmul(fp::log_pi_lo, -0.5)});
+            e = detail::sum(e, {fp::unfused_mul(ln.hi, -0.5), fp::unfused_mul(ln.lo, -0.5)});
+            e = detail::sum(e, {fp::unfused_mul(fp::log_pi_hi, -0.5), fp::unfused_mul(fp::log_pi_lo, -0.5)});
             double const a = detail::magnitude(t);
             if (a == 0)
                 return e;
@@ -270,7 +270,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return tail_side ? T(0) : T(1);
             if (yv.hi == 0)
                 return T(0.5);
-            auto [value, complement] = fp::incomplete_beta_dd(detail::sd::fmul(nu, 0.5), 0.5, xv, yv);
+            auto [value, complement] = fp::incomplete_beta_dd(detail::sd::unfused_mul(nu, 0.5), 0.5, xv, yv);
             // queue = I_x/2 : value = I_x si !complement (précise), sinon value = 1 − I_x.
             value.e -= 1;                                                    // ½ ·
             if (!complement)

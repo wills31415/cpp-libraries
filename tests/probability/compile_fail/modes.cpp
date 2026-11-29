@@ -24,8 +24,8 @@ double f()
 #elif CASE == 3
     return G(g);                                                    // WSL_EXACT : le défaut est exact
 #elif CASE == 4
-    return proba::laws::normal<double>({.mean = 0.0, .stddev = 1.0})(g) + G(g, wsl::portable);
+    return proba::laws::normal<double>({.mean = 0.0, .stddev = 1.0})(g) + proba::sample(G, g);   // WSL_EXACT
 #else
-    return E(g) + E(g, wsl::exact) + G(g) + G(g, wsl::approximate, wsl::portable);
+    return E(g) + E(g, wsl::exact) + G(g) + G(g, wsl::approximate);
 #endif
 }

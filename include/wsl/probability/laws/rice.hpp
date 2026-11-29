@@ -25,7 +25,7 @@
 #include <wsl/probability/law.hpp>
 #include <wsl/probability/laws/normal.hpp>
 #include <wsl/probability/laws/rayleigh.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <limits>
 #include <random>
@@ -159,7 +159,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return l;
             auto const up = log_bessel_hi(n + 1, z.hi, c);
             double const ratio = wsl::random::detail::pm::exp((up.hi - l.hi) + (up.lo - l.lo));   // I_{n+1}/I_n
-            return detail::sum(l, {sd::fmul(z.lo, ratio + n / z.hi), 0.0});
+            return detail::sum(l, {sd::unfused_mul(z.lo, ratio + n / z.hi), 0.0});
         }
 
         // −(y² + c²)/2, en double-double.
@@ -167,7 +167,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         {
             namespace sd = detail::sd;
             auto const s = detail::sum(detail::mul(y, y), detail::mul(c_, c_));
-            return {sd::fmul(-s.hi, 0.5), sd::fmul(-s.lo, 0.5)};
+            return {sd::unfused_mul(-s.hi, 0.5), sd::unfused_mul(-s.lo, 0.5)};
         }
 
         // log g(y) = log y − (y² + c²)/2 + log I₀(c y).
@@ -193,7 +193,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         {
             namespace sd = detail::sd;
             auto const e0 = minus_half_square(y);
-            double const median_guess = wsl::random::detail::pm::sqrt(sd::fmul(c_.hi, c_.hi) + 1.3862943611198906);
+            double const median_guess = wsl::random::detail::pm::sqrt(sd::unfused_mul(c_.hi, c_.hi) + 1.3862943611198906);
             bool const lower = y.hi < median_guess;
             auto const z = detail::mul(c_, y);
             // log r : r = c/y (S) ou y/c (F)
@@ -216,7 +216,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 }
                 auto const w = detail::unscaled(detail::exp_scaled(e.hi, e.lo));
                 total = detail::sum(total, w);
-                if (step > 0 && w.hi < previous && w.hi < sd::fmul(total.hi, 0x1p-112))
+                if (step > 0 && w.hi < previous && w.hi < sd::unfused_mul(total.hi, 0x1p-112))
                     break;
                 previous = w.hi;
             }
@@ -266,15 +266,15 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             };
             // départ : la médiane approchée ; petite probabilité de répartition : F ≈ e^{−c²/2} y²/2
             // (c y petit), y₀ = √(2t) e^{c²/4}, calculé en logarithme (t peut être sous-normal)
-            double start = wsl::random::detail::pm::sqrt(sd::fmul(c_.hi, c_.hi) + 1.3862943611198906);
+            double start = wsl::random::detail::pm::sqrt(sd::unfused_mul(c_.hi, c_.hi) + 1.3862943611198906);
             if (!upper)
             {
-                double const log_y0 = sd::fmul(0.5, wsl::random::detail::pm::log(t) + 0.6931471805599453) + sd::fmul(sd::fmul(c_.hi, c_.hi), 0.25);
+                double const log_y0 = sd::unfused_mul(0.5, wsl::random::detail::pm::log(t) + 0.6931471805599453) + sd::unfused_mul(sd::unfused_mul(c_.hi, c_.hi), 0.25);
                 if (log_y0 < wsl::random::detail::pm::log(start))
                     start = wsl::random::detail::pm::exp(log_y0);
             }
             return detail::solve_part(evaluate, !upper, t, {.start = start, .lo = 0.0, .max_step = 4},
-                                      [](double y, int side) { return side > 0 ? y * 0.5 : detail::sd::fmul(y, 2.0) + 1; }, detail::arithmetic_midpoint, 400);
+                                      [](double y, int side) { return side > 0 ? y * 0.5 : detail::sd::unfused_mul(y, 2.0) + 1; }, detail::arithmetic_midpoint, 400);
         }
 
         constexpr T inverse(double t, bool upper) const
@@ -302,12 +302,12 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return detail::sum(c_, asymptotic_delta());
             // e^{−w}[(1 + 2w) I₀(w) + 2w I₁(w)], w = c²/4
             auto const c2 = detail::mul(c_, c_);
-            sd_t const w{sd::fmul(c2.hi, 0.25), sd::fmul(c2.lo, 0.25)};
+            sd_t const w{sd::unfused_mul(c2.hi, 0.25), sd::unfused_mul(c2.lo, 0.25)};
             bessel_cache cache;
             auto const l0 = detail::sum(log_bessel(0, w, cache), detail::negated(w));
             auto const l1 = detail::sum(log_bessel(1, w, cache), detail::negated(w));
             auto const i0 = detail::unscaled(detail::exp_scaled(l0.hi, l0.lo)), i1 = detail::unscaled(detail::exp_scaled(l1.hi, l1.lo));
-            sd_t const two_w{sd::fmul(w.hi, 2.0), sd::fmul(w.lo, 2.0)};
+            sd_t const two_w{sd::unfused_mul(w.hi, 2.0), sd::unfused_mul(w.lo, 2.0)};
             auto const inner = detail::sum(detail::mul(detail::sum({1.0, 0.0}, two_w), i0), detail::mul(two_w, i1));
             return detail::mul(root_half_pi, inner);
         }
@@ -323,10 +323,10 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             {
                 auto const term = detail::mul(coefficient, power);
                 s = detail::sum(s, term);
-                if (term.hi < detail::sd::fmul(s.hi, 0x1p-112))
+                if (term.hi < detail::sd::unfused_mul(s.hi, 0x1p-112))
                     break;
                 double const h = double(k) - 0.5;
-                coefficient = detail::sd::quotient_dd(detail::mul(coefficient, {detail::sd::fmul(h, h), 0.0}), {double(k + 1), 0.0});
+                coefficient = detail::sd::quotient_dd(detail::mul(coefficient, {detail::sd::unfused_mul(h, h), 0.0}), {double(k + 1), 0.0});
                 power = detail::mul(power, x);
                 if (detail::mul(coefficient, power).hi > term.hi)           // série asymptotique : arrêt optimal
                     break;
@@ -341,7 +341,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             {
                 auto const d = asymptotic_delta();
                 auto const two_cd = detail::mul(c_, d);
-                return detail::sum(detail::sum({2.0, 0.0}, sd_t{sd::fmul(-two_cd.hi, 2.0), sd::fmul(-two_cd.lo, 2.0)}), detail::negated(detail::mul(d, d)));
+                return detail::sum(detail::sum({2.0, 0.0}, sd_t{sd::unfused_mul(-two_cd.hi, 2.0), sd::unfused_mul(-two_cd.lo, 2.0)}), detail::negated(detail::mul(d, d)));
             }
             auto const m = reduced_mean();
             return detail::sum(detail::sum({2.0, 0.0}, detail::mul(c_, c_)), detail::negated(detail::mul(m, m)));

@@ -33,7 +33,7 @@
 #include <wsl/probability/detail/loader.hpp>
 #include <wsl/probability/law.hpp>
 #include <wsl/probability/laws/normal.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <limits>
 #include <optional>
@@ -82,15 +82,15 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
                 do
                 {
                     z = ziggurat_normal(g);
-                    v = 1.0 + sd::fmul(c, z);
+                    v = 1.0 + sd::unfused_mul(c, z);
                 } while (v <= 0);
-                v = sd::fmul(sd::fmul(v, v), v);
+                v = sd::unfused_mul(sd::unfused_mul(v, v), v);
                 double const u = random::uniform_real<double>(g, wsl::exact);
-                double const z2 = sd::fmul(z, z);
-                if (u < 1.0 - sd::fmul(0.0331, sd::fmul(z2, z2)))
-                    return sd::fmul(d, v);
-                if (wsl::random::detail::pm::log(u) < sd::fmul(0.5, z2) + sd::fmul(d, (1.0 - v) + wsl::random::detail::pm::log(v)))
-                    return sd::fmul(d, v);
+                double const z2 = sd::unfused_mul(z, z);
+                if (u < 1.0 - sd::unfused_mul(0.0331, sd::unfused_mul(z2, z2)))
+                    return sd::unfused_mul(d, v);
+                if (wsl::random::detail::pm::log(u) < sd::unfused_mul(0.5, z2) + sd::unfused_mul(d, (1.0 - v) + wsl::random::detail::pm::log(v)))
+                    return sd::unfused_mul(d, v);
             }
         }
 }
@@ -204,7 +204,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 auto const la = detail::log_precise(a);
                 auto const lx = detail::log_precise(v);
                 e = detail::sum(e, minus_half_log_2pi);
-                e = detail::sum(e, {fp::fmul(la.hi, 0.5), fp::fmul(la.lo, 0.5)});
+                e = detail::sum(e, {fp::unfused_mul(la.hi, 0.5), fp::unfused_mul(la.lo, 0.5)});
                 e = detail::sum(e, {-lx.hi, -lx.lo});
                 return static_cast<T>(e.hi + e.lo);
             }
@@ -222,7 +222,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return static_cast<T>(e.hi);
             auto const ln = detail::log_precise(nu);
             e = detail::sum(e, minus_half_log_2pi);
-            e = detail::sum(e, {fp::fmul(ln.hi, -0.5), fp::fmul(ln.lo, -0.5)});
+            e = detail::sum(e, {fp::unfused_mul(ln.hi, -0.5), fp::unfused_mul(ln.lo, -0.5)});
             e = detail::sum(e, X.log_rate());
             return static_cast<T>(e.hi + e.lo);
         }
@@ -232,7 +232,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             namespace fp = detail::sd;
             double const a = shape_;
             auto const la = detail::log_precise(a);
-            fp::double_double h{fp::fmul(la.hi, 0.5), fp::fmul(la.lo, 0.5)};
+            fp::double_double h{fp::unfused_mul(la.hi, 0.5), fp::unfused_mul(la.lo, 0.5)};
             h = detail::sum(h, {fp::half_log_two_pi_hi, fp::half_log_two_pi_lo});
             h = detail::sum(h, {0.5, 0.0});
             double const r = 0.5 / a;
@@ -337,7 +337,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             if (X.rate_ != 0)
                 return static_cast<T>(y / X.rate_);
             if (X.scale_ != 0)
-                return static_cast<T>(detail::sd::fmul(y, X.scale_));
+                return static_cast<T>(detail::sd::unfused_mul(y, X.scale_));
             return static_cast<T>(y > 0 ? detail::rounded(X.lambda_.per(detail::normalized(y, 0.0))) : 0.0);
         }
 
@@ -380,7 +380,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 throw std::domain_error("wsl::probability::laws::gamma : il faut shape > 0, fini");
             double const a = shape_ >= 1 ? double(shape_) : double(shape_) + 1;
             d_ = a - 1.0 / 3;
-            c_ = 1 / wsl::random::detail::pm::sqrt(fp::fmul(9.0, d_));
+            c_ = 1 / wsl::random::detail::pm::sqrt(fp::unfused_mul(9.0, d_));
         }
 
         // P(X <= x) (ou P(X > x)) : P(a, t) de special_functions en t = t_hi, corrigé de
@@ -425,7 +425,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         static constexpr double fmul_exp(double h, double l) noexcept
         {
-            return detail::sd::fmul(h, wsl::random::detail::pm::exp(l));
+            return detail::sd::unfused_mul(h, wsl::random::detail::pm::exp(l));
         }
 
         // λx (ou x/θ), à l'échelle.

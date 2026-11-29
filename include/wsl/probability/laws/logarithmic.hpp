@@ -21,7 +21,7 @@
 #include <wsl/probability/detail/discrete.hpp>
 #include <wsl/probability/law.hpp>
 #include <wsl/random/uniform.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <cstdint>
 #include <limits>
@@ -152,8 +152,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             if (v >= X.p_)
                 return 1;
             double const u = random::uniform_real<double>(g, wsl::exact);
-            double const q = -wsl::random::detail::pm::expm1(sd::fmul(-(X.L_.hi), u));
-            if (v <= sd::fmul(q, q))
+            double const q = -wsl::random::detail::pm::expm1(sd::unfused_mul(-(X.L_.hi), u));
+            if (v <= sd::unfused_mul(q, q))
             {
                 double const k = 1 + wsl::random::detail::pm::log(v) / wsl::random::detail::pm::log(q);
                 return k >= 0x1p62 ? (I(1) << 62) : static_cast<I>(k);
@@ -181,7 +181,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 power = detail::mul(power, {p_, 0.0});
                 auto const term = detail::sd::quotient_dd(power, {double(j), 0.0});
                 s = detail::sum(s, term);
-                if (term.hi < detail::sd::fmul(s.hi, 0x1p-112))
+                if (term.hi < detail::sd::unfused_mul(s.hi, 0x1p-112))
                     break;
             }
             return s;
@@ -204,7 +204,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                     power = detail::mul(power, {p_, 0.0});
                     s = detail::sum(s, detail::sd::quotient_dd(power, {double(j), 0.0}));
                 }
-                auto const half = detail::sum(s, {-detail::sd::fmul(L_.hi, 0.5), -detail::sd::fmul(L_.lo, 0.5)});
+                auto const half = detail::sum(s, {-detail::sd::unfused_mul(L_.hi, 0.5), -detail::sd::unfused_mul(L_.lo, 0.5)});
                 if (half.hi <= 0)
                     return {detail::normalized(s.hi, s.lo) / detail::normalized(L_.hi, L_.lo), true};
             }
@@ -217,7 +217,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             {
                 auto const term = detail::sd::quotient_dd(power, {double(k) + 1 + double(m), 0.0});
                 s = detail::sum(s, term);
-                if (term.hi < detail::sd::fmul(s.hi, 0x1p-112))
+                if (term.hi < detail::sd::unfused_mul(s.hi, 0x1p-112))
                     break;
                 power = detail::mul(power, {p_, 0.0});
             }

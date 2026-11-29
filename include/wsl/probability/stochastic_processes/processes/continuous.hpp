@@ -49,7 +49,7 @@
 #include <wsl/probability/laws/normal.hpp>
 #include <wsl/probability/laws/poisson.hpp>
 #include <wsl/probability/stochastic_processes/trajectory.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <cstddef>
 #include <limits>
@@ -147,7 +147,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
             if (!(t > 0))
                 throw std::domain_error("wsl::probability::stochastic_processes::processes::brownian_motion::at : il faut t > 0");
             double const m = detail::linear(mu_, t, x0_);
-            return laws::normal<>({.mean = m, .stddev = detail::sd::fmul(sigma_, wsl::random::detail::pm::sqrt(t))});
+            return laws::normal<>({.mean = m, .stddev = detail::sd::unfused_mul(sigma_, wsl::random::detail::pm::sqrt(t))});
         }
 
         // Valeurs aux instants donnés (>= 0, croissants).
@@ -172,10 +172,10 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
             {
                 std::size_t const n = times_.size();
                 square_matrix<double> c(n);
-                double const s2 = detail::sd::fmul(b_.volatility, b_.volatility);
+                double const s2 = detail::sd::unfused_mul(b_.volatility, b_.volatility);
                 for (std::size_t i = 0; i < n; ++i)
                     for (std::size_t j = 0; j < n; ++j)
-                        c[i, j] = detail::sd::fmul(s2, times_[i] < times_[j] ? times_[i] : times_[j]);
+                        c[i, j] = detail::sd::unfused_mul(s2, times_[i] < times_[j] ? times_[i] : times_[j]);
                 return c;
             }
 
@@ -240,12 +240,12 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
                 ++k;
                 double const z = detail::ziggurat_normal(g);
                 x = detail::sum(x, detail::sum(detail::product(mu, h), detail::product(c, z)));
-                return {detail::sd::fmul(double(k), h), x.hi + x.lo};
+                return {detail::sd::unfused_mul(double(k), h), x.hi + x.lo};
             }
         };
         constexpr fast_walker_type fast_walker(grid_step s) const
         {
-            return {mu_, sigma_, s.step, detail::sd::fmul(sigma_, wsl::random::detail::pm::sqrt(s.step)), {x0_, 0.0}};
+            return {mu_, sigma_, s.step, detail::sd::unfused_mul(sigma_, wsl::random::detail::pm::sqrt(s.step)), {x0_, 0.0}};
         }
 
         // x₀ + μ t + σ W(t), arrondi une fois.
@@ -301,7 +301,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
             if (!(t > from_.time && t < to_.time))
                 throw std::domain_error("wsl::probability::stochastic_processes::processes::brownian_bridge::at : il faut t₀ < t < T");
             double const r = (t - from_.time) / (to_.time - from_.time);
-            double const v = detail::sd::fmul(detail::sd::fmul(t - from_.time, to_.time - t) / (to_.time - from_.time), detail::sd::fmul(sigma_, sigma_));
+            double const v = detail::sd::unfused_mul(detail::sd::unfused_mul(t - from_.time, to_.time - t) / (to_.time - from_.time), detail::sd::unfused_mul(sigma_, sigma_));
             return laws::normal<>({.mean = detail::linear(r, to_.value - from_.value, from_.value), .stddev = wsl::random::detail::pm::sqrt(v)});
         }
 
@@ -380,11 +380,11 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
             namespace sp = wsl::random::detail::pm;
             if (!(t > 0))
                 throw std::domain_error("wsl::probability::stochastic_processes::processes::ornstein_uhlenbeck::at : il faut t > 0");
-            double const a = sp::exp(-detail::sd::fmul(theta_, t));
-            double const v = -sp::expm1(-detail::sd::fmul(detail::sd::fmul(2.0, theta_), t)) / detail::sd::fmul(2.0, theta_);
-            return laws::normal<>({.mean = detail::linear(a, x0_ - mu_, mu_), .stddev = detail::sd::fmul(sigma_, sp::sqrt(v))});
+            double const a = sp::exp(-detail::sd::unfused_mul(theta_, t));
+            double const v = -sp::expm1(-detail::sd::unfused_mul(detail::sd::unfused_mul(2.0, theta_), t)) / detail::sd::unfused_mul(2.0, theta_);
+            return laws::normal<>({.mean = detail::linear(a, x0_ - mu_, mu_), .stddev = detail::sd::unfused_mul(sigma_, sp::sqrt(v))});
         }
-        constexpr laws::normal<> stationary() const { return laws::normal<>({.mean = mu_, .stddev = sigma_ / wsl::random::detail::pm::sqrt(detail::sd::fmul(2.0, theta_))}); }
+        constexpr laws::normal<> stationary() const { return laws::normal<>({.mean = mu_, .stddev = sigma_ / wsl::random::detail::pm::sqrt(detail::sd::unfused_mul(2.0, theta_))}); }
 
         class grid_law : public law_interface
         {
@@ -428,7 +428,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
             template <class G>
             constexpr state_type at_k(G& g)
             {
-                double const t = detail::sd::fmul(double(k), step);
+                double const t = detail::sd::unfused_mul(double(k), step);
                 return {t, value_at(o, w, t, g)};
             }
         };
@@ -446,13 +446,13 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
             double const theta_ = o.theta, mu_ = o.mean, sigma_ = o.volatility, x0_ = o.start;
             namespace sp = wsl::random::detail::pm;
             namespace d = detail;
-            double const theta_t = d::sd::fmul(theta_, t);
+            double const theta_t = d::sd::unfused_mul(theta_, t);
             if (!(theta_t <= 350))
                 throw std::domain_error("wsl::probability::stochastic_processes::processes::ornstein_uhlenbeck : θ t > 350 (changement de temps hors des doubles)");
             if (t == 0)
                 return x0_;
-            double const u = sp::expm1(d::sd::fmul(2.0, theta_t)), a = sp::exp(-theta_t);
-            double const r = d::sd::fmul(sigma_ / sp::sqrt(d::sd::fmul(2.0, theta_)), a);
+            double const u = sp::expm1(d::sd::unfused_mul(2.0, theta_t)), a = sp::exp(-theta_t);
+            double const r = d::sd::unfused_mul(sigma_ / sp::sqrt(d::sd::unfused_mul(2.0, theta_)), a);
             w.advance_to(d::to_dyadic(u), g);
             d::dyadic_value const offset = d::to_dyadic(mu_) + d::to_dyadic(a) * (d::to_dyadic(x0_) - d::to_dyadic(mu_));
             return w.sum.template rounded<double>(g, offset, {}, 0, d::to_dyadic(r));
@@ -482,7 +482,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
         };
 
         constexpr explicit geometric_brownian_motion(parameters p)
-            : log_(brownian_motion::parameters{.drift = p.drift - detail::sd::fmul(0.5, detail::sd::fmul(p.volatility, p.volatility)), .volatility = p.volatility, .start = 0}), s0_(p.start)
+            : log_(brownian_motion::parameters{.drift = p.drift - detail::sd::unfused_mul(0.5, detail::sd::unfused_mul(p.volatility, p.volatility)), .volatility = p.volatility, .start = 0}), s0_(p.start)
         {
             if (!(s0_ > 0) || !detail::is_finite(s0_))
                 throw std::domain_error("wsl::probability::stochastic_processes::processes::geometric_brownian_motion : départ > 0 fini");
@@ -510,7 +510,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
                 auto const& L = *this;
                 auto x = detail::native_sample(L.log_.on_grid(L.times_), g);
                 for (auto& v : x)
-                    v = detail::sd::fmul(L.s0_, wsl::random::detail::pm::exp(v));
+                    v = detail::sd::unfused_mul(L.s0_, wsl::random::detail::pm::exp(v));
                 return x;
             }
 
@@ -546,7 +546,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
         }
 
         constexpr double rate() const noexcept { return lambda_; }
-        constexpr laws::poisson<> at(double t) const { return laws::poisson<>({.mean = detail::sd::fmul(lambda_, t)}); }   // N(t)
+        constexpr laws::poisson<> at(double t) const { return laws::poisson<>({.mean = detail::sd::unfused_mul(lambda_, t)}); }   // N(t)
 
         struct walker_type
         {
@@ -719,11 +719,11 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
         constexpr double rate() const noexcept { return lambda_; }
         constexpr L const& jump() const noexcept { return jump_; }
         // E[S(t)] = λ t E[J], Var S(t) = λ t E[J²]
-        constexpr double mean(double t) const requires has_mean<L> { return detail::sd::fmul(detail::sd::fmul(lambda_, t), double(jump_.mean())); }
+        constexpr double mean(double t) const requires has_mean<L> { return detail::sd::unfused_mul(detail::sd::unfused_mul(lambda_, t), double(jump_.mean())); }
         constexpr double variance(double t) const requires has_mean<L> && has_variance<L>
         {
             double const m = jump_.mean();
-            return detail::sd::fmul(detail::sd::fmul(lambda_, t), double(jump_.variance()) + detail::sd::fmul(m, m));
+            return detail::sd::unfused_mul(detail::sd::unfused_mul(lambda_, t), double(jump_.variance()) + detail::sd::unfused_mul(m, m));
         }
 
         struct walker_type
@@ -784,7 +784,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
                     out = detail::sum(out, {q_[i, j], 0.0});
                 }
                 auto const d = detail::sum(out, {q_[i, i], 0.0});
-                if (!(detail::magnitude(d.hi) <= detail::sd::fmul(out.hi + 0x1p-1000, 0x1p-40)))
+                if (!(detail::magnitude(d.hi) <= detail::sd::unfused_mul(out.hi + 0x1p-1000, 0x1p-40)))
                     throw std::domain_error("wsl::probability::stochastic_processes::processes::continuous_markov_chain : chaque ligne du générateur doit sommer à 0");
                 rates_.push_back(-q_[i, i]);
                 if (out.hi > 0)
@@ -803,19 +803,19 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
             std::size_t const k = size();
             double norm = 0;
             for (std::size_t i = 0; i < k; ++i)
-                norm = std::max(norm, detail::sd::fmul(detail::magnitude(q_[i, i]), 2.0));
+                norm = std::max(norm, detail::sd::unfused_mul(detail::magnitude(q_[i, i]), 2.0));
             int squarings = 0;
             double scale = t;
-            while (detail::sd::fmul(norm, scale) > 0.5)
+            while (detail::sd::unfused_mul(norm, scale) > 0.5)
             {
-                scale = detail::sd::fmul(scale, 0.5);
+                scale = detail::sd::unfused_mul(scale, 0.5);
                 ++squarings;
             }
             square_matrix<double> a(k), term(k), e(k);
             for (std::size_t i = 0; i < k; ++i)
                 for (std::size_t j = 0; j < k; ++j)
                 {
-                    a[i, j] = detail::sd::fmul(q_[i, j], scale);
+                    a[i, j] = detail::sd::unfused_mul(q_[i, j], scale);
                     term[i, j] = e[i, j] = i == j ? 1.0 : 0.0;
                 }
             for (int n = 1; n <= 24; ++n)

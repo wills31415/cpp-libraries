@@ -35,7 +35,7 @@
 #include <wsl/probability/laws/permutations.hpp>
 #include <wsl/probability/laws/subsets.hpp>
 #include <wsl/random/uniform.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <algorithm>
 #include <array>
@@ -148,7 +148,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         constexpr std::size_t vertices() const noexcept { return n_; }
         constexpr double p() const noexcept { return p_; }
-        constexpr double mean_edges() const noexcept { return detail::sd::fmul(double(detail::pair_count(n_)), p_); }
+        constexpr double mean_edges() const noexcept { return detail::sd::unfused_mul(double(detail::pair_count(n_)), p_); }
 
         constexpr double log_pmf(edge_list const& e) const noexcept
         {

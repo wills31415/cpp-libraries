@@ -20,7 +20,7 @@
 #include <wsl/probability/detail/discrete.hpp>
 #include <wsl/probability/law.hpp>
 #include <wsl/probability/laws/poisson.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <cstdint>
 #include <limits>
@@ -52,10 +52,10 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             minus_s_ = {-s, -s_error};
             // r = ½ log(μ₁/μ₂), z = 2√(μ₁μ₂) en double-double
             auto const l = detail::sum(detail::log_precise(mu1_), detail::negated(detail::log_precise(mu2_)));
-            half_log_ratio_ = {sd::fmul(l.hi, 0.5), sd::fmul(l.lo, 0.5)};
+            half_log_ratio_ = {sd::unfused_mul(l.hi, 0.5), sd::unfused_mul(l.lo, 0.5)};
             auto const z = detail::unscaled(detail::sqrt(detail::normalized(mu1_, 0.0) * detail::normalized(mu2_, 0.0)));
-            z_hi_ = sd::fmul(z.hi, 2.0);
-            z_lo_ = sd::fmul(z.lo, 2.0);
+            z_hi_ = sd::unfused_mul(z.hi, 2.0);
+            z_lo_ = sd::unfused_mul(z.lo, 2.0);
             auto const [d, d_error] = sd::two_sum(mu1_, -mu2_);
             center_ = static_cast<I>(detail::floor_small(d + d_error));
         }
@@ -116,8 +116,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             if (u == 1)
                 return high;
             double const sigma = wsl::random::detail::pm::sqrt(-X.minus_s_.hi);
-            double const guess = (X.mu1_ - X.mu2_) + detail::sd::fmul(detail::normal_quantile_guess(u), sigma);
-            I const span = static_cast<I>(detail::sd::fmul(60.0, sigma)) + 60;   // queues : décroissance au moins géométrique
+            double const guess = (X.mu1_ - X.mu2_) + detail::sd::unfused_mul(detail::normal_quantile_guess(u), sigma);
+            I const span = static_cast<I>(detail::sd::unfused_mul(60.0, sigma)) + 60;   // queues : décroissance au moins géométrique
             I const lo = X.center_ - span * 40, hi = X.center_ + span * 40;
             auto const ge = [&](I k) {
                 auto const [v, is_f] = X.distribution(k);
@@ -180,7 +180,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto const up = log_bessel_at_hi(n + 1, c);
             double const ratio = wsl::random::detail::pm::exp((up.hi - l.hi) + (up.lo - l.lo));   // I_{n+1}/I_n
             double const derivative = ratio + n / z_hi_;
-            return detail::sum(l, {sd::fmul(z_lo_, derivative), 0.0});
+            return detail::sum(l, {sd::unfused_mul(z_lo_, derivative), 0.0});
         }
         constexpr detail::sd::double_double log_mass(I k, bessel_cache& c) const noexcept
         {
@@ -220,7 +220,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 auto const w = detail::unscaled(detail::exp_scaled(e.hi, e.lo));
                 total = detail::sum(total, w);
                 bool const away = lower ? j <= center_ : j > center_;
-                if (step > 0 && away && w.hi < detail::sd::fmul(total.hi, 0x1p-112))
+                if (step > 0 && away && w.hi < detail::sd::unfused_mul(total.hi, 0x1p-112))
                     break;
                 if (lower ? j == std::numeric_limits<I>::min() : j == std::numeric_limits<I>::max())
                     break;

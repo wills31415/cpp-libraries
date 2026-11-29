@@ -100,7 +100,7 @@ namespace wsl::inline WSL_DEFAULTS::random
             constexpr sd::double_double log() const noexcept
             {
                 auto const [m, m_error] = sd::two_product(static_cast<double>(e), sd::ln2_hi);
-                sd::double_double s{m, m_error + sd::fmul(static_cast<double>(e), sd::ln2_lo)};
+                sd::double_double s{m, m_error + sd::unfused_mul(static_cast<double>(e), sd::ln2_lo)};
                 if (p != 1)
                     s = sum(s, log_precise(p));
                 if (q != 1)

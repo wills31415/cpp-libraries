@@ -21,7 +21,7 @@
 #include <wsl/probability/law.hpp>
 #include <wsl/probability/laws/normal.hpp>
 #include <wsl/random/uniform.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <limits>
 #include <random>
@@ -54,7 +54,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr T lower() const noexcept { return a_; }
         constexpr T upper() const noexcept { return b_; }
         constexpr interval<T> support() const noexcept { return {a_, b_}; }
-        constexpr T mean() const noexcept { return static_cast<T>(detail::sd::fmul(double(a_), 0.5) + detail::sd::fmul(double(b_), 0.5)); }
+        constexpr T mean() const noexcept { return static_cast<T>(detail::sd::unfused_mul(double(a_), 0.5) + detail::sd::unfused_mul(double(b_), 0.5)); }
         constexpr T median() const noexcept { return mean(); }
         // (b − a)²/8
         constexpr T variance() const noexcept
@@ -73,7 +73,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             namespace fp = detail::sd;
             auto const w = width();
             auto h = detail::sum(detail::log(detail::normalized(w.hi, w.lo)), {fp::log_pi_hi, fp::log_pi_lo});
-            h = detail::sum(h, {fp::fmul(fp::ln2_hi, -2.0), fp::fmul(fp::ln2_lo, -2.0)});
+            h = detail::sum(h, {fp::unfused_mul(fp::ln2_hi, -2.0), fp::unfused_mul(fp::ln2_lo, -2.0)});
             return static_cast<T>(h.hi + h.lo);
         }
 
@@ -102,7 +102,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto const [u, w] = A.parts(v);
             auto const ba = A.width();
             auto l = detail::log(u * w);
-            l = {detail::sd::fmul(l.hi, -0.5), detail::sd::fmul(l.lo, -0.5)};
+            l = {detail::sd::unfused_mul(l.hi, -0.5), detail::sd::unfused_mul(l.lo, -0.5)};
             auto const lb = detail::log(detail::normalized(ba.hi, ba.lo));
             l = detail::sum(l, {-lb.hi, -lb.lo});
             l = detail::sum(l, {-detail::sd::log_pi_hi, -detail::sd::log_pi_lo});
@@ -148,7 +148,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         {
             namespace fp = detail::sd;
             auto const [v_hi, v_lo] = detail::unscaled(detail::sqrt(s / l));
-            fp::double_double const at = v_hi < 0x1p-27 ? fp::double_double{v_hi, v_lo - fp::fmul(fp::fmul(v_hi, v_hi), v_hi) / 3} : fp::atan_kernel(v_hi, v_lo);
+            fp::double_double const at = v_hi < 0x1p-27 ? fp::double_double{v_hi, v_lo - fp::unfused_mul(fp::unfused_mul(v_hi, v_hi), v_hi) / 3} : fp::atan_kernel(v_hi, v_lo);
             detail::scaled r = detail::normalized(at.hi, at.lo) * detail::normalized(detail::inv_pi_hi, detail::inv_pi_lo);
             r.e += 1;
             return r;
@@ -183,7 +183,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             // part r <= ½ mesurée depuis la borne la plus proche : x = a + (b − a) sin²(π r/2) ou b − …
             bool const from_low = upper ? t > 0.5 : t <= 0.5;
             double const r = (upper ? t > 0.5 : t > 0.5) ? 1.0 - t : t;     // exact (Sterbenz)
-            auto const h = detail::mul({fp::fmul(detail::pi_hi, 0.5), fp::fmul(detail::pi_lo, 0.5)}, {r, 0.0});
+            auto const h = detail::mul({fp::unfused_mul(detail::pi_hi, 0.5), fp::unfused_mul(detail::pi_lo, 0.5)}, {r, 0.0});
             auto const s = detail::sine_dd(h.hi, h.lo);
             if (s.hi == 0)
                 return from_low ? a_ : b_;

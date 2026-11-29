@@ -20,7 +20,7 @@
 #include <wsl/probability/law.hpp>
 #include <wsl/probability/laws/normal.hpp>
 #include <wsl/random/uniform.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <limits>
 #include <random>
@@ -72,7 +72,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr T median() const noexcept
         {
             auto const ba = diff(b_, a_);
-            auto const cm = detail::sum(diff(c_, a_), {-detail::sd::fmul(ba.hi, 0.5), -detail::sd::fmul(ba.lo, 0.5)});
+            auto const cm = detail::sum(diff(c_, a_), {-detail::sd::unfused_mul(ba.hi, 0.5), -detail::sd::unfused_mul(ba.lo, 0.5)});
             bool const right = cm.hi >= 0;
             auto const other = right ? diff(c_, a_) : diff(b_, c_);
             detail::scaled w = detail::normalized(ba.hi, ba.lo) * detail::normalized(other.hi, other.lo);
@@ -92,9 +92,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         {
             namespace fp = detail::sd;
             double const a = a_, b = b_, c = c_;
-            double const q = fp::fmul((fp::fmul(a - b, a - b) + fp::fmul(a - c, a - c)) + fp::fmul(b - c, b - c), 0.5);
-            double const n = fp::fmul(fp::fmul((a + b) - fp::fmul(2.0, c), (fp::fmul(2.0, a) - b) - c), (a - fp::fmul(2.0, b)) + c);
-            return static_cast<T>(fp::fmul(detail::sqrt2_hi, n) / fp::fmul(5.0, fp::fmul(q, wsl::random::detail::pm::sqrt(q))));
+            double const q = fp::unfused_mul((fp::unfused_mul(a - b, a - b) + fp::unfused_mul(a - c, a - c)) + fp::unfused_mul(b - c, b - c), 0.5);
+            double const n = fp::unfused_mul(fp::unfused_mul((a + b) - fp::unfused_mul(2.0, c), (fp::unfused_mul(2.0, a) - b) - c), (a - fp::unfused_mul(2.0, b)) + c);
+            return static_cast<T>(fp::unfused_mul(detail::sqrt2_hi, n) / fp::unfused_mul(5.0, fp::unfused_mul(q, wsl::random::detail::pm::sqrt(q))));
         }
         constexpr T excess_kurtosis() const noexcept { return static_cast<T>(-0.6); }
 

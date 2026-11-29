@@ -25,7 +25,7 @@
 #include <wsl/probability/laws/gamma.hpp>
 #include <wsl/probability/law.hpp>
 #include <wsl/probability/laws/poisson.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <cstdint>
 #include <limits>
@@ -75,14 +75,14 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return std::numeric_limits<double>::quiet_NaN();
             namespace sd = detail::sd;
             double const q = 1 - p_;
-            return 6 / r_ + sd::fmul(p_, p_) / sd::fmul(r_, q);
+            return 6 / r_ + sd::unfused_mul(p_, p_) / sd::unfused_mul(r_, q);
         }
         // ⌊(r − 1) q/p⌋ pour r > 1, 0 sinon
         constexpr I mode() const noexcept
         {
             if (!(r_ > 1) || p_ == 1)
                 return 0;
-            return static_cast<I>(detail::sd::fmul(r_ - 1, 1 - p_) / p_);
+            return static_cast<I>(detail::sd::unfused_mul(r_ - 1, 1 - p_) / p_);
         }
 
         constexpr double pmf(I k) const noexcept
@@ -149,11 +149,11 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             if (u == 1)
                 return top;
             double const q = 1 - X.p_;
-            double const mean = sd::fmul(X.r_, q) / X.p_;
-            double const sd_ = wsl::random::detail::pm::sqrt(sd::fmul(X.r_, q)) / X.p_;
+            double const mean = sd::unfused_mul(X.r_, q) / X.p_;
+            double const sd_ = wsl::random::detail::pm::sqrt(sd::unfused_mul(X.r_, q)) / X.p_;
             double const z = detail::normal_quantile_guess(u);
-            double const skew = (2 - X.p_) / wsl::random::detail::pm::sqrt(sd::fmul(X.r_, q));
-            double guess = (mean + sd::fmul(z, sd_)) + sd::fmul(sd::fmul(sd::fmul(z, z) - 1.0, skew), sd_) / 6;   // Cornish–Fisher
+            double const skew = (2 - X.p_) / wsl::random::detail::pm::sqrt(sd::unfused_mul(X.r_, q));
+            double guess = (mean + sd::unfused_mul(z, sd_)) + sd::unfused_mul(sd::unfused_mul(sd::unfused_mul(z, z) - 1.0, skew), sd_) / 6;   // Cornish–Fisher
             guess = guess < 0 ? 0 : guess > 0x1p61 ? 0x1p61 : guess;
             auto const ge = [&](I k) {                                      // I_p(r, k + 1) >= u
                 auto const [value, complement] = sd::incomplete_beta(X.r_, static_cast<double>(k) + 1, X.p_);

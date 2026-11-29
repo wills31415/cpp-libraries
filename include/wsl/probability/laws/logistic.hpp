@@ -20,7 +20,7 @@
 #include <wsl/random/detail/lazy.hpp>
 #include <wsl/probability/law.hpp>
 #include <wsl/probability/laws/normal.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <limits>
 #include <random>
@@ -39,7 +39,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
             if (p >= 0.25 && p <= 0.75)                                     // log1p((2p − 1)/(1 − p))
             {
                 auto const [q_hi, q_lo] = sd::two_sum(1.0, -p);             // exact
-                sd::double_double const r = sd::quotient_dd({sd::fmul(p, 2.0) - 1.0, 0.0}, {q_hi, q_lo});   // 2p − 1 exact
+                sd::double_double const r = sd::quotient_dd({sd::unfused_mul(p, 2.0) - 1.0, 0.0}, {q_hi, q_lo});   // 2p − 1 exact
                 if (r.hi >= 0)
                     return log1p_positive(r.hi, r.lo);
                 auto const [h, l] = log1p_dd(r.hi);
@@ -126,7 +126,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return static_cast<T>(-(e.hi + e.lo));
             }
             auto const lp = detail::log(X.parts(x).one_plus);              // −|z| − 2 log(1 + e^{−|z|}) − log s
-            auto l = detail::sum({-a, -a_lo}, {detail::sd::fmul(lp.hi, -2.0), detail::sd::fmul(lp.lo, -2.0)});
+            auto l = detail::sum({-a, -a_lo}, {detail::sd::unfused_mul(lp.hi, -2.0), detail::sd::unfused_mul(lp.lo, -2.0)});
             auto const ls = detail::log_precise(double(X.s_));
             l = detail::sum(l, {-ls.hi, -ls.lo});
             return static_cast<T>(l.hi + l.lo);

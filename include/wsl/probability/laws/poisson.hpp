@@ -22,7 +22,7 @@
 #include <wsl/random/detail/lazy.hpp>
 #include <wsl/probability/detail/loader.hpp>
 #include <wsl/probability/law.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <cstdint>
 #include <limits>
@@ -55,8 +55,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             else                                                            // constantes de PTRS
             {
                 double const smu = wsl::random::detail::pm::sqrt(mu_);
-                b_ = 0.931 + sd::fmul(2.53, smu);
-                a_ = -0.059 + sd::fmul(0.02483, b_);
+                b_ = 0.931 + sd::unfused_mul(2.53, smu);
+                a_ = -0.059 + sd::unfused_mul(0.02483, b_);
                 log_inv_alpha_ = wsl::random::detail::pm::log(1.1239 + 1.1328 / (b_ - 3.4));
                 vr_ = 0.9277 - 3.6224 / (b_ - 2);
                 log_mu_ = wsl::random::detail::pm::log(mu_);
@@ -101,8 +101,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto const [e_hi, e_lo] = exponent(x, X.mu_);
             auto const [l_hi, l_lo] = detail::log_precise(x);
             auto const [s1, f1] = sd::two_sum(e_hi, -sd::half_log_two_pi_hi);
-            auto const [s2, f2] = sd::two_sum(s1, sd::fmul(l_hi, -0.5));
-            return s2 + ((f1 + f2) + (e_lo - (sd::half_log_two_pi_lo + sd::fmul(l_lo, 0.5))));
+            auto const [s2, f2] = sd::two_sum(s1, sd::unfused_mul(l_hi, -0.5));
+            return s2 + ((f1 + f2) + (e_lo - (sd::half_log_two_pi_lo + sd::unfused_mul(l_lo, 0.5))));
         }
 
         // P(N <= k) = Q(k + 1, μ).
@@ -133,7 +133,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return top;
             double const z = detail::normal_quantile_guess(p);
             double const smu = wsl::random::detail::pm::sqrt(X.mu_);
-            double guess = (X.mu_ + sd::fmul(z, smu)) + (sd::fmul(z, z) - 1.0) / 6;   // Cornish–Fisher
+            double guess = (X.mu_ + sd::unfused_mul(z, smu)) + (sd::unfused_mul(z, z) - 1.0) / 6;   // Cornish–Fisher
             guess = guess < 0 ? 0 : guess >= static_cast<double>(top) / 2 ? static_cast<double>(top) / 2 : guess;
             auto const ge = [&](I k) {                                      // Q(k + 1, μ) >= p
                 auto const [value, upper] = sd::incomplete_gamma(static_cast<double>(k) + 1, X.mu_);
@@ -156,7 +156,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 while (u > sum && probability > 0 && k < top)
                 {
                     ++k;
-                    probability = sd::fmul(probability, X.mu_) / static_cast<double>(k);
+                    probability = sd::unfused_mul(probability, X.mu_) / static_cast<double>(k);
                     sum = sum + probability;
                 }
                 return k;
@@ -168,7 +168,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 double const us = 0.5 - (u < 0 ? -u : u);
                 if (us == 0)
                     continue;
-                double const kd = sd::fmul(sd::fmul(2.0, X.a_) / us + X.b_, u) + X.mu_ + 0.43;
+                double const kd = sd::unfused_mul(sd::unfused_mul(2.0, X.a_) / us + X.b_, u) + X.mu_ + 0.43;
                 if (!(kd >= 0))
                     continue;
                 double const k = detail::floor_nonnegative(kd);
@@ -178,8 +178,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                     return static_cast<I>(k);
                 if (us < 0.013 && v > us)
                     continue;
-                double const lhs = wsl::random::detail::pm::log(v) + X.log_inv_alpha_ - wsl::random::detail::pm::log(X.a_ / sd::fmul(us, us) + X.b_);
-                double const rhs = -X.mu_ + sd::fmul(k, X.log_mu_) - wsl::random::detail::pm::lgamma(k + 1);
+                double const lhs = wsl::random::detail::pm::log(v) + X.log_inv_alpha_ - wsl::random::detail::pm::log(X.a_ / sd::unfused_mul(us, us) + X.b_);
+                double const rhs = -X.mu_ + sd::unfused_mul(k, X.log_mu_) - wsl::random::detail::pm::lgamma(k + 1);
                 if (lhs <= rhs)
                     return static_cast<I>(k);
             }

@@ -31,7 +31,7 @@
 #include <wsl/probability/laws/laplace.hpp>
 #include <wsl/probability/laws/normal.hpp>
 #include <wsl/random/uniform.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <algorithm>
 #include <bit>
@@ -284,12 +284,12 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
                 auto const td = to_dd(t);
                 bool const usable = level_ <= 40 && bound < std::numeric_limits<double>::infinity() && is_finite(y.hi);
                 auto const d = sum(y, {-td.hi, -td.lo});
-                double const gap = d.hi + d.lo, margin = bound + sd::fmul(magnitude(td.hi) + magnitude(y.hi), 0x1p-100);
+                double const gap = d.hi + d.lo, margin = bound + sd::unfused_mul(magnitude(td.hi) + magnitude(y.hi), 0x1p-100);
                 if (usable && gap > margin)
                     return 1;
                 if (usable && gap < -margin)
                     return -1;
-                if (usable && refinable > sd::fmul(magnitude(td.hi) + 0x1p-1000, 0x1p-40) && refinable > sd::fmul(bound, 0.5))
+                if (usable && refinable > sd::unfused_mul(magnitude(td.hi) + 0x1p-1000, 0x1p-40) && refinable > sd::unfused_mul(bound, 0.5))
                 {
                     level_up(g);
                     continue;
@@ -361,7 +361,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
                 return sign_plus_root(exact_sum(ea, exact_negated(xd)), root_square_, eb);
             };
             auto const ad = to_dd(a), bd = to_dd(b), dd = to_dd(dyadic_value{{false, d}, 0});
-            double const candidate = (ad.hi + sd::fmul(sigma_dd_.hi, bd.hi)) / dd.hi;
+            double const candidate = (ad.hi + sd::unfused_mul(sigma_dd_.hi, bd.hi)) / dd.hi;
             return round_by_side<T>(side, static_cast<T>(is_finite(candidate) ? candidate : 0.0));
         }
         constexpr int sign_end(dyadic_value const& a, dyadic_value const& b, big const& d, dyadic_value const& t) const
@@ -402,13 +402,13 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
             if (q != 1)
                 m = sd::quotient_dd(m, {q, 0.0});
             a.mid = m;
-            double const cw = sd::fmul(sd::fmul(magnitude(c.hi), 1 + 0x1p-50) / q, 1 + 0x1p-50);
+            double const cw = sd::unfused_mul(sd::unfused_mul(magnitude(c.hi), 1 + 0x1p-50) / q, 1 + 0x1p-50);
             // largeur de l'intervalle (réductible) ; erreur du milieu (bits au-delà du deuxième mot
             // ignorés, arrondis du double-double, partie entière grande), qui ne diminue pas
             a.width = sd::scale_by_power_of_two(cw, -b);
-            a.error = sd::fmul(magnitude(m.hi), a.root ? 0x1p-96 : 0x1p-100) + (a.real().fraction.size() > 2 ? sd::scale_by_power_of_two(cw, -116) : 0.0);
+            a.error = sd::unfused_mul(magnitude(m.hi), a.root ? 0x1p-96 : 0x1p-100) + (a.real().fraction.size() > 2 ? sd::scale_by_power_of_two(cw, -116) : 0.0);
             if (a.real().integer >= (std::uint64_t{1} << 50))
-                a.error = a.error + sd::fmul(magnitude(m.hi), 0x1p-90);
+                a.error = a.error + sd::unfused_mul(magnitude(m.hi), 0x1p-90);
             if (!is_finite(a.width) || !is_finite(a.error) || !is_finite(m.hi) || (c.hi == 0 && !a.c.is_zero()))
                 a.error = std::numeric_limits<double>::infinity();             // hors de portée des doubles : voie exacte
         }
@@ -420,8 +420,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
             prefix_mid_.push_back(j == 0 ? a.mid : sum(prefix_mid_.back(), a.mid));
             double const previous_error = j == 0 ? 0.0 : prefix_error_.back();
             double const previous_width = j == 0 ? 0.0 : prefix_width_.back();
-            prefix_error_.push_back(sd::fmul(previous_error + a.error + sd::fmul(magnitude(prefix_mid_.back().hi) + magnitude(a.mid.hi), 0x1p-102), 1 + 0x1p-50));
-            prefix_width_.push_back(sd::fmul(previous_width + a.width, 1 + 0x1p-50));
+            prefix_error_.push_back(sd::unfused_mul(previous_error + a.error + sd::unfused_mul(magnitude(prefix_mid_.back().hi) + magnitude(a.mid.hi), 0x1p-102), 1 + 0x1p-50));
+            prefix_width_.push_back(sd::unfused_mul(previous_width + a.width, 1 + 0x1p-50));
         }
 
         constexpr void rebuild_prefix()
@@ -436,8 +436,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
                 prefix_mid_.push_back(j == 0 ? a.mid : sum(prefix_mid_.back(), a.mid));
                 double const previous_error = j == 0 ? 0.0 : prefix_error_.back();
                 double const previous_width = j == 0 ? 0.0 : prefix_width_.back();
-                prefix_error_.push_back(sd::fmul(previous_error + a.error + sd::fmul(magnitude(prefix_mid_.back().hi) + magnitude(a.mid.hi), 0x1p-102), 1 + 0x1p-50));
-                prefix_width_.push_back(sd::fmul(previous_width + a.width, 1 + 0x1p-50));
+                prefix_error_.push_back(sd::unfused_mul(previous_error + a.error + sd::unfused_mul(magnitude(prefix_mid_.back().hi) + magnitude(a.mid.hi), 0x1p-102), 1 + 0x1p-50));
+                prefix_width_.push_back(sd::unfused_mul(previous_width + a.width, 1 + 0x1p-50));
             }
         }
 
@@ -472,16 +472,16 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
             double const wk = k == 0 ? 0.0 : prefix_width_[k - 1], wn = n == 0 ? 0.0 : prefix_width_[n - 1];
             double const ek = k == 0 ? 0.0 : prefix_error_[k - 1], en = n == 0 ? 0.0 : prefix_error_[n - 1];
             // largeur des termes j >= k : W_n − W_k, W_k calculé majoré d'au plus 2^-20 relativement
-            double const w_rest = k >= n ? 0.0 : wn - wk / (1 + 0x1p-20) > 0 ? sd::fmul(wn - wk / (1 + 0x1p-20), 1 + 0x1p-50) : 0.0;
+            double const w_rest = k >= n ? 0.0 : wn - wk / (1 + 0x1p-20) > 0 ? sd::unfused_mul(wn - wk / (1 + 0x1p-20), 1 + 0x1p-50) : 0.0;
             sd::double_double y = o;
             if (!(alpha + beta).is_zero())
                 y = sum(y, mul(a1, pk));
             if (!beta.is_zero())
                 y = sum(y, mul(be, rest));
-            double const refinable = sd::fmul(sd::fmul(magnitude(a1.hi), sd::fmul(wk, 0.5)) + sd::fmul(magnitude(be.hi), sd::fmul(w_rest, 0.5)), 1 + 0x1p-40);
-            double const magnitude_sum = magnitude(o.hi) + sd::fmul(magnitude(a1.hi), magnitude(pk.hi))
-                                       + sd::fmul(magnitude(be.hi), magnitude(pn.hi) + magnitude(pk.hi) + magnitude(constant_dd_.hi));
-            double const fixed = sd::fmul(sd::fmul(magnitude(a1.hi), ek) + sd::fmul(magnitude(be.hi), en + ek), 1 + 0x1p-40) + sd::fmul(magnitude_sum, 0x1p-97);
+            double const refinable = sd::unfused_mul(sd::unfused_mul(magnitude(a1.hi), sd::unfused_mul(wk, 0.5)) + sd::unfused_mul(magnitude(be.hi), sd::unfused_mul(w_rest, 0.5)), 1 + 0x1p-40);
+            double const magnitude_sum = magnitude(o.hi) + sd::unfused_mul(magnitude(a1.hi), magnitude(pk.hi))
+                                       + sd::unfused_mul(magnitude(be.hi), magnitude(pn.hi) + magnitude(pk.hi) + magnitude(constant_dd_.hi));
+            double const fixed = sd::unfused_mul(sd::unfused_mul(magnitude(a1.hi), ek) + sd::unfused_mul(magnitude(be.hi), en + ek), 1 + 0x1p-40) + sd::unfused_mul(magnitude_sum, 0x1p-97);
             return {y, refinable + fixed, refinable};
         }
 
@@ -498,19 +498,19 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
                 return a == 0 && refinable > 0x1p-1000 ? quick_verdict::too_wide : quick_verdict::undecided;
             int const e = sd::exponent_of(a);
             double const up = sd::power_of_two(e - F::digits + 1);
-            double const down = a == sd::power_of_two(e) ? sd::fmul(up, 0.5) : up;
+            double const down = a == sd::power_of_two(e) ? sd::unfused_mul(up, 0.5) : up;
             double deviation = (y.hi - double(r)) + y.lo;
             if (r < 0)
                 deviation = -deviation;
             double const margin = 1 - 0x1p-30;
-            if (deviation + bound < sd::fmul(sd::fmul(up, 0.5), margin) && bound - deviation < sd::fmul(sd::fmul(down, 0.5), margin))
+            if (deviation + bound < sd::unfused_mul(sd::unfused_mul(up, 0.5), margin) && bound - deviation < sd::unfused_mul(sd::unfused_mul(down, 0.5), margin))
             {
                 result = r;
                 return quick_verdict::decided;
             }
             // Raffiner seulement si les largeurs dominent (les erreurs d'arrondi du double-double ne
             // diminuent pas : près de 0, c'est la voie exacte qui tranche).
-            return refinable > sd::fmul(down, 0x1p-12) && refinable > sd::fmul(bound, 0.5) ? quick_verdict::too_wide : quick_verdict::undecided;
+            return refinable > sd::unfused_mul(down, 0x1p-12) && refinable > sd::unfused_mul(bound, 0.5) ? quick_verdict::too_wide : quick_verdict::undecided;
         }
 
         // Bornes exactes : valeur ∈ [low, low + width] / denominator.

@@ -19,7 +19,7 @@
 #include <wsl/random/detail/arithmetic.hpp>
 #include <wsl/probability/laws/exponential.hpp>
 #include <wsl/probability/law.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <limits>
 #include <random>
@@ -87,7 +87,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return std::numeric_limits<T>::quiet_NaN();
             if (a <= 3)                                                     // variance finie, moment d'ordre 3 infini
                 return std::numeric_limits<T>::infinity();
-            return static_cast<T>(detail::sd::fmul(2 * (1 + a) / (a - 3), wsl::random::detail::pm::sqrt((a - 2) / a)));
+            return static_cast<T>(detail::sd::unfused_mul(2 * (1 + a) / (a - 3), wsl::random::detail::pm::sqrt((a - 2) / a)));
         }
         constexpr T excess_kurtosis() const noexcept
         {
@@ -97,7 +97,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return std::numeric_limits<T>::quiet_NaN();
             if (a <= 4)
                 return std::numeric_limits<T>::infinity();
-            double const num = ((fp::fmul(fp::fmul(a, a), a) + fp::fmul(a, a)) - fp::fmul(6.0, a)) - 2.0;
+            double const num = ((fp::unfused_mul(fp::unfused_mul(a, a), a) + fp::unfused_mul(a, a)) - fp::unfused_mul(6.0, a)) - 2.0;
             return static_cast<T>(6 * num / (a * (a - 3) * (a - 4)));
         }
         // log(x_m/α) + 1 + 1/α
@@ -176,7 +176,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         {
             auto const& X = *this;
             double const e = detail::native_sample(exponential<double>({.rate = 1.0}), g);
-            return static_cast<T>(detail::sd::fmul(double(X.xm_), wsl::random::detail::pm::exp(e / double(X.alpha_))));
+            return static_cast<T>(detail::sd::unfused_mul(double(X.xm_), wsl::random::detail::pm::exp(e / double(X.alpha_))));
         }
 
         friend constexpr bool operator==(pareto const&, pareto const&) = default;

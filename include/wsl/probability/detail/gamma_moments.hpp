@@ -9,7 +9,7 @@
 
 #include <wsl/random/detail/arithmetic.hpp>
 #include <wsl/probability/detail/loader.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <limits>
 
@@ -22,7 +22,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         if (e <= 0.25 && e >= -0.25)
         {
             auto const [g_hi, g_lo] = fp::lgamma1p_small(e);               // + ψ(1 + e) e_lo
-            return sum({g_hi, g_lo}, {fp::fmul(digamma_approximate(1.0 + e), e_lo), 0.0});
+            return sum({g_hi, g_lo}, {fp::unfused_mul(digamma_approximate(1.0 + e), e_lo), 0.0});
         }
         auto const [s_hi, s_lo0] = fp::two_sum(1.0, e);
         return log_gamma(s_hi, s_lo0 + e_lo);
@@ -33,7 +33,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
     {
         namespace fp = sd;
         auto const g1 = lgamma_one_plus(e, e_lo);
-        auto const base = sum({fp::fmul(g1.hi, 2.0), fp::fmul(g1.lo, 2.0)}, {fp::fmul(log_c.hi, 2.0), fp::fmul(log_c.lo, 2.0)});   // log(c² Γ(1+ε)²)
+        auto const base = sum({fp::unfused_mul(g1.hi, 2.0), fp::unfused_mul(g1.lo, 2.0)}, {fp::unfused_mul(log_c.hi, 2.0), fp::unfused_mul(log_c.lo, 2.0)});   // log(c² Γ(1+ε)²)
         fp::double_double d{};                                              // D = lgamma(1 + 2ε) − 2 lgamma(1 + ε)
         if (e <= 0.125 && e >= -0.125)
         {
@@ -50,8 +50,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         }
         else
         {
-            auto const g2 = lgamma_one_plus(fp::fmul(e, 2.0), fp::fmul(e_lo, 2.0));
-            d = sum(g2, {fp::fmul(g1.hi, -2.0), fp::fmul(g1.lo, -2.0)});
+            auto const g2 = lgamma_one_plus(fp::unfused_mul(e, 2.0), fp::unfused_mul(e_lo, 2.0));
+            d = sum(g2, {fp::unfused_mul(g1.hi, -2.0), fp::unfused_mul(g1.lo, -2.0)});
         }
         fp::double_double m{};
         if (d.hi <= 1)

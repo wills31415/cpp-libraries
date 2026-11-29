@@ -113,8 +113,8 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
   fonction transcendante de `<cmath>`. La fusion en fma est permise ; **un produit dont
   l'algorithme s'appuie sur la valeur arrondie** (argument direct d'une somme exacte, d'un
   découpage de Veltkamp, d'une astuce d'arrondi, identité exacte comme `a*a − b*b`, décision
-  d'un tirage exact) **passe par `fpa::unfused_mul`** (décisions 38 et 51). `fmul` reste
-  l'ancien nom de `unfused_mul`, dans random et probability, pas encore convertis (#54).
+  d'un tirage exact) **passe par `fpa::unfused_mul`** (décisions 38 et 51). Dans random et
+  probability, les anciens `fmul` sont devenus `unfused_mul` sans tri (#60).
 - Tables engendrées et versionnées : `uv run --no-project --with mpmath --with gmpy2 python
   tools/elementary_functions/generate.py --tables` (ne jamais modifier
   `elementary_functions/detail/*tables.hpp` ni `special_functions/detail/*tables.hpp` à la
@@ -154,9 +154,9 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
 
 ## random, probability
 
-- Conception : `design/random.md`. Mêmes exigences que les fonctions : algorithmes fixés,
-  tirages bit-exacts partout ; le nombre de valeurs consommées sur le moteur fait partie
-  du contrat. Jamais de loi de `<random>` (non reproductibles d'une bibliothèque à
+- Conception : `design/random.md`. Algorithmes fixés ; tirages bit-exacts à build égal, et
+  partout pour les tirages exacts (décision 51) ; le nombre de valeurs consommées sur le
+  moteur fait partie du contrat. Jamais de loi de `<random>` (non reproductibles d'une bibliothèque à
   l'autre) ; les moteurs standard sont acceptés.
 - Vecteurs des moteurs : `uv run --no-project --with numpy python
   tools/random/engine_vectors.py` écrit `tests/random/engine_vectors.hpp` (versionné,
@@ -173,7 +173,7 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
   (`uv run --no-project --with mpmath python tools/random/ziggurat.py`).
 - Tirages exacts (`detail/lazy.hpp`) : toute voie rapide ne doit rendre un résultat que
   s'il est certain, pour que résultat et nombre de mots tirés soient ceux de la voie
-  exacte ; ses décisions dépendent de flottants : produits par `fmul` là aussi.
+  exacte ; ses décisions dépendent de flottants : produits par `unfused_mul` là aussi.
 - Tirage par défaut **approché** (`X(g)` : variante approchée si la loi en a une) ;
   `X(g, wsl::exact)` refusé sans tirage exact (`L::sampling`). **Tout tirage interne d'une loi
   ou d'une variable** passe par `detail::native_sample(X, g)` (le tirage natif), sinon un

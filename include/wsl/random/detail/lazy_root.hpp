@@ -9,7 +9,7 @@
 // l'encadrent soient de part et d'autre de la valeur : c'est l'arrondi au plus proche
 // (jamais d'égalité : la valeur est irrationnelle, ou vaut μ si t = 0).
 
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 #include <wsl/random/detail/arithmetic.hpp>
 #include <wsl/random/detail/big.hpp>
 #include <wsl/random/detail/lazy.hpp>
@@ -187,7 +187,7 @@ namespace wsl::inline WSL_DEFAULTS::random::detail
         int const length = w.bit_length();
         int const shift = std::max(0, length - 64);
         double const t = wsl::random::detail::sd::scale_by_power_of_two(static_cast<double>(w.shifted_right(shift).bits_at(0)), shift - b);
-        double const step = wsl::random::detail::sd::fmul(sigma, t);
+        double const step = wsl::random::detail::sd::unfused_mul(sigma, t);
         return round_by_side<T>(side, static_cast<T>(negative ? mu - step : mu + step));
     }
 

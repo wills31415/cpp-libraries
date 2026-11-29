@@ -23,7 +23,7 @@
 #include <wsl/probability/law.hpp>
 #include <wsl/probability/multivariate.hpp>
 #include <wsl/probability/laws/normal.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <cstddef>
 #include <limits>
@@ -40,7 +40,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         // log |Sⁿ⁻¹| = log 2 + (n/2) log π − lgamma(n/2), en double-double.
         constexpr sd::double_double log_sphere_area(std::size_t n) noexcept
         {
-            double const h = sd::fmul(double(n), 0.5);
+            double const h = sd::unfused_mul(double(n), 0.5);
             auto l = sum({sd::ln2_hi, sd::ln2_lo}, mul({h, 0.0}, {sd::log_pi_hi, sd::log_pi_lo}));
             auto const lg = log_gamma(h);
             return sum(l, {-lg.hi, -lg.lo});
@@ -230,7 +230,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             double const u = detail::uniform_positive(g);
             double const r = B.n_ == 1 ? u : wsl::random::detail::pm::exp(wsl::random::detail::pm::log(u) / double(B.n_));
             for (auto& v : x)
-                v = static_cast<T>(detail::sd::fmul(double(v), r));
+                v = static_cast<T>(detail::sd::unfused_mul(double(v), r));
             return x;
         }
 

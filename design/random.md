@@ -10,6 +10,8 @@
 
 > **Mise à jour (refonte, 2026-11-28)** : le tirage approché est désormais le défaut, `wsl::exact` demande le tirage exact, et `wsl::random::fast` (comme `uniform_real_fast`) a disparu au profit de `wsl::approximate` (design/interfaces.md, décisions 24 à 27). Les mentions ci-dessous de `wsl::random::fast` se lisent `wsl::approximate`, et « par défaut » se lit « natif ».
 
+> **Mise à jour (décision 51, 2026-11-30)** : « bit-exact » se lit désormais **à build égal** pour les tirages approchés et les fonctions des lois (la fusion en fma est permise : une décision de rejet peut basculer d'une plateforme à l'autre et décaler la suite) ; les tirages exacts restent identiques au bit près partout, nombre de mots consommés compris. Le contrat de reproductibilité des trajectoires (§ des processus) vaut à build égal.
+
 ## 1. Vision ✅
 
 Pouvoir tirer selon **toutes** les lois de probabilité — de l'uniforme à Dirichlet et

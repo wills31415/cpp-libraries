@@ -7,7 +7,7 @@
 // erfc(w)/2, Φ⁻¹, μ ± t arrondi une fois, Φ(w) à l'échelle.
 
 #include <wsl/random/detail/arithmetic.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 #include <algorithm>
 #include <concepts>
 
@@ -33,7 +33,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         int doubled = 0;
         if (!is_finite(n))                                              // sur les moitiés
         {
-            auto const [h, h_error] = sd::two_sum(sd::fmul(x, 0.5), -sd::fmul(mu, 0.5));
+            auto const [h, h_error] = sd::two_sum(sd::unfused_mul(x, 0.5), -sd::unfused_mul(mu, 0.5));
             n = h;
             n_error = h_error;
             doubled = 1;
@@ -67,7 +67,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         int doubled = 0;
         if (!is_finite(n))                                              // sur les moitiés
         {
-            auto const [h, h_error] = sd::two_sum(sd::fmul(x, 0.5), -sd::fmul(mu, 0.5));
+            auto const [h, h_error] = sd::two_sum(sd::unfused_mul(x, 0.5), -sd::unfused_mul(mu, 0.5));
             n = h;
             n_error = h_error;
             doubled = 1;
@@ -97,15 +97,15 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
             if (aw < 0x1p-900)
                 return 0.5;
             auto const [e_hi, e_lo] = sd::erf_small(w_hi);
-            double const derivative = sd::fmul(sd::fmul(w_lo, sd::two_over_sqrt_pi_hi), 1.0 - sd::fmul(w_hi, w_hi));
-            auto const [s, s_error] = sd::two_sum(0.5, -sd::fmul(e_hi, 0.5));
-            return s + (s_error - sd::fmul(e_lo + derivative, 0.5));
+            double const derivative = sd::unfused_mul(sd::unfused_mul(w_lo, sd::two_over_sqrt_pi_hi), 1.0 - sd::unfused_mul(w_hi, w_hi));
+            auto const [s, s_error] = sd::two_sum(0.5, -sd::unfused_mul(e_hi, 0.5));
+            return s + (s_error - sd::unfused_mul(e_lo + derivative, 0.5));
         }
         double const shift = w_hi > 0 ? w_lo : -w_lo;                   // erfc(aw + shift)
         auto const [hi, lo, e] = sd::erfc_scaled(aw);
         auto const [f_hi, f_lo] = sd::erfc_factor(aw);
-        double const correction = sd::fmul(shift, sd::two_over_sqrt_pi_hi) / f_hi;
-        scaled const half{hi, lo - sd::fmul(hi + lo, correction), e - 1};   // hi + lo : la paire n'est pas normalisée
+        double const correction = sd::unfused_mul(shift, sd::two_over_sqrt_pi_hi) / f_hi;
+        scaled const half{hi, lo - sd::unfused_mul(hi + lo, correction), e - 1};   // hi + lo : la paire n'est pas normalisée
         if (w_hi > 0)
             return rounded(half);
         auto const [c_hi, c_lo] = unscaled(half);                       // >= 2^-57 : normal
@@ -127,8 +127,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         if (w < 0.25)                                                   // q > 0,36 : résidu (1/2 − q) − erf(w)/2
         {
             auto const [e_hi, e_lo] = sd::erf_small(w);
-            double const r = ((0.5 - q) - sd::fmul(e_hi, 0.5)) - sd::fmul(e_lo, 0.5);   // la première différence est exacte
-            delta = sd::fmul(sd::fmul(r, 2.0 * half_sqrt_pi), wsl::random::detail::pm::exp(sd::fmul(w, w)));
+            double const r = ((0.5 - q) - sd::unfused_mul(e_hi, 0.5)) - sd::unfused_mul(e_lo, 0.5);   // la première différence est exacte
+            delta = sd::unfused_mul(sd::unfused_mul(r, 2.0 * half_sqrt_pi), wsl::random::detail::pm::exp(sd::unfused_mul(w, w)));
         }
         else                                                            // ρ = erfc(w)/(2q) − 1, δ = (√π/2) F ρ/(1 + ρ)
         {
@@ -137,11 +137,11 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
             auto const [s, s_error] = sd::two_sum(u_hi, -1.0);
             double const rho = s + (s_error + u_lo);
             auto const [f_hi, f_lo] = sd::erfc_factor(w);
-            delta = sd::fmul(sd::fmul(half_sqrt_pi, f_hi), rho) / (1.0 + rho);
+            delta = sd::unfused_mul(sd::unfused_mul(half_sqrt_pi, f_hi), rho) / (1.0 + rho);
         }
         auto const [w_hi, w_lo] = sd::fast_two_sum(w, delta);
         auto const [m, m_error] = sd::two_product(w_hi, sqrt2_hi);
-        auto const [x_hi, x_lo] = sd::fast_two_sum(m, m_error + (sd::fmul(w_hi, sqrt2_lo) + sd::fmul(w_lo, sqrt2_hi)));
+        auto const [x_hi, x_lo] = sd::fast_two_sum(m, m_error + (sd::unfused_mul(w_hi, sqrt2_lo) + sd::unfused_mul(w_lo, sqrt2_hi)));
         return upper ? sd::double_double{x_hi, x_lo} : sd::double_double{-x_hi, -x_lo};
     }
 
@@ -176,7 +176,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
     constexpr scaled normal_lower_scaled(sd::double_double w) noexcept
     {
         auto const [x_hi, x_error] = sd::two_product(w.hi, inv_sqrt2_hi);   // erfc(−w/√2)/2
-        double const x_lo = x_error + (sd::fmul(w.lo, inv_sqrt2_hi) + sd::fmul(w.hi, inv_sqrt2_lo));
+        double const x_lo = x_error + (sd::unfused_mul(w.lo, inv_sqrt2_hi) + sd::unfused_mul(w.hi, inv_sqrt2_lo));
         auto const [y_hi, y_lo] = sd::fast_two_sum(-x_hi, -x_lo);      // y = −w/√2
         if (y_hi >= 27.5)                                              // erfc(27,5)/2 < 2^-1090 (arrondi à 0 ; sous-normal jusqu'à 27,25)
             return {0.0, 0.0, 0};
@@ -186,9 +186,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
             if (ay < 0x1p-900)
                 return {1.0, 0.0, -1};
             auto const [e_hi, e_lo] = sd::erf_small(y_hi);
-            double const derivative = sd::fmul(sd::fmul(y_lo, sd::two_over_sqrt_pi_hi), 1.0 - sd::fmul(y_hi, y_hi));
-            auto const [s, s_error] = sd::two_sum(0.5, -sd::fmul(e_hi, 0.5));
-            auto const [h, l] = sd::fast_two_sum(s, s_error - sd::fmul(e_lo + derivative, 0.5));
+            double const derivative = sd::unfused_mul(sd::unfused_mul(y_lo, sd::two_over_sqrt_pi_hi), 1.0 - sd::unfused_mul(y_hi, y_hi));
+            auto const [s, s_error] = sd::two_sum(0.5, -sd::unfused_mul(e_hi, 0.5));
+            auto const [h, l] = sd::fast_two_sum(s, s_error - sd::unfused_mul(e_lo + derivative, 0.5));
             return normalized(h, l);
         }
         if (y_hi <= -6.5)                                              // 1 − erfc(6,5)/2, erfc(6,5) < 2^-64
@@ -206,8 +206,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         auto const [hi, lo, e] = sd::erfc_scaled(ay);
         auto const [f_hi, f_lo] = sd::erfc_factor(ay);
         (void)f_lo;
-        double const correction = sd::fmul(shift, sd::two_over_sqrt_pi_hi) / f_hi;
-        scaled const half = normalized(hi, lo - sd::fmul(hi + lo, correction), e - 1);
+        double const correction = sd::unfused_mul(shift, sd::two_over_sqrt_pi_hi) / f_hi;
+        scaled const half = normalized(hi, lo - sd::unfused_mul(hi + lo, correction), e - 1);
         if (y_hi > 0)
             return half;
         auto const [c_hi, c_lo] = unscaled(half);

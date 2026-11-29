@@ -23,7 +23,7 @@
 
 #include <wsl/probability/affine.hpp>
 #include <wsl/probability/law.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <concepts>
 #include <functional>
@@ -167,7 +167,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
             if (!(y >= lo && y <= up))
                 return y == y ? value_type(0) : y;
             double const d = std::invoke(Y.m_.inverse_derivative, y);
-            return static_cast<value_type>(detail::sd::fmul(double(wsl::probability::pdf(Y.law_, Y.inverse(y))), d < 0 ? -d : d));
+            return static_cast<value_type>(detail::sd::unfused_mul(double(wsl::probability::pdf(Y.law_, Y.inverse(y))), d < 0 ? -d : d));
         }
         constexpr value_type log_pdf(value_type y) const
             requires M::has_derivative && requires(L const& X, T x) { wsl::probability::log_pdf(X, x); }

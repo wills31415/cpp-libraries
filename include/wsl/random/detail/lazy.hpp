@@ -27,7 +27,7 @@
 // exactement selon la loi. Une voie rapide en double-double décide presque
 // toujours ; la voie exacte, en grands entiers, tranche les cas serrés.
 
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 #include <wsl/random/detail/big.hpp>
 #include <wsl/random/uniform.hpp>
 #include <wsl/floating_point_arithmetic/detail/primitives.hpp>
@@ -145,20 +145,20 @@ namespace wsl::inline WSL_DEFAULTS::random::detail
         if (e1.fraction.size() == 1 && e2.fraction.size() == 1 && e1.integer < (1u << 20) && e2.integer < (1u << 20))
         {
             namespace sd = random::detail::sd;                             // produits protégés de la contraction :
-            double const u1 = sd::fmul(static_cast<double>(e1.fraction.word(0) >> 11), 0x1p-53);   // la décision, donc
-            double const u2 = sd::fmul(static_cast<double>(e2.fraction.word(0) >> 11), 0x1p-53);   // le nombre de mots tirés,
+            double const u1 = sd::unfused_mul(static_cast<double>(e1.fraction.word(0) >> 11), 0x1p-53);   // la décision, donc
+            double const u2 = sd::unfused_mul(static_cast<double>(e2.fraction.word(0) >> 11), 0x1p-53);   // le nombre de mots tirés,
             // en dépend (u₁ par défaut, à 2^-53 près)
             double const t_low = static_cast<double>(e1.integer) - 1.0 + u1;
             double const t_high = t_low + 0x1p-52;
-            double const square_low = e1.integer >= 1 ? sd::fmul(t_low, t_low) : sd::fmul(t_high, t_high);
-            double const square_high = e1.integer >= 1 ? sd::fmul(t_high, t_high) : sd::fmul(t_low, t_low);
-            double const g_low = sd::fmul(0.5, square_low), g_high = sd::fmul(0.5, square_high);
+            double const square_low = e1.integer >= 1 ? sd::unfused_mul(t_low, t_low) : sd::unfused_mul(t_high, t_high);
+            double const square_high = e1.integer >= 1 ? sd::unfused_mul(t_high, t_high) : sd::unfused_mul(t_low, t_low);
+            double const g_low = sd::unfused_mul(0.5, square_low), g_high = sd::unfused_mul(0.5, square_high);
             double const e_low = static_cast<double>(e2.integer) + u2;
             double const e_high = e_low + 0x1p-52;
             double const margin = 0x1p-40;
-            if (e_low > sd::fmul(g_high, 1 + margin) + 0x1p-60)
+            if (e_low > sd::unfused_mul(g_high, 1 + margin) + 0x1p-60)
                 return true;
-            if (sd::fmul(e_high, 1 + margin) + 0x1p-60 < g_low)
+            if (sd::unfused_mul(e_high, 1 + margin) + 0x1p-60 < g_low)
                 return false;
         }
         for (;;)
@@ -330,15 +330,15 @@ namespace wsl::inline WSL_DEFAULTS::random::detail
 
         // V = k + c · 2^-65, c = 2A + 1 (milieu), c = c₁ 2^12 + c₀ : somme exacte, puis reste.
         sd::uint128 const c = (sd::uint128{v.fraction.word(0)} << 1) | 1;
-        double const c1 = sd::fmul(static_cast<double>(static_cast<std::uint64_t>(c >> 12)), 0x1p-53);
-        double const c0 = sd::fmul(static_cast<double>(static_cast<std::uint64_t>(c & 0xfff)), 0x1p-65);
+        double const c1 = sd::unfused_mul(static_cast<double>(static_cast<std::uint64_t>(c >> 12)), 0x1p-53);
+        double const c0 = sd::unfused_mul(static_cast<double>(static_cast<std::uint64_t>(c & 0xfff)), 0x1p-65);
         auto const [v_hi, v_error] = sd::two_sum(static_cast<double>(v.integer), c1);
         double const v_lo = v_error + c0;
 
         // t = σ V / Q en double-double.
         auto const [p, p_error] = sd::two_product(sigma, v_hi);
-        auto const [t_hi, t_lo] = sigma_lo == 0 ? sd::fast_two_sum(p, p_error + sd::fmul(sigma, v_lo))
-                                                : sd::fast_two_sum(p, p_error + (sd::fmul(sigma, v_lo) + sd::fmul(sigma_lo, v_hi)));
+        auto const [t_hi, t_lo] = sigma_lo == 0 ? sd::fast_two_sum(p, p_error + sd::unfused_mul(sigma, v_lo))
+                                                : sd::fast_two_sum(p, p_error + (sd::unfused_mul(sigma, v_lo) + sd::unfused_mul(sigma_lo, v_hi)));
         double q_hi = t_hi, q_lo = t_lo;
         if (divisor != 1.0)
         {
@@ -358,8 +358,8 @@ namespace wsl::inline WSL_DEFAULTS::random::detail
         auto const [s, s_error] = sd::two_sum(mu, q_hi);
         auto const [y_hi, y_lo] = sd::fast_two_sum(s, s_error + q_lo);
         double const magnitude_bound = (mu < 0 ? -mu : mu) + (q_hi < 0 ? -q_hi : q_hi);
-        double const half_width = sd::fmul(sd::fmul(sigma, 0x1p-65) / divisor, 1 + 0x1p-20);
-        double const bound = half_width + sd::fmul(magnitude_bound, 0x1p-95);
+        double const half_width = sd::unfused_mul(sd::unfused_mul(sigma, 0x1p-65) / divisor, 1 + 0x1p-20);
+        double const bound = half_width + sd::unfused_mul(magnitude_bound, 0x1p-95);
 
         // Cellule d'arrondi de r = T(y) : [r − bas/2, r + haut/2], à l'écart d'une marge.
         auto const r = static_cast<T>(y_hi);
@@ -373,7 +373,7 @@ namespace wsl::inline WSL_DEFAULTS::random::detail
         if (r < 0)
             deviation = -deviation;                                         // écart vers l'extérieur
         double const margin = 1 - 0x1p-30;
-        if (deviation + bound < sd::fmul(up * 0.5, margin) && bound - deviation < sd::fmul(down * 0.5, margin))
+        if (deviation + bound < sd::unfused_mul(up * 0.5, margin) && bound - deviation < sd::unfused_mul(down * 0.5, margin))
         {
             result = r;
             return true;

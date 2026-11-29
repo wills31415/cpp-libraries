@@ -24,7 +24,7 @@
 #include <wsl/probability/detail/discrete.hpp>
 #include <wsl/probability/detail/loader.hpp>
 #include <wsl/probability/law.hpp>
-#include <wsl/random/detail/portable_math.hpp>
+#include <wsl/random/detail/float_math.hpp>
 
 #include <cstdint>
 #include <limits>
@@ -60,20 +60,20 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             pp_ = pp;
             if (n_ == 0 || pp == 0)
                 return;
-            if (sd::fmul(n, pp) < 10)
+            if (sd::unfused_mul(n, pp) < 10)
             {
-                start_ = wsl::random::detail::pm::exp(sd::fmul(n, wsl::random::detail::pm::log1p(-pp)));
+                start_ = wsl::random::detail::pm::exp(sd::unfused_mul(n, wsl::random::detail::pm::log1p(-pp)));
                 ratio_ = pp / qq;
                 return;
             }
-            double const spq = wsl::random::detail::pm::sqrt(sd::fmul(sd::fmul(n, pp), qq));
-            b_ = 1.15 + sd::fmul(2.53, spq);
-            a_ = (-0.0873 + sd::fmul(0.0248, b_)) + sd::fmul(0.01, pp);
-            c_ = sd::fmul(n, pp) + 0.5;
+            double const spq = wsl::random::detail::pm::sqrt(sd::unfused_mul(sd::unfused_mul(n, pp), qq));
+            b_ = 1.15 + sd::unfused_mul(2.53, spq);
+            a_ = (-0.0873 + sd::unfused_mul(0.0248, b_)) + sd::unfused_mul(0.01, pp);
+            c_ = sd::unfused_mul(n, pp) + 0.5;
             vr_ = 0.92 - 4.2 / b_;
-            alpha_ = sd::fmul(2.83 + 5.1 / b_, spq);
+            alpha_ = sd::unfused_mul(2.83 + 5.1 / b_, spq);
             lpq_ = wsl::random::detail::pm::log(pp / qq);
-            m_ = detail::floor_nonnegative(sd::fmul(n + 1, pp));
+            m_ = detail::floor_nonnegative(sd::unfused_mul(n + 1, pp));
             h_ = wsl::random::detail::pm::lgamma(m_ + 1) + wsl::random::detail::pm::lgamma((n - m_) + 1);
         }
 
@@ -81,7 +81,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr double p() const noexcept { return p_; }
         constexpr interval<I> support() const noexcept { return {I(0), n_}; }
 
-        constexpr double mean() const noexcept { return detail::sd::fmul(static_cast<double>(n_), p_); }
+        constexpr double mean() const noexcept { return detail::sd::unfused_mul(static_cast<double>(n_), p_); }
         // n p (1 − p).
         constexpr double variance() const noexcept
         {
@@ -92,7 +92,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
         constexpr I mode() const noexcept
         {
-            double const m = detail::floor_nonnegative(detail::sd::fmul(static_cast<double>(n_) + 1, p_));
+            double const m = detail::floor_nonnegative(detail::sd::unfused_mul(static_cast<double>(n_) + 1, p_));
             return m > static_cast<double>(n_) ? n_ : static_cast<I>(m);
         }
         constexpr double skewness() const noexcept
@@ -100,14 +100,14 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             if (n_ == 0 || p_ == 0 || p_ == 1)                              // loi dégénérée : 0/0
                 return std::numeric_limits<double>::quiet_NaN();
             double const q = 1 - p_;
-            return (q - p_) / wsl::random::detail::pm::sqrt(detail::sd::fmul(detail::sd::fmul(static_cast<double>(n_), p_), q));
+            return (q - p_) / wsl::random::detail::pm::sqrt(detail::sd::unfused_mul(detail::sd::unfused_mul(static_cast<double>(n_), p_), q));
         }
         constexpr double excess_kurtosis() const noexcept
         {
             if (n_ == 0 || p_ == 0 || p_ == 1)
                 return std::numeric_limits<double>::quiet_NaN();
-            double const pq = detail::sd::fmul(p_, 1 - p_);
-            return (1 - detail::sd::fmul(6.0, pq)) / detail::sd::fmul(static_cast<double>(n_), pq);
+            double const pq = detail::sd::unfused_mul(p_, 1 - p_);
+            return (1 - detail::sd::unfused_mul(6.0, pq)) / detail::sd::unfused_mul(static_cast<double>(n_), pq);
         }
 
         constexpr double pmf(I k) const noexcept
@@ -178,9 +178,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return X.n_;
             double const n = static_cast<double>(X.n_), q = 1 - X.p_;
             double const z = detail::normal_quantile_guess(u);
-            double const mean = sd::fmul(n, X.p_);
-            double guess = (mean + sd::fmul(z, wsl::random::detail::pm::sqrt(sd::fmul(mean, q))))
-                         + sd::fmul(sd::fmul(z, z) - 1.0, q - X.p_) / 6;     // Cornish–Fisher
+            double const mean = sd::unfused_mul(n, X.p_);
+            double guess = (mean + sd::unfused_mul(z, wsl::random::detail::pm::sqrt(sd::unfused_mul(mean, q))))
+                         + sd::unfused_mul(sd::unfused_mul(z, z) - 1.0, q - X.p_) / 6;     // Cornish–Fisher
             guess = guess < 0 ? 0 : guess > n ? n : guess;
             auto const ge = [&](I k) {                                      // P(X <= k) >= u
                 if (k >= X.n_)
@@ -206,7 +206,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 double probability = X.start_, sum = probability;
                 while (u > sum && k < X.n_ && probability > 0)
                 {
-                    probability = sd::fmul(sd::fmul(probability, X.ratio_), static_cast<double>(X.n_ - k)) / static_cast<double>(k + 1);
+                    probability = sd::unfused_mul(sd::unfused_mul(probability, X.ratio_), static_cast<double>(X.n_ - k)) / static_cast<double>(k + 1);
                     ++k;
                     sum = sum + probability;
                 }
@@ -220,7 +220,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                     double const us = 0.5 - (u < 0 ? -u : u);
                     if (us == 0)
                         continue;
-                    double const kd = sd::fmul(sd::fmul(2.0, X.a_) / us + X.b_, u) + X.c_;
+                    double const kd = sd::unfused_mul(sd::unfused_mul(2.0, X.a_) / us + X.b_, u) + X.c_;
                     if (!(kd >= 0) || kd >= n + 1)
                         continue;
                     double const kf = detail::floor_nonnegative(kd);
@@ -229,9 +229,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                         k = static_cast<I>(kf);
                         break;
                     }
-                    v = wsl::random::detail::pm::log(sd::fmul(v, X.alpha_) / (X.a_ / sd::fmul(us, us) + X.b_));
+                    v = wsl::random::detail::pm::log(sd::unfused_mul(v, X.alpha_) / (X.a_ / sd::unfused_mul(us, us) + X.b_));
                     double const bound = (X.h_ - wsl::random::detail::pm::lgamma(kf + 1)) - wsl::random::detail::pm::lgamma((n - kf) + 1)
-                                       + sd::fmul(kf - X.m_, X.lpq_);
+                                       + sd::unfused_mul(kf - X.m_, X.lpq_);
                     if (v <= bound)
                     {
                         k = static_cast<I>(kf);
@@ -259,7 +259,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto const [q, q_error] = sd::two_sum(1.0, -p_);
             auto const np = detail::product(n, p_);
             auto const [nq1, nq1_error] = detail::product(n, q);
-            auto const [nq_hi, nq_lo] = sd::fast_two_sum(nq1, nq1_error + sd::fmul(n, q_error));
+            auto const [nq_hi, nq_lo] = sd::fast_two_sum(nq1, nq1_error + sd::unfused_mul(n, q_error));
             auto e = detail::stirling_error(n);
             e = detail::sum(e, detail::negated(detail::stirling_error(x)));
             e = detail::sum(e, detail::negated(detail::stirling_error(y)));

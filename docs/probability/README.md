@@ -37,8 +37,10 @@ mesurée sous 0,51 ulp, contre des références mpmath.
 `X(g)` prend la variante approchée de la loi si elle en a une, son seul tirage sinon ;
 `X(g, wsl::exact)` demande le tirage exact (arrondi correct d'un tirage réel exact, nombre de
 bits consommés fixé), **refusé à la compilation** pour une loi qui n'en a pas
-(`L::sampling` le dit). Les lois sont portables au bit près dans tous les modes (décision 42 :
-leur version déterministe viendra plus tard).
+(`L::sampling` le dit). Reproductibilité (décision 51) : à build égal, mêmes tirages et mêmes
+valeurs ; d'une plateforme à l'autre, les tirages **exacts** restent identiques au bit près
+(nombre de mots consommés compris), les tirages approchés et les fonctions des lois peuvent
+différer d'un arrondi (une décision de rejet peut alors basculer et décaler la suite).
 
 ## Algèbre des lois et variables aléatoires
 
