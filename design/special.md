@@ -236,7 +236,14 @@ constante, une racine entière chiffre par chiffre (entiers 128 bits) rend les m
 (vérifié sur 3 millions de doubles). `cbrt` : approximation par les bits (2⁻⁵), deux
 itérations de Halley (2⁻⁴⁵), un pas de Newton à résidu exact (2⁻⁸⁹). `hypot` : mise à
 l'échelle par une puissance de 2, a² + b² en double-double, racine corrigée de son
-résidu exact.
+résidu exact. Arrondi correct (`wsl::exact`, 2026-11-29) : test d'arrondi sur le
+double-double y + δ du pas de Newton, borne ε = 2ρ² + 2⁻⁵²ρ + 2⁻⁹⁵ lue sur le résidu
+(ρ = |z − y³|/z ; l'erreur du pas exact vaut e²(3 + 2e)/(3(1 + e)²)) pour `cbrt`, 2⁻⁹⁵ pour
+`hypot` ; sinon décision exacte : le candidat comparé aux milieux de ses voisins en virgule fixe
+sans arrondi (m³ contre z sur 3 mots, m² contre a² + b² sur 4 mots), au pair en cas d'égalité
+(`hypot` seulement : le cube d'un milieu n'est jamais un double), et `hypot` sous-normal en
+entiers 128 bits (l'approchée y arrondit deux fois). Coût : `cbrt` 34 ns (20 approchée),
+`hypot` 18 ns (15) ; la décision exacte seule coûte 0,7 à 0,9 µs.
 
 Fonction d'erreur : une seule table, celle de F(x) = e^{x²} erfc(x), lisse et lentement
 variable (≈ 1/(x√π)) : 78 morceaux de 1/4 à 28 (largeur 1/8 sous 4, 1/2 au-delà), Taylor

@@ -48,6 +48,15 @@ namespace
         check<float>("atan float exacte", reference_data::atan_float, [](float x) { return ef::atan(x, Mode{}, wsl::exact); }, 0.5);
         check2<double>("atan2 double exacte", reference_data::atan2_double, [](double y, double x) { return ef::atan2(y, x, Mode{}, wsl::exact); }, 0.5);
         check2<float>("atan2 float exacte", reference_data::atan2_float, [](float y, float x) { return ef::atan2(y, x, Mode{}, wsl::exact); }, 0.5);
+        check<double>("cbrt double exacte", reference_data::cbrt_double, [](double x) { return ef::cbrt(x, Mode{}, wsl::exact); }, 0.5);
+        check<float>("cbrt float exacte", reference_data::cbrt_float, [](float x) { return ef::cbrt(x, Mode{}, wsl::exact); }, 0.5);
+        check2<double>("hypot double exacte", reference_data::hypot_double, [](double x, double y) { return ef::hypot(x, y, Mode{}, wsl::exact); }, 0.5);
+        check2<float>("hypot float exacte", reference_data::hypot_float, [](float x, float y) { return ef::hypot(x, y, Mode{}, wsl::exact); }, 0.5);
+        // Décision exacte seule (sans la voie rapide, qui tranche presque tout) : sur tous les points.
+        check<double>("cbrt double décision", reference_data::cbrt_double, [](double x) { return ef::detail::cbrt_correct<double, Mode>(x); }, 0.5);
+        check<float>("cbrt float décision", reference_data::cbrt_float, [](float x) { return ef::detail::cbrt_correct<float, Mode>(x); }, 0.5);
+        check2<double>("hypot double décision", reference_data::hypot_double, [](double x, double y) { return ef::detail::hypot_correct<double, Mode>(x, y); }, 0.5);
+        check2<float>("hypot float décision", reference_data::hypot_float, [](float x, float y) { return ef::detail::hypot_correct<float, Mode>(x, y); }, 0.5);
         check<double>("log double", reference_data::log_double, [](double x) { return ef::log(x, Mode{}); }, 0.51);
         check<float>("log float", reference_data::log_float, [](float x) { return ef::log(x, Mode{}); }, 0.5 + 0x1p-28);
         check<double>("log2 double", reference_data::log2_double, [](double x) { return ef::log2(x, Mode{}); }, 0.51);
@@ -76,7 +85,7 @@ namespace
 }
 
 // Les étiquettes : défaut, explicites ; wsl::exact accepté par exp, exp2, expm1, log, log2,
-// log10, log1p, sin, cos, tan, atan, atan2 (correctement arrondies), refusé par les autres.
+// log10, log1p, sin, cos, tan, atan, atan2, cbrt, hypot (correctement arrondies), refusé par pow.
 static_assert(ef::exp(0.0) == 1.0 && ef::exp(0.0, wsl::portable) == 1.0 && ef::exp(0.0, wsl::deterministic) == 1.0);
 static_assert(ef::exp(1.0, wsl::portable) == 0x1.5bf0a8b145769p+1);
 static_assert(ef::exp(1.0, wsl::portable, wsl::approximate) == ef::exp(1.0, wsl::approximate, wsl::portable));
@@ -94,6 +103,11 @@ template <class... M>
 constexpr bool sqrt_accepts = requires { ef::sqrt(2.0, M{}...); };
 static_assert(sqrt_accepts<wsl::exact_t> && sqrt_accepts<wsl::exact_t, wsl::portable_t>);   // sqrt l'est
 static_assert(ef::sqrt(2.0, wsl::exact) == 0x1.6a09e667f3bcdp+0);
+static_assert(ef::cbrt(27.0, wsl::exact) == 3.0 && ef::cbrt(-0x1p-1074, wsl::exact) == -0x1p-358 && ef::cbrt(2.0, wsl::exact) == 0x1.428a2f98d728bp+0
+              && ef::cbrt(8.0f, wsl::exact) == 2.0f && ef::hypot(3.0, 4.0, wsl::exact) == 5.0);
+// Milieu exact (triplet de Pythagore, c impair sur 54 bits) : arrondi au pair, c − 1.
+static_assert(ef::hypot(0x1888a275aeb543p0, 0x182ecaddb65b7cp0, wsl::exact) == 0x2272dc059bf6c4p0);
+static_assert(ef::hypot(0x1p-1074, 0x1p-1074, wsl::exact) == 0x1p-1074 && ef::hypot(0x3p-1074, 0x4p-1074, wsl::exact) == 0x5p-1074);
 
 int main()
 {

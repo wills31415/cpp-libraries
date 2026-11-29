@@ -6,6 +6,15 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+### elementary_functions
+- Nouveauté : **`cbrt` et `hypot` correctement arrondies** sur `wsl::exact`, en `double` et en
+  `float`. Voie rapide : test d'arrondi sur le pas de Newton à résidu exact (borne lue sur le
+  résidu pour `cbrt`) ; cas indécis : comparaison exacte aux milieux en virgule fixe (m³ contre
+  x, m² contre x² + y²), milieux exacts de `hypot` (triplets de Pythagore) arrondis au pair,
+  `hypot` sous-normal en entiers. Coût mesuré : `cbrt` exacte 34 ns (20 approchée), `hypot`
+  18 ns (15). La version approchée de `hypot` arrondit deux fois quand le résultat est
+  sous-normal (73 cas sur 2 millions de tirages) : la version exacte, non.
+
 ### Toutes les bibliothèques
 - Références des fonctions : une famille par module de `tools/elementary_functions/references/`
   (11 familles, chacune avec sa graine), comme les lois ; `generate.py` ne fait plus que les tables.

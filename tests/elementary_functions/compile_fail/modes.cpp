@@ -3,19 +3,17 @@
 
 // ERREUR 1 : pas de version exacte
 // ERREUR 2 : pas de version exacte
-// ERREUR 3 : pas de version exacte
 
 namespace ef = wsl::elementary_functions;
 
 double f(double x)
 {
 #if CASE == 1
-    return ef::cbrt(x, wsl::exact);                    // erreur < 0,51 ulp : pas l'arrondi correct
+    return ef::pow(x, 2.0, wsl::exact);                // erreur < 0,51 ulp : pas l'arrondi correct
 #elif CASE == 2
-    return ef::hypot(x, x, wsl::portable, wsl::exact);
-#elif CASE == 3
-    return ef::pow(x, 2.0, wsl::exact);
+    return ef::pow(x, x, wsl::portable, wsl::exact);
 #else
-    return ef::sqrt(x, wsl::exact) + ef::sin(x, wsl::exact) + ef::exp(x, wsl::approximate);   // sqrt et sin le sont
+    return ef::sqrt(x, wsl::exact) + ef::sin(x, wsl::exact) + ef::cbrt(x, wsl::exact)    // exactes
+         + ef::hypot(x, x, wsl::portable, wsl::exact) + ef::exp(x, wsl::approximate);
 #endif
 }
