@@ -245,6 +245,21 @@ sans arrondi (m³ contre z sur 3 mots, m² contre a² + b² sur 4 mots), au pair
 entiers 128 bits (l'approchée y arrondit deux fois). Coût : `cbrt` 34 ns (20 approchée),
 `hypot` 18 ns (15) ; la décision exacte seule coûte 0,7 à 0,9 µs.
 
+`pow` correctement arrondie (`wsl::exact`, 2026-11-29). Voie rapide : a = y log x en
+double-double, d'erreur 2⁻⁶⁶|a| + 2⁻⁷⁶|y| (la borne retenue pour `log_accurate`, voie rapide
+de `log`), exp(a) par le noyau double-double de `exp` (2⁻⁶⁴), a_lo replié dans la réduction ;
+ε = 2⁻⁶⁴ + 2⁻⁶⁵|a| + 2⁻⁷⁵|y|. Milieux exacts : x^y = M 2^f (M impair) n'est un milieu que si
+y = Y 2^s avec s ≥ −5 et 0 < y ≤ 35 (x = m 2^e, m impair ≥ 3, puissance 2^-s-ième exacte, et
+m^y < 2⁵⁵) ; test en entiers (racines de Newton, puissance en 128 bits), voisin pair rendu.
+C'est le seul cas où la boucle de Ziv ne s'arrêterait pas (une valeur exactement
+représentable ne gêne pas : ses bornes s'arrondissent pareil). Voie précise : log x par les
+deux voies de la voie précise de `log` (relative près de 1), produit par la mantisse de y en
+virgule fixe, décalé de 2^T (T ≤ 14), puis exp avec la borne de l'erreur de a. float : l'arrondi
+correct en double, puis vers float, et voie précise en float si ce double est un milieu de
+floats qui n'est pas la valeur exacte. Coût : 70 ns (48 approchée) pour x, y dans [0,5 ; 2],
+202 ns (48) dans [0,01 ; 100], où |a| grand fait échouer la voie rapide une fois sur dix
+(borne relative de log à resserrer : ticket #32).
+
 Fonction d'erreur : une seule table, celle de F(x) = e^{x²} erfc(x), lisse et lentement
 variable (≈ 1/(x√π)) : 78 morceaux de 1/4 à 28 (largeur 1/8 sous 4, 1/2 au-delà), Taylor
 de degré 15 autour du milieu, reste vérifié sous 2⁻⁶⁶ par le générateur. Les coefficients

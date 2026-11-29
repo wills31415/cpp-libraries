@@ -345,6 +345,205 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions::detail::accurate
     template <binary_format Format, int L>
     constexpr decision log1p_at(double x) noexcept { return log_at<Format, log_base::e, L>(x, true); }
 
+    // ---- pow -----------------------------------------------------------------------------
+    //
+    // x^y = exp(a), a = y log x, x > 0 fini ≠ 1, y fini (|y| >= 2^-64), |a| <= 746 (l'appelant
+    // rend 0 ou ∞ au-delà). log x = V 2^G, V >= 0 (signe à part), par les deux voies de log_at :
+    // près de 1 (e = 0, |t| < 2^-4), V = h(t) M en relatif (t = M 2^G), erreur ≤ 513 u ; sinon
+    // V = |log x|, G = 0, erreur ≤ 2100 u. a = (M_y V) 2^T, T = q_y + 53 + G, M_y la mantisse de y
+    // (exacte) : |M_y V| >= 2^-5,1 et |a| < 2^9,6, donc T ≤ 14 ; décalage à gauche : erreur
+    // multipliée par 2^T ; à droite : une unité de plus. exp(a) = 2^k exp(r), r = a − k ln 2,
+    // erreur de r ≤ e_a + 1101 u ; exp_kernel : erreur relative ≤ 1,01 e_r + 2^18 u, valeur < 2 :
+    // E ≤ 3 e_r + 2^19 u.
+
+    // a · 2^s, 0 <= s < 64, |a 2^s| < 2^15 : exact.
+    template <int L>
+    constexpr fixed<L> shift_left(fixed<L> const& a, int s) noexcept
+    {
+        if (s == 0)
+            return a;
+        fixed<L> r;
+        for (int i = 0; i < L; ++i)
+            r.w[i] = (a.w[i] << s) | (i + 1 < L ? a.w[i + 1] >> (64 - s) : 0);
+        r.negative = a.negative;
+        return r;
+    }
+
+    // Valeur approchée (double) d'un nombre en virgule fixe, |a| < 2^15.
+    template <int L>
+    constexpr double approximate(fixed<L> const& a) noexcept
+    {
+        double r = 0;
+        for (int i = 0; i < 2 && i < L; ++i)
+            r += static_cast<double>(a.w[i]) * (i == 0 ? 0x1p-48 : 0x1p-112);
+        return a.negative ? -r : r;
+    }
+
+    template <binary_format Format, int L>
+    constexpr decision pow_at(double x, double y) noexcept
+    {
+        // log x, comme log_at (argument x lui-même).
+        double whole = x;
+        int bias = 0;
+        if (whole < 0x1p-1022)                                      // sous-normal : · 2^64, exact
+        {
+            whole *= 0x1p64;
+            bias = 64;
+        }
+        std::uint64_t const wb = std::bit_cast<std::uint64_t>(whole);
+        int e = static_cast<int>(wb >> 52) - 1023 - bias;
+        if ((wb & ((std::uint64_t{1} << 52) - 1)) > 0x6a09e667f3bcdull)   // mantisse > √2 : m/2
+            ++e;
+        fixed<L> const m = from_double<L>(scale_exact(x, -e));     // exact
+        fixed<L> const one = from_integer<L>(1);
+        fixed<L> const t = subtract(m, one);
+        fixed<L> V;
+        int G = 0;
+        std::uint64_t error_v = 0;
+        bool log_negative = false;
+        if (e == 0 && compare_magnitude(t, shift_right(one, 4)) < 0)
+        {
+            double const td = x - 1.0;                              // exact (Sterbenz)
+            fixed<L> const T = from_double<L>(td);
+            fixed<L> power = one, h = one;
+            for (std::uint64_t n = 1; !power.is_zero(); ++n)
+            {
+                power = multiply(power, T);
+                power.negative = !power.negative && !power.is_zero();   // (−t)^n
+                h = add(h, divide(power, n + 1));
+            }
+            int q = 0;
+            fixed<L> const M = normalized_mantissa<L>(td < 0 ? -td : td, q);
+            V = multiply(h, M);
+            G = q + 53;
+            error_v = 513;
+            log_negative = td < 0;
+        }
+        else
+        {
+            fixed<L> const s = divide(t, add(m, one));
+            fixed<L> const s2 = multiply(s, s);
+            fixed<L> power = s, sum = s;
+            for (std::uint64_t n = 1; !power.is_zero(); ++n)
+            {
+                power = multiply(power, s2);
+                sum = add(sum, divide(power, 2 * n + 1));
+            }
+            fixed<L> value = add(sum, sum);
+            if (e != 0)
+            {
+                fixed<L> el = multiply(from_integer<L>(e < 0 ? -e : e), ln2<L>());
+                el.negative = e < 0;
+                value = add(el, value);
+            }
+            log_negative = value.negative;
+            value.negative = false;
+            V = value;
+            error_v = 2100;
+        }
+
+        // a = y log x.
+        int qy = 0;
+        fixed<L> P = multiply(normalized_mantissa<L>(y < 0 ? -y : y, qy), V);
+        int const T = qy + 53 + G;
+        std::uint64_t error_a = 0;
+        if (T >= 0)
+        {
+            P = shift_left(P, T);
+            error_a = (error_v + 1) << T;
+        }
+        else
+        {
+            P = -T < fixed<L>::fraction_bits ? shift_right(P, -T) : fixed<L>{};
+            error_a = error_v + 2;
+        }
+        P.negative = (log_negative != (y < 0)) && !P.is_zero();
+
+        // exp(a) = 2^k exp(r), k = floor(a / ln 2).
+        fixed<L> const LN2 = ln2<L>();
+        double const estimate = approximate(P) * 1.4426950408889634;
+        std::int64_t k = static_cast<std::int64_t>(estimate) - (estimate < 0 ? 1 : 0);
+        fixed<L> r;
+        for (;;)
+        {
+            fixed<L> kl = multiply(from_integer<L>(k < 0 ? -k : k), LN2);
+            kl.negative = k < 0 && !kl.is_zero();
+            r = subtract(P, kl);
+            if (r.negative)
+                --k;
+            else if (compare_magnitude(r, LN2) >= 0)
+                ++k;
+            else
+                break;
+        }
+        return decide<Format>(exp_kernel(r), 3 * (error_a + 1101) + error_units, static_cast<int>(k));
+    }
+
+    // x^y exactement au milieu de deux flottants du format (x > 0 fini, y fini) ? Alors decided et
+    // les bits du voisin pair (arrondi au pair). Seuls cas où la boucle de Ziv ne s'arrêterait pas.
+    // x = m 2^e, y = Y 2^s (m, Y impairs) : x^y dyadique de mantisse impaire M ⇒ y > 0, m > 1 ;
+    // pour s < 0, m doit être une puissance 2^-s-ième, donc m^(2^-s) < 2^53 avec m >= 3 : s >= −5 ;
+    // M = m^y < 2^(p + 1) avec m >= 3 : y ≤ 35. Milieu : M 2^f, f un cran sous l'ulp de la valeur.
+    template <binary_format Format>
+    constexpr decision pow_midpoint(double x, double y) noexcept
+    {
+        if (!(y > 0) || y > 35)
+            return {false, 0};
+        auto odd_part = [](double v, int& exponent) {               // v = odd 2^exponent, v > 0
+            std::uint64_t const b = std::bit_cast<std::uint64_t>(v);
+            int const biased = static_cast<int>(b >> 52);
+            std::uint64_t m = biased == 0 ? (b & ((std::uint64_t{1} << 52) - 1)) : ((b & ((std::uint64_t{1} << 52) - 1)) | (std::uint64_t{1} << 52));
+            exponent = biased == 0 ? -1074 : biased - 1075;
+            int const zeros = std::countr_zero(m);
+            exponent += zeros;
+            return m >> zeros;
+        };
+        int s = 0, e = 0;
+        std::uint64_t const Y = odd_part(y, s);
+        std::uint64_t m = odd_part(x, e);
+        if (s < -5 || m == 1)
+            return {false, 0};
+        for (int i = 0; i < -s; ++i)                                // racine 2^-s-ième, exacte ou rien
+        {
+            if (e % 2 != 0)
+                return {false, 0};
+            std::uint64_t r = m, next = (m + 1) / 2;                // racine entière (Newton)
+            while (next < r)
+            {
+                r = next;
+                next = (r + m / r) / 2;
+            }
+            if (r * r != m)
+                return {false, 0};
+            m = r;
+            e /= 2;
+        }
+        std::uint64_t const n = s > 0 ? Y << s : Y;                 // exposant entier, ≤ 35
+        constexpr uint128 limit = uint128{1} << (Format.precision + 1);
+        uint128 M = 1;
+        for (std::uint64_t i = 0; i < n; ++i)
+        {
+            M *= m;
+            if (M >= limit)
+                return {false, 0};
+        }
+        int const f = e * static_cast<int>(n);
+        int const width = 64 - std::countl_zero(static_cast<std::uint64_t>(M));   // M < 2^(p + 1)
+        int const top = f + width - 1;                              // 2^top <= M 2^f < 2^(top+1)
+        int const unit = top - (Format.precision - 1) > Format.min_exponent - (Format.precision - 1)
+                       ? top - (Format.precision - 1) : Format.min_exponent - (Format.precision - 1);
+        if (f != unit - 1)
+            return {false, 0};
+        // Voisins K 2^(f+1), K = (M ± 1)/2 : le pair.
+        auto const low = static_cast<std::uint64_t>((M - 1) / 2);
+        std::uint64_t const K = low % 2 == 0 ? low : low + 1;
+        // K 2^(f+1) au format, par l'arrondi (exact ici) de la virgule fixe : K < 2^(p+1) <= 2^54.
+        fixed<2> V;
+        V.w[0] = K >> 6;                                            // K 2^-54 : bits 48 − 54 = −6
+        V.w[1] = K << 58;
+        return {true, round_nearest<Format>(V, f + 1 + 54)};
+    }
+
     // ---- Trigonométrie ------------------------------------------------------------------
     //
     // x > 0 : y = x · 2/π modulo 4 par une fenêtre des bits de 2/π (table de 2560 bits : les bits
@@ -711,6 +910,20 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions::detail::accurate
     WSL_EF_ZIV(cos)
     WSL_EF_ZIV(tan)
     WSL_EF_ZIV(atan)
+
+    template <binary_format Format>
+    constexpr std::uint64_t pow(double x, double y) noexcept
+    {
+        if (auto const d = pow_at<Format, 2>(x, y); d.decided)
+            return d.bits;
+        if (auto const d = pow_at<Format, 4>(x, y); d.decided)
+            return d.bits;
+        if (auto const d = pow_at<Format, 6>(x, y); d.decided)
+            return d.bits;
+        if (auto const d = pow_at<Format, 12>(x, y); d.decided)
+            return d.bits;
+        return pow_at<Format, 16>(x, y).bits;
+    }
 
     template <binary_format Format>
     constexpr std::uint64_t atan2(double y, double x) noexcept

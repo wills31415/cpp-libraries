@@ -7,6 +7,13 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 ## [Non publié]
 
 ### elementary_functions
+- Nouveauté : **`pow` correctement arrondie** sur `wsl::exact`, en `double` et en `float` :
+  toutes les fonctions élémentaires le sont désormais. Voie rapide : y log x et exp en
+  double-double, borne lue sur |y log x| et |y| ; milieux exacts (x^y = milieu de deux
+  flottants : y = n/2^k, k ≤ 5, 0 < y ≤ 35) reconnus en entiers et arrondis au pair ; voie
+  précise (Ziv) : y log x puis exp en virgule fixe. Coût mesuré : 70 ns (48 approchée) près de
+  x = 1, 202 ns (48) pour de grands |y log x|. Tests de refus : `ef` n'a plus de fonction sans
+  version exacte (refus d'`exact` éprouvé sur `special_functions`).
 - Nouveauté : **`cbrt` et `hypot` correctement arrondies** sur `wsl::exact`, en `double` et en
   `float`. Voie rapide : test d'arrondi sur le pas de Newton à résidu exact (borne lue sur le
   résidu pour `cbrt`) ; cas indécis : comparaison exacte aux milieux en virgule fixe (m³ contre

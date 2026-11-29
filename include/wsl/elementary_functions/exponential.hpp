@@ -801,15 +801,23 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
     // -----------------------------------------------------------------------
     namespace detail
     {
+    // Cas à part de pow (rendus dans result), sinon ax = |x| > 0 fini ≠ 1, y fini,
+    // 2^-64 <= |y| <= 2^64, et le signe du résultat.
     template <reproducibility_mode R>
-    constexpr double pow(double x, double y) noexcept
+    constexpr bool pow_special(double x, double y, double& result, bool& negative_result) noexcept
     {
         using namespace detail;
 
         if (y == 0 || x == 1)
-            return 1.0;
+        {
+            result = 1.0;
+            return true;
+        }
         if (!(x == x) || !(y == y))
-            return x + y;                                           // NaN
+        {
+            result = x + y;                                         // NaN
+            return true;
+        }
 
         bool const x_negative = (bits(x) >> 63) != 0;
         double const ax = x_negative ? -x : x;
@@ -817,39 +825,56 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
         if (y == infinity || y == -infinity)
         {
             if (ax == 1)
-                return 1.0;                                         // pow(−1, ±∞)
-            return ((ax < 1) == (y > 0)) ? 0.0 : infinity;
+                result = 1.0;                                       // pow(−1, ±∞)
+            else
+                result = ((ax < 1) == (y > 0)) ? 0.0 : infinity;
+            return true;
         }
 
         auto const [y_integer, y_odd] = classify_integer(y);
-        bool const negative_result = x_negative && y_odd;
+        negative_result = x_negative && y_odd;
+        auto const with_sign = [negative_result](double v) { return negative_result ? -v : v; };
 
         if (x == 0)
         {
-            if (y < 0)
-                return negative_result ? -infinity : infinity;
-            return negative_result ? -0.0 : 0.0;
+            result = with_sign(y < 0 ? infinity : 0.0);
+            return true;
         }
         if (ax == infinity)
         {
-            if (y < 0)
-                return negative_result ? -0.0 : 0.0;
-            return negative_result ? -infinity : infinity;
+            result = with_sign(y < 0 ? 0.0 : infinity);
+            return true;
         }
         if (x_negative && !y_integer)
-            return quiet_nan;
+        {
+            result = quiet_nan;
+            return true;
+        }
 
         // Désormais ax > 0 fini, y fini non nul.
-        auto const with_sign = [negative_result](double v) { return negative_result ? -v : v; };
         if (ax == 1)
-            return with_sign(1.0);                                  // pow(−1, y entier)
-
+        {
+            result = with_sign(1.0);                                // pow(−1, y entier)
+            return true;
+        }
         double const ay = y < 0 ? -y : y;
         if (ay < 0x1p-64)                                           // |y log x| < 2^-54 : 1 + ε s'arrondit à 1
-            return 1.0;                                             // (x > 0 ici : y non entier)
+        {
+            result = 1.0;                                           // (x > 0 ici : y non entier)
+            return true;
+        }
         if (ay > 0x1p64)                                            // |y log x| > 2^11 : 0 ou ∞
-            return with_sign(((ax > 1) == (y > 0)) ? infinity : 0.0);
+        {
+            result = with_sign(((ax > 1) == (y > 0)) ? infinity : 0.0);
+            return true;
+        }
+        return false;
+    }
 
+    // y log |x| en double-double (a_hi, a_lo), |x| > 0 fini.
+    template <reproducibility_mode R>
+    constexpr double_double pow_exponent(double ax, double y) noexcept
+    {
         std::uint64_t ix = bits(ax);
         if (ax < 0x1p-1022)
             ix = bits(ax * 0x1p52) - (std::uint64_t{52} << 52);      // sous-normal
@@ -858,7 +883,20 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
         auto const [a_hi0, a_error] = two_product(y, l_hi);
         double const a_lo0 = a_error + mul<R>(y, l_lo);
         double const a_hi = a_hi0 + a_lo0;
-        double const a_lo = (a_hi0 - a_hi) + a_lo0;                 // Fast2Sum
+        return {a_hi, (a_hi0 - a_hi) + a_lo0};                      // Fast2Sum
+    }
+
+    template <reproducibility_mode R>
+    constexpr double pow(double x, double y) noexcept
+    {
+        using namespace detail;
+
+        double special = 0;
+        bool negative_result = false;
+        if (pow_special<R>(x, y, special, negative_result))
+            return special;
+        auto const with_sign = [negative_result](double v) { return negative_result ? -v : v; };
+        auto const [a_hi, a_lo] = pow_exponent<R>(x < 0 ? -x : x, y);
 
         if (a_hi > 710.0)
             return with_sign(infinity);
@@ -867,23 +905,68 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
         auto const [k, r_hi, r_lo] = reduce_exp<R>(a_hi);
         return with_sign(exp_finish_dd<R>(k, r_hi, r_lo + a_lo));
     }
+
+    // pow correctement arrondie (wsl::exact). Voie rapide : a = y log x en double-double, d'erreur
+    // |y| (2^-66 |log x| + 2^-76) (la borne retenue pour log_accurate, voie rapide de log), soit
+    // 2^-66 |a| + 2^-76 |y| ; exp(a) en double-double (2^-64, voie rapide de exp), a_lo replié dans
+    // la réduction ; ε = 2^-64 + 2^-65 |a| + 2^-75 |y| (marge 2). Si le test d'arrondi échoue :
+    // milieu exact (accurate::pow_midpoint, arrondi au pair), sinon voie précise (Ziv).
+    template <reproducibility_mode R>
+    constexpr double pow_exact(double x, double y) noexcept
+    {
+        double special = 0;
+        bool negative_result = false;
+        if (pow_special<R>(x, y, special, negative_result))
+            return special;
+        auto const with_sign = [negative_result](double v) { return negative_result ? -v : v; };
+        double const ax = x < 0 ? -x : x;
+        auto const [a_hi, a_lo] = pow_exponent<R>(ax, y);
+
+        if (a_hi > 710.0)
+            return with_sign(infinity);
+        if (a_hi < -746.0)
+            return with_sign(0.0);
+        double const epsilon = (0x1p-64 + mul<R>(a_hi < 0 ? -a_hi : a_hi, 0x1p-65)) + mul<R>(y < 0 ? -y : y, 0x1p-75);
+        if (epsilon < 0x1p-54)
+        {
+            auto const [k, r_hi, r_lo] = reduce_exp<R>(a_hi);
+            auto const [rh, rl] = two_sum(r_hi, r_lo + a_lo);
+            double h = 0, l = 0;
+            if (exp_double_double<R>(k, rh, rl, h, l) && rounding_decided<R>(h, l, epsilon))
+                return with_sign(scale_normal<R>(h, exp_exponent(k)));
+        }
+        if (auto const d = accurate::pow_midpoint<binary64>(ax, y); d.decided)
+            return with_sign(from_bits(d.bits));
+        return with_sign(from_bits(accurate::pow<binary64>(ax, y)));
     }
 
-    // -----------------------------------------------------------------------
-    // float : calcul en double, puis un seul arrondi vers float. L'erreur du
-    // double (< 0,51 ulp double, soit < 2^-29 ulp float) ne change l'arrondi que
-    // si la valeur exacte est à moins de 2^-29 ulp d'un milieu de deux floats :
-    // le résultat est presque toujours l'arrondi correct, et toujours à moins de
-    // 0,5 + 2^-28 ulp.
-    // -----------------------------------------------------------------------
-    namespace detail
+    // float approché : calcul en double, puis un seul arrondi vers float. L'erreur du double
+    // (< 0,51 ulp double, soit < 2^-29 ulp float) ne change l'arrondi que si la valeur exacte est à
+    // moins de 2^-29 ulp d'un milieu de deux floats : le résultat est presque toujours l'arrondi
+    // correct, et toujours à moins de 0,5 + 2^-28 ulp. to_float : la conversion (+∞ au-delà de
+    // FLT_MAX + ulp/2).
+    constexpr float to_float(double y) noexcept
     {
-        constexpr float to_float(double y) noexcept
-        {
-            if (y >= 0x1.ffffffp+127)                               // ≥ FLT_MAX + ulp/2 : +∞
-                return static_cast<float>(infinity);
-            return static_cast<float>(y);
-        }
+        if (y >= 0x1.ffffffp+127)                               // ≥ FLT_MAX + ulp/2 : +∞
+            return static_cast<float>(infinity);
+        return static_cast<float>(y);
+    }
+
+    // float : l'arrondi correct en double, puis vers float ; si ce double est un milieu de deux
+    // floats, il est la valeur exacte (milieu exact : arrondi au pair par la conversion) ou un
+    // double arrondi : voie précise en float.
+    template <reproducibility_mode R>
+    constexpr float pow_exact_float(float x, float y) noexcept
+    {
+        double const d = pow_exact<R>(x, y);
+        if (!float_midpoint(d))
+            return to_float(d);
+        double const ax = x < 0 ? -static_cast<double>(x) : static_cast<double>(x);
+        if (accurate::pow_midpoint<binary32>(ax, y).decided)
+            return to_float(d);
+        float const v = std::bit_cast<float>(static_cast<std::uint32_t>(accurate::pow<binary32>(ax, y)));
+        return d < 0 ? -v : v;
+    }
     }
 
     // exp, exp2, expm1 dans le mode des étiquettes (design/interfaces.md, décisions 24 à 27,
@@ -896,7 +979,7 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
     WSL_EF_UNARY_EXACT(log2, static_cast<float>)
     WSL_EF_UNARY_EXACT(log10, static_cast<float>)
     WSL_EF_UNARY_EXACT(log1p, static_cast<float>)
-    WSL_EF_BINARY(pow, detail::to_float, false)
+    WSL_EF_BINARY_EXACT(pow, detail::to_float)
 
     // long double n'a pas la même taille partout (64, 80 ou 128 bits) : aucun
     // résultat bit-exact n'est possible.
