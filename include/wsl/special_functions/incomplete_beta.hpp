@@ -48,31 +48,32 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
             if (a > 2 && b > 2)                                             // Loader : √(ab/(2πn)) e^{δ(n) − δ(a) − δ(b) − bd0(a, nx) − bd0(b, ny)}
             {
                 auto const [n_hi, n_lo] = two_sum(a, b);
-                double_double const nx = xd::mul({n_hi, n_lo}, {x, 0.0});
-                double_double const ny = xd::mul({n_hi, n_lo}, y);
-                double_double e = xd::stirling_error(n_hi, n_lo);
-                auto const da = xd::stirling_error(a), db = xd::stirling_error(b);
-                auto const ba = xd::deviance(a, nx.hi, nx.lo), bb = xd::deviance(b, ny.hi, ny.lo);
+                double_double const nx = xd::mul<R>({n_hi, n_lo}, {x, 0.0});
+                double_double const ny = xd::mul<R>({n_hi, n_lo}, y);
+                double_double e = xd::stirling_error<R>(n_hi, n_lo);
+                auto const da = xd::stirling_error<R>(a), db = xd::stirling_error<R>(b);
+                auto const ba = xd::deviance<R>(a, nx.hi, nx.lo), bb = xd::deviance<R>(b, ny.hi, ny.lo);
                 e = xd::sum(e, {-da.hi, -da.lo});
                 e = xd::sum(e, {-db.hi, -db.lo});
                 e = xd::sum(e, {-ba.hi, -ba.lo});
                 e = xd::sum(e, {-bb.hi, -bb.lo});
                 if (!(e.hi > -1500))
                     return scaled_zero;
-                xd::scaled const factor = xd::sqrt(xd::normalized(a, 0.0) * xd::normalized(b, 0.0)
-                                                   / xd::normalized(n_hi, n_lo))
-                                        * xd::normalized(xd::inv_sqrt_2pi_hi, xd::inv_sqrt_2pi_lo);
-                return xd::exp_scaled(e.hi, e.lo) * factor;
+                xd::scaled const factor = xd::multiply<R>(
+                    xd::sqrt<R>(xd::quotient<R>(xd::multiply<R>(xd::normalized(a, 0.0), xd::normalized(b, 0.0)),
+                                                xd::normalized(n_hi, n_lo))),
+                    xd::normalized(xd::inv_sqrt_2pi_hi, xd::inv_sqrt_2pi_lo));
+                return xd::multiply<R>(xd::exp_scaled<R>(e.hi, e.lo), factor);
             }
             // a log x + b log y − log B(a, b)
-            double_double l = xd::mul({a, 0.0}, xd::log_precise(x));
-            double_double const ly = xd::log(xd::normalized(y.hi, y.lo));
-            l = xd::sum(l, xd::mul({b, 0.0}, ly));
-            double_double const lb = xd::log_beta(a, b);
+            double_double l = xd::mul<R>({a, 0.0}, xd::log_precise<R>(x));
+            double_double const ly = xd::log<R>(xd::normalized(y.hi, y.lo));
+            l = xd::sum(l, xd::mul<R>({b, 0.0}, ly));
+            double_double const lb = xd::log_beta<R>(a, b);
             l = xd::sum(l, {-lb.hi, -lb.lo});
             if (!(l.hi > -1500))
                 return scaled_zero;
-            return xd::exp_scaled(l.hi, l.lo);
+            return xd::exp_scaled<R>(l.hi, l.lo);
         }
 
         // log(xᵃ yᵇ / B(a, b)), x et y = 1 − x en double-double tous deux : Loader si a, b > 2
@@ -83,25 +84,25 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
             if (a > 2 && b > 2)
             {
                 auto const [n_hi, n_lo] = two_sum(a, b);
-                double_double const nx = xd::mul({n_hi, n_lo}, x), ny = xd::mul({n_hi, n_lo}, y);
-                double_double e = xd::stirling_error(n_hi, n_lo);
-                auto const da = xd::stirling_error(a), db = xd::stirling_error(b);
-                auto const ba = xd::deviance(a, nx.hi, nx.lo), bb = xd::deviance(b, ny.hi, ny.lo);
+                double_double const nx = xd::mul<R>({n_hi, n_lo}, x), ny = xd::mul<R>({n_hi, n_lo}, y);
+                double_double e = xd::stirling_error<R>(n_hi, n_lo);
+                auto const da = xd::stirling_error<R>(a), db = xd::stirling_error<R>(b);
+                auto const ba = xd::deviance<R>(a, nx.hi, nx.lo), bb = xd::deviance<R>(b, ny.hi, ny.lo);
                 e = xd::sum(e, {-da.hi, -da.lo});
                 e = xd::sum(e, {-db.hi, -db.lo});
                 e = xd::sum(e, {-ba.hi, -ba.lo});
                 e = xd::sum(e, {-bb.hi, -bb.lo});
                 // + ½ (log a + log b − log n) − ½ log 2π
-                auto const la = xd::log_precise(a), lb = xd::log_precise(b);
-                auto const ln = xd::log(xd::normalized(n_hi, n_lo));
+                auto const la = xd::log_precise<R>(a), lb = xd::log_precise<R>(b);
+                auto const ln = xd::log<R>(xd::normalized(n_hi, n_lo));
                 double_double f = xd::sum(la, lb);
                 f = xd::sum(f, {-ln.hi, -ln.lo});
                 e = xd::sum(e, {mul<R>(f.hi, 0.5), mul<R>(f.lo, 0.5)});
                 return xd::sum(e, {-half_log_two_pi_hi, -half_log_two_pi_lo});
             }
-            double_double l = xd::mul({a, 0.0}, xd::log(xd::normalized(x.hi, x.lo)));
-            l = xd::sum(l, xd::mul({b, 0.0}, xd::log(xd::normalized(y.hi, y.lo))));
-            double_double const lb = xd::log_beta(a, b);
+            double_double l = xd::mul<R>({a, 0.0}, xd::log<R>(xd::normalized(x.hi, x.lo)));
+            l = xd::sum(l, xd::mul<R>({b, 0.0}, xd::log<R>(xd::normalized(y.hi, y.lo))));
+            double_double const lb = xd::log_beta<R>(a, b);
             return xd::sum(l, {-lb.hi, -lb.lo});
         }
 
@@ -118,7 +119,7 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
             double_double const ab{ab_hi, ab_lo};
             auto const [a1_hi, a1_lo] = two_sum(a, 1.0);
             double_double c{1.0, 0.0};
-            double_double d = fix(xd::sum({1.0, 0.0}, quotient_dd<R>(xd::mul(ab, x), {-a1_hi, -a1_lo})));
+            double_double d = fix(xd::sum({1.0, 0.0}, quotient_dd<R>(xd::mul<R>(ab, x), {-a1_hi, -a1_lo})));
             d = quotient_dd<R>({1.0, 0.0}, d);
             double_double h = d;
             for (int m = 1; m < 10000000; ++m)
@@ -128,19 +129,19 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
                 auto const [q_hi, q_lo] = two_sum(a, static_cast<double>(2 * m));             // a + 2m
                 auto const [r_hi, r_lo] = two_sum(a, static_cast<double>(2 * m + 1));           // a + 2m + 1
                 auto const [bm_hi, bm_lo] = two_sum(b, -md);                // b − m
-                double_double const even = quotient_dd<R>(xd::mul(xd::mul({md, 0.0}, {bm_hi, bm_lo}), x),
-                                                       xd::mul({p_hi, p_lo}, {q_hi, q_lo}));
-                d = quotient_dd<R>({1.0, 0.0}, fix(xd::sum({1.0, 0.0}, xd::mul(even, d))));
+                double_double const even = quotient_dd<R>(xd::mul<R>(xd::mul<R>({md, 0.0}, {bm_hi, bm_lo}), x),
+                                                       xd::mul<R>({p_hi, p_lo}, {q_hi, q_lo}));
+                d = quotient_dd<R>({1.0, 0.0}, fix(xd::sum({1.0, 0.0}, xd::mul<R>(even, d))));
                 c = fix(xd::sum({1.0, 0.0}, quotient_dd<R>(even, c)));
-                h = xd::mul(h, xd::mul(d, c));
+                h = xd::mul<R>(h, xd::mul<R>(d, c));
                 auto const [am_hi, am_lo] = two_sum(a, md);                 // a + m
                 double_double const abm = xd::sum(ab, {md, 0.0});           // a + b + m
-                double_double const odd = quotient_dd<R>(xd::mul(xd::mul({-am_hi, -am_lo}, abm), x),
-                                                      xd::mul({q_hi, q_lo}, {r_hi, r_lo}));
-                d = quotient_dd<R>({1.0, 0.0}, fix(xd::sum({1.0, 0.0}, xd::mul(odd, d))));
+                double_double const odd = quotient_dd<R>(xd::mul<R>(xd::mul<R>({-am_hi, -am_lo}, abm), x),
+                                                      xd::mul<R>({q_hi, q_lo}, {r_hi, r_lo}));
+                d = quotient_dd<R>({1.0, 0.0}, fix(xd::sum({1.0, 0.0}, xd::mul<R>(odd, d))));
                 c = fix(xd::sum({1.0, 0.0}, quotient_dd<R>(odd, c)));
-                double_double const delta = xd::mul(d, c);
-                h = xd::mul(h, delta);
+                double_double const delta = xd::mul<R>(d, c);
+                h = xd::mul<R>(h, delta);
                 if (xd::magnitude((delta.hi - 1.0) + delta.lo) < 0x1p-80)
                     break;
             }
@@ -164,22 +165,22 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
                 {
                     auto const [f_hi, f_lo] = two_sum(t, static_cast<double>(i));
                     double_double const r = quotient_dd<R>({s, 0.0}, {f_hi, f_lo});
-                    result = xd::sum(result, xd::log1p_positive(r.hi, r.lo));
+                    result = xd::sum(result, xd::log1p_positive<R>(r.hi, r.lo));
                 }
             }
             auto const [u_hi, u_lo] = two_sum(t, static_cast<double>(n));
             double_double const u{u_hi, u_lo};
             double_double const r = quotient_dd<R>({s, 0.0}, u);
-            double_double const l1 = xd::log1p_positive(r.hi, r.lo);
+            double_double const l1 = xd::log1p_positive<R>(r.hi, r.lo);
             double_double const uh = xd::sum(u, {-0.5, 0.0});
-            double_double term = xd::mul(uh, l1);
+            double_double term = xd::mul<R>(uh, l1);
             result = xd::sum(result, {-term.hi, -term.lo});
             double_double const us = xd::sum(u, {s, 0.0});
-            double_double const lus = xd::log(xd::normalized(us.hi, us.lo));
-            term = xd::mul({s, 0.0}, xd::sum(lus, {-1.0, 0.0}));
+            double_double const lus = xd::log<R>(xd::normalized(us.hi, us.lo));
+            term = xd::mul<R>({s, 0.0}, xd::sum(lus, {-1.0, 0.0}));
             result = xd::sum(result, {-term.hi, -term.lo});
             // δ(u + s) − δ(u) = Σ_k c_k (u + s)^{1−2k} − c_k u^{1−2k}
-            double_double const first = quotient_dd<R>(xd::mul({s, 0.0}, {xd::one_twelfth_hi, xd::one_twelfth_lo}), xd::mul(u, us));
+            double_double const first = quotient_dd<R>(xd::mul<R>({s, 0.0}, {xd::one_twelfth_hi, xd::one_twelfth_lo}), xd::mul<R>(u, us));
             double rest = 0;
             constexpr int terms = sizeof(stirling) / sizeof(stirling[0]);
             double const w = 1.0 / mul<R>(u.hi, u.hi);
@@ -203,17 +204,17 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
         constexpr xd::scaled beta_small_complement(double s, double t, double_double z) noexcept
         {
             double_double const lsb = xd::sum(lgamma1p_small<R>(s), log_gamma_ratio<R>(s, t));
-            double_double const lz = xd::log(xd::normalized(z.hi, z.lo));
-            double_double const l = xd::sum(xd::mul({s, 0.0}, lz), {-lsb.hi, -lsb.lo});
+            double_double const lz = xd::log<R>(xd::normalized(z.hi, z.lo));
+            double_double const l = xd::sum(xd::mul<R>({s, 0.0}, lz), {-lsb.hi, -lsb.lo});
             double_double first{1.0, 0.0}, u{0.0, 0.0};
             if (l.hi < -40)
             {
-                u = xd::unscaled(xd::exp_scaled(l.hi, l.lo));
+                u = xd::unscaled(xd::exp_scaled<R>(l.hi, l.lo));
                 first = xd::sum({1.0, 0.0}, {-u.hi, -u.lo});
             }
             else
             {
-                auto const [m_hi, m_lo] = xd::expm1_double_double(l.hi, l.lo);
+                auto const [m_hi, m_lo] = xd::expm1_double_double<R>(l.hi, l.lo);
                 first = {-m_hi, -m_lo};
                 u = xd::sum({m_hi, m_lo}, {1.0, 0.0});
             }
@@ -223,14 +224,14 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
             {
                 double const jd = static_cast<double>(j);
                 auto const [c_hi, c_lo] = two_sum(jd, -t);                  // j − t
-                term = xd::mul(term, quotient_dd<R>(xd::mul({c_hi, c_lo}, z), {jd, 0.0}));
+                term = xd::mul<R>(term, quotient_dd<R>(xd::mul<R>({c_hi, c_lo}, z), {jd, 0.0}));
                 auto const [d_hi, d_lo] = two_sum(s, jd);
                 double_double const add = quotient_dd<R>(term, {d_hi, d_lo});
                 total = xd::sum(total, add);
                 if (jd > peak && xd::magnitude(add.hi) <= mul<R>(xd::magnitude(total.hi), 0x1p-80))
                     break;
             }
-            double_double const second = xd::mul(xd::mul(u, {s, 0.0}), total);
+            double_double const second = xd::mul<R>(xd::mul<R>(u, {s, 0.0}), total);
             return to_scaled<R>(xd::sum(first, {-second.hi, -second.lo}));
         }
 
@@ -256,8 +257,8 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
             // la valeur obtenue dépasse 1/2 (un paramètre minuscule : l'autre côté lui est
             // proportionnel, et 1 − v perdrait ses chiffres), l'autre côté directement —
             // sa fraction converge encore, plus lentement.
-            auto const lower = [&] { double_double const h = beta_fraction<R>(a, b, {x, 0.0}); return prefix * xd::normalized(h.hi, h.lo) / a; };
-            auto const upper = [&] { double_double const h = beta_fraction<R>(b, a, {y_hi, y_lo}); return prefix * xd::normalized(h.hi, h.lo) / b; };
+            auto const lower = [&] { double_double const h = beta_fraction<R>(a, b, {x, 0.0}); return xd::multiply<R>(prefix, xd::normalized(h.hi, h.lo)) / a; };
+            auto const upper = [&] { double_double const h = beta_fraction<R>(b, a, {y_hi, y_lo}); return xd::multiply<R>(prefix, xd::normalized(h.hi, h.lo)) / b; };
             bool const below = x < (a + 1.0) / ((a + b) + 2.0);
             xd::scaled const v = below ? lower() : upper();
             if (v.hi == 0 || v.e < -1)                                     // v < 1/2 (hi dans [1, 2))
@@ -283,9 +284,9 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
             if (u.lo != 0 && value.hi != 0)
             {
                 auto const [w_hi, w_lo] = two_sum(1.0, -u.hi);
-                xd::scaled const density = beta_prefix<R>(s, t, u.hi, {w_hi, w_lo}) / xd::normalized(u.hi, 0.0)
-                                         / xd::normalized(w_hi, w_lo);
-                double const r = xd::rounded(density * xd::normalized(xd::magnitude(u.lo), 0.0) / value);
+                xd::scaled const density = xd::quotient<R>(xd::quotient<R>(beta_prefix<R>(s, t, u.hi, {w_hi, w_lo}), xd::normalized(u.hi, 0.0)),
+                                                           xd::normalized(w_hi, w_lo));
+                double const r = xd::rounded<R>(xd::quotient<R>(xd::multiply<R>(density, xd::normalized(xd::magnitude(u.lo), 0.0)), value));
                 double const signed_r = (u.lo > 0) != complement ? r : -r;  // dI/du = f, d(1 − I)/du = −f
                 auto const [c_hi, c_lo] = two_sum(1.0, signed_r);
                 value = value * xd::normalized(c_hi, c_lo);
@@ -326,7 +327,7 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
         template <reproducibility_mode R = portable_t>
         constexpr double lbeta_double(double a, double b) noexcept
         {
-            auto const [hi, lo] = xd::log_beta(a, b);
+            auto const [hi, lo] = xd::log_beta<R>(a, b);
             return hi + lo;
         }
 
@@ -341,7 +342,7 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
         constexpr beta_halves ibeta_halves(double a, double b) noexcept
         {
             auto const [v, complement] = incomplete_beta<R>(a, b, 0.5);
-            double const direct = xd::rounded(v), other = one_minus<R>(v);
+            double const direct = xd::rounded<R>(v), other = one_minus<R>(v);
             return complement ? beta_halves{other, direct} : beta_halves{direct, other};
         }
 
@@ -356,23 +357,23 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
             {
                 double const jd = static_cast<double>(j);
                 auto const [c_hi, c_lo] = two_sum(jd, -t);
-                term = xd::mul(term, quotient_dd<R>(xd::mul({c_hi, c_lo}, {u, 0.0}), {jd, 0.0}));
+                term = xd::mul<R>(term, quotient_dd<R>(xd::mul<R>({c_hi, c_lo}, {u, 0.0}), {jd, 0.0}));
                 auto const [d_hi, d_lo] = two_sum(s, jd);
                 double_double const add = quotient_dd<R>(term, {d_hi, d_lo});
                 total = xd::sum(total, add);
                 if (jd > peak && xd::magnitude(add.hi) <= mul<R>(xd::magnitude(total.hi), 0x1p-80))
                     break;
             }
-            double_double const st = xd::mul({s, 0.0}, total);              // dans (−1, ∞)
+            double_double const st = xd::mul<R>({s, 0.0}, total);              // dans (−1, ∞)
             double_double l1{};
             if (st.hi >= 0)
-                l1 = xd::log1p_positive(st.hi, st.lo);
+                l1 = xd::log1p_positive<R>(st.hi, st.lo);
             else
             {
-                auto const [h, lo] = xd::log1p_dd(st.hi);
+                auto const [h, lo] = xd::log1p_dd<R>(st.hi);
                 l1 = {h, lo + st.lo / (1.0 + st.hi)};
             }
-            double_double result = xd::mul({s, 0.0}, xd::log_precise(u));
+            double_double result = xd::mul<R>({s, 0.0}, xd::log_precise<R>(u));
             result = xd::sum(result, {-lsb.hi, -lsb.lo});
             return xd::sum(result, l1);
         }
@@ -382,17 +383,17 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
         constexpr side_log beta_side(double a, double b, double u, bool upper) noexcept
         {
             auto const [y_hi, y_lo] = two_sum(1.0, -u);
-            xd::scaled const density = beta_prefix<R>(a, b, u, {y_hi, y_lo}) / xd::normalized(y_hi, y_lo);   // u f(u)
+            xd::scaled const density = xd::quotient<R>(beta_prefix<R>(a, b, u, {y_hi, y_lo}), xd::normalized(y_hi, y_lo));   // u f(u)
             if (!upper && a <= 0.25 && u <= 0.75 && mul<R>(b, u) <= 8)
             {
                 double_double const l = log_ibeta_small<R>(a, b, u);
-                return {l, xd::rounded(density / xd::exp_scaled(l.hi, l.lo))};
+                return {l, xd::rounded<R>(xd::quotient<R>(density, xd::exp_scaled<R>(l.hi, l.lo)))};
             }
             auto const [v, complement] = incomplete_beta<R>(a, b, u);
             xd::scaled const value = complement == upper ? v : one_minus_scaled<R>(v);
             if (value.hi == 0)
                 return {{-infinity, 0.0}, infinity};
-            return {xd::log(value), density.hi == 0 ? 0.0 : xd::rounded(density / value)};
+            return {xd::log<R>(value), density.hi == 0 ? 0.0 : xd::rounded<R>(xd::quotient<R>(density, value))};
         }
 
         // u dans (0, 1/2] tel que F(u) = t, F = Iᵤ(a, b) ou 1 − Iᵤ(a, b) (upper) ; en
@@ -400,7 +401,7 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
         template <reproducibility_mode R = portable_t>
         constexpr double_double beta_inverse_u(double a, double b, double t, bool upper) noexcept
         {
-            auto const [lt_hi, lt_lo] = xd::log_precise(t);
+            auto const [lt_hi, lt_lo] = xd::log_precise<R>(t);
             // Départ : queue basse Iᵤ ≈ uᵃ/(a B) si elle donne u < 1/2, sinon 1/4.
             double u = 0.25;
             if (!upper)
@@ -499,7 +500,7 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
             return -detail::infinity;
         if (a == 1 || b == 1)                                               // B(1, b) = 1/b
             return -detail::log<R>(a == 1 ? b : a);
-        auto const [hi, lo] = detail::extended::log_beta(a, b);
+        auto const [hi, lo] = detail::extended::log_beta<R>(a, b);
         return hi + lo;
     }
     }
@@ -517,12 +518,12 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
             return 0.0;
         if (a == 1 || b == 1)
             return 1.0 / (a == 1 ? b : a);
-        auto const [hi, lo] = detail::extended::log_beta(a, b);
+        auto const [hi, lo] = detail::extended::log_beta<R>(a, b);
         if (hi > 1400)
             return detail::infinity;
         if (hi < -1500)
             return 0.0;
-        return detail::extended::rounded(detail::extended::exp_scaled(hi, lo));
+        return detail::extended::rounded<R>(detail::extended::exp_scaled<R>(hi, lo));
     }
     }
 
@@ -535,7 +536,7 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
         if (detail::incomplete_beta_special<R>(a, b, x, false, special))
             return special;
         auto const [value, complement] = detail::incomplete_beta<R>(a, b, x);
-        return complement ? detail::one_minus<R>(value) : detail::extended::rounded(value);
+        return complement ? detail::one_minus<R>(value) : detail::extended::rounded<R>(value);
     }
     }
 
@@ -548,7 +549,7 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
         if (detail::incomplete_beta_special<R>(a, b, x, true, special))
             return special;
         auto const [value, complement] = detail::incomplete_beta<R>(a, b, x);
-        return complement ? detail::extended::rounded(value) : detail::one_minus<R>(value);
+        return complement ? detail::extended::rounded<R>(value) : detail::one_minus<R>(value);
     }
     }
 
