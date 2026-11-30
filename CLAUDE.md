@@ -27,7 +27,7 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
   (28), chemins, en-têtes sans extension, cibles, organisation du dépôt, paquet (29 à 33),
   identité du dépôt et sort des anciennes bibliothèques (34 à 36), découpage, barrières,
   mesures, processus, exactitude et lois (37 à 42), niveaux de garantie (50 : critère d'`exact`,
-  `WSL_EXACT` strict pour les preuves, `wsl::approximate` écrit en clair, `certified` à venir), retrait de l'axe de la reproductibilité (51 : reproductible à build égal), mode strict étendu aux lois et à mdarray, sommes exactes (52), algèbre des mesures dans `meas` (53), protocole des lois gardé dans `proba`, détecté par membres dans `meas` (54), mesures de référence (55, provisoire : à terme, coller le plus possible aux définitions mathématiques), révision de l'algèbre des mesures (56 : identités par la règle des opérateurs, domaines et contextes, Dirac, Haar, cibles `meas::haar(G)` et `proba::uniform(E)`). Tout nouveau code la suit.
+  `WSL_EXACT` strict pour les preuves, `wsl::approximate` écrit en clair, `certified` à venir), retrait de l'axe de la reproductibilité (51 : reproductible à build égal), mode strict étendu aux lois et à mdarray, sommes exactes (52), algèbre des mesures dans `meas` (53), protocole des lois gardé dans `proba`, détecté par membres dans `meas` (54), mesures de référence (55, provisoire : à terme, coller le plus possible aux définitions mathématiques), révision de l'algèbre des mesures (56 : identités par la règle des opérateurs, domaines et contextes, Dirac, Haar, cibles `meas::haar(G)` et `proba::uniform(E)`), étiquettes de mode sur les opérations des lois (57 : refus par `requires`, moments rationnels exacts, composées exactes seulement si structurelles ou prouvées). Tout nouveau code la suit.
 - **Priorités de conception** : simple pour l'utilisateur, compatibilités vérifiées à la
   compilation, options les plus rapides, reproductibilité.
 - Objets mathématiques (algèbre linéaire, tenseurs, analyse) : vision, méthode et feuille
@@ -244,8 +244,9 @@ l'ancien `wsl::special` et de l'ancien `wsl::random` en domaines (décision 37),
 retirées, documentation (`docs/`, `examples/`). cpp-init (dépôt à part) n'est pas géré d'ici.
 
 La feuille de route est en tickets sur GitHub (`gh issue list`), un par chantier, avec ses
-sous-tickets, dans l'ordre : #50 (1) étiquettes de mode sur les opérations des lois (décision 52) ;
-#22 interface publique de
+sous-tickets, dans l'ordre : #83 révision de l'algèbre des mesures (décision 56), puis #50 (1)
+étiquettes de mode sur les opérations des lois (décisions 52 et 57, refus par `requires` dans `ef` et
+`sf` d'abord) ; #22 interface publique de
 `floating_point_arithmetic` ; #23 référence engendrée et langue de la documentation ; #24 lot 2
 de mdarray, puis les objets mathématiques de `design/algebra.md` ; #41 niveau `certified`
 (encadrements rigoureux, décision 50), plus tard. Faits : #4 circuit de déploiement (v0.2.0), #11 arrondi
