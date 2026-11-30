@@ -11,6 +11,7 @@
 #include <cassert>
 #include <cmath>
 #include <cstdint>
+#include <type_traits>
 #include <cstdio>
 #include <functional>
 #include <limits>
@@ -80,10 +81,18 @@ namespace
         return h.value;
     }
 
-    bool check(char const* name, std::uint64_t actual, std::uint64_t expected)
+    // Empreinte attendue : partout pour les tirages exacts (strict : un tirage exact a un seul
+    // résultat possible, avec ou sans fma) ; sans fma seulement pour l'approché (décision 51).
+    template <class... L>
+    constexpr bool exact_draws(L const&...) noexcept
+    {
+        return ((std::remove_cvref_t<L>::sampling == wr::exactness::exact) && ...);
+    }
+
+    bool check(char const* name, std::uint64_t actual, std::uint64_t expected, bool strict = false)
     {
         bool const same = actual == expected;
-        bool const ok = same || wsl::floating_point_arithmetic::detail::hardware_fma;   // approché : vérifié sans fma (décision 51)
+        bool const ok = same || (!strict && wsl::floating_point_arithmetic::detail::hardware_fma);
         std::printf("%-22s %016llx %s\n", name, static_cast<unsigned long long>(actual),
                     same ? "ok" : ok ? "différente (cible avec fma : permis, décision 51)" : "DIFFÉRENTE de l'empreinte attendue");
         std::fflush(stdout);
@@ -845,7 +854,7 @@ int main()
         ok &= check("uniform", fingerprint([&] { return std::bit_cast<std::uint64_t>(U(x)); }), 0xe9028c88f6ddde7f);
         ok &= check("uniform float", fingerprint([&] { return std::uint64_t{std::bit_cast<std::uint32_t>(F(x))}; }), 0x53a47c22e845da0b);
         ok &= check("discrete_uniform", fingerprint([&] { return static_cast<std::uint64_t>(D(x)); }), 0x3f058c88c4d229e8);
-        ok &= check("bernoulli", fingerprint([&] { return std::uint64_t{wr::native(B, x)}; }), 0x88e84634bf3325c5);
+        ok &= check("bernoulli", fingerprint([&] { return std::uint64_t{wr::native(B, x)}; }), 0x88e84634bf3325c5, exact_draws(B));
         ok &= check("uniform quantile", fingerprint([&] {
             double const p = wr::uniform_real(x, wsl::exact);
             return std::bit_cast<std::uint64_t>(wr::quantile(U, p)) ^ std::bit_cast<std::uint64_t>(wr::cdf(U, wr::quantile(U, p)));
@@ -855,11 +864,11 @@ int main()
         wr::normal const N({.mean = 10, .stddev = 0.5});
         wr::normal<float> const NF({.mean = 0, .stddev = 1});
         auto bits = [](auto v) { if constexpr (sizeof(v) == 8) return std::bit_cast<std::uint64_t>(v); else return std::uint64_t{std::bit_cast<std::uint32_t>(v)}; };
-        ok &= check("exponential", fingerprint([&] { return bits(wr::native(E, x)); }), 0x93410ac575f17399);
-        ok &= check("exponential float", fingerprint([&] { return bits(wr::native(EF, x)); }), 0x707f86aa03e3abe5);
+        ok &= check("exponential", fingerprint([&] { return bits(wr::native(E, x)); }), 0x93410ac575f17399, exact_draws(E));
+        ok &= check("exponential float", fingerprint([&] { return bits(wr::native(EF, x)); }), 0x707f86aa03e3abe5, exact_draws(EF));
         ok &= check("exponential fast", fingerprint([&] { return bits(wr::sample(E, x, wsl::approximate)); }), 0xf0883bbac7b578e0);
-        ok &= check("normal", fingerprint([&] { return bits(wr::native(N, x)); }), 0xb505dc877374dd0a);
-        ok &= check("normal float", fingerprint([&] { return bits(wr::native(NF, x)); }), 0x1c5f8b545c8869d7);
+        ok &= check("normal", fingerprint([&] { return bits(wr::native(N, x)); }), 0xb505dc877374dd0a, exact_draws(N));
+        ok &= check("normal float", fingerprint([&] { return bits(wr::native(NF, x)); }), 0x1c5f8b545c8869d7, exact_draws(NF));
         ok &= check("normal fast", fingerprint([&] { return bits(wr::sample(N, x, wsl::approximate)); }), 0xd599f5eebf8f926d);
         ok &= check("normal functions", fingerprint([&] {
             double const p = wr::uniform_real(x, wsl::exact), y = wr::quantile(N, p);
@@ -872,11 +881,11 @@ int main()
         wr::geometric const Gf({.p = 0.05});
         wr::poisson const Ps({.mean = 4.25}), Pl({.mean = 812.5});
         wr::binomial const Bs({.trials = 30, .p = 0.2}), Bl({.trials = 100000, .p = 0.7});
-        ok &= check("geometric", fingerprint([&] { return static_cast<std::uint64_t>(wr::native(Gf, x)); }), 0xf0cebc4b03f0655d);
-        ok &= check("poisson inversion", fingerprint([&] { return static_cast<std::uint64_t>(wr::native(Ps, x)); }), 0xab8d234f51d7332e);
-        ok &= check("poisson PTRS", fingerprint([&] { return static_cast<std::uint64_t>(wr::native(Pl, x)); }), 0x4bfc82d01b403440);
-        ok &= check("binomial inversion", fingerprint([&] { return static_cast<std::uint64_t>(wr::native(Bs, x)); }), 0x758aa2af1860fcd7);
-        ok &= check("binomial BTRS", fingerprint([&] { return static_cast<std::uint64_t>(wr::native(Bl, x)); }), 0xc68cde3109166ca4);
+        ok &= check("geometric", fingerprint([&] { return static_cast<std::uint64_t>(wr::native(Gf, x)); }), 0xf0cebc4b03f0655d, exact_draws(Gf));
+        ok &= check("poisson inversion", fingerprint([&] { return static_cast<std::uint64_t>(wr::native(Ps, x)); }), 0xab8d234f51d7332e, exact_draws(Ps));
+        ok &= check("poisson PTRS", fingerprint([&] { return static_cast<std::uint64_t>(wr::native(Pl, x)); }), 0x4bfc82d01b403440, exact_draws(Pl));
+        ok &= check("binomial inversion", fingerprint([&] { return static_cast<std::uint64_t>(wr::native(Bs, x)); }), 0x758aa2af1860fcd7, exact_draws(Bs));
+        ok &= check("binomial BTRS", fingerprint([&] { return static_cast<std::uint64_t>(wr::native(Bl, x)); }), 0xc68cde3109166ca4, exact_draws(Bl));
         ok &= check("discrete functions", fingerprint([&] {
             auto const k = static_cast<long long>(wr::uniform_below(2000, x));
             return bits(wr::pmf(Gf, k)) ^ (bits(wr::cdf(Gf, k)) << 1) ^ (bits(wr::pmf(Pl, k)) << 2) ^ (bits(wr::log_pmf(Pl, k)) << 3)
@@ -885,11 +894,11 @@ int main()
         wr::gamma const Ga({.rate = 1.5, .shape = 3.75}), Ga_s({.scale = 2.0, .shape = 0.4});
         wr::gamma<float> const Ga_f({.rate = 1, .shape = 9});
         wr::beta const Be_a({.alpha = 2.5, .beta = 7.0}), Be_s({.alpha = 0.3, .beta = 0.8});
-        ok &= check("gamma", fingerprint([&] { return bits(wr::native(Ga, x)); }), 0xf1ec39e9eacde03c);
-        ok &= check("gamma small shape", fingerprint([&] { return bits(wr::native(Ga_s, x)); }), 0x965ae0d5f9d27c99);
-        ok &= check("gamma float", fingerprint([&] { return bits(wr::native(Ga_f, x)); }), 0xe510068f6c674400);
-        ok &= check("beta", fingerprint([&] { return bits(wr::native(Be_a, x)); }), 0x78abaeb973605116);
-        ok &= check("beta small shapes", fingerprint([&] { return bits(wr::native(Be_s, x)); }), 0xa2504ea65588f633);
+        ok &= check("gamma", fingerprint([&] { return bits(wr::native(Ga, x)); }), 0xf1ec39e9eacde03c, exact_draws(Ga));
+        ok &= check("gamma small shape", fingerprint([&] { return bits(wr::native(Ga_s, x)); }), 0x965ae0d5f9d27c99, exact_draws(Ga_s));
+        ok &= check("gamma float", fingerprint([&] { return bits(wr::native(Ga_f, x)); }), 0xe510068f6c674400, exact_draws(Ga_f));
+        ok &= check("beta", fingerprint([&] { return bits(wr::native(Be_a, x)); }), 0x78abaeb973605116, exact_draws(Be_a));
+        ok &= check("beta small shapes", fingerprint([&] { return bits(wr::native(Be_s, x)); }), 0xa2504ea65588f633, exact_draws(Be_s));
         ok &= check("gamma beta functions", fingerprint([&] {
             double const u = wr::uniform_real(x, wsl::exact), y = 20 * u;
             return bits(wr::pdf(Ga, y)) ^ (bits(wr::log_pdf(Ga_s, y)) << 1) ^ (bits(wr::pdf(Be_a, u)) << 2) ^ (bits(wr::log_pdf(Be_s, u)) << 3);
@@ -904,10 +913,10 @@ int main()
         wr::student_t const St({.degrees_of_freedom = 3.5});
         wr::lognormal const Ln({.log_mean = -1, .log_stddev = 0.8});
         wr::cauchy const Cy({.location = 5, .scale = 0.5});
-        ok &= check("chi_squared", fingerprint([&] { return bits(wr::native(Cq, x)); }), 0x8b01e521b2059e12);
-        ok &= check("student_t", fingerprint([&] { return bits(wr::native(St, x)); }), 0xb833b44187ecf66a);
-        ok &= check("lognormal", fingerprint([&] { return bits(wr::native(Ln, x)); }), 0xc6350ba1601077cb);
-        ok &= check("cauchy", fingerprint([&] { return bits(wr::native(Cy, x)); }), 0xf82fd9546762bb11);
+        ok &= check("chi_squared", fingerprint([&] { return bits(wr::native(Cq, x)); }), 0x8b01e521b2059e12, exact_draws(Cq));
+        ok &= check("student_t", fingerprint([&] { return bits(wr::native(St, x)); }), 0xb833b44187ecf66a, exact_draws(St));
+        ok &= check("lognormal", fingerprint([&] { return bits(wr::native(Ln, x)); }), 0xc6350ba1601077cb, exact_draws(Ln));
+        ok &= check("cauchy", fingerprint([&] { return bits(wr::native(Cy, x)); }), 0xf82fd9546762bb11, exact_draws(Cy));
         ok &= check("derived functions", fingerprint([&] {
             namespace fp = wsl::random::detail::sd;                            // entrées protégées de la contraction
             double const u = wr::uniform_real(x, wsl::exact), t = fp::unfused_mul(20.0, u) - 10;
@@ -919,11 +928,11 @@ int main()
         wr::laplace const Lp({.location = -2, .scale = 0.75});
         wr::logistic const Lo({.location = 4, .scale = 1.5});
         wr::pareto const Pa({.scale = 2, .shape = 1.7});
-        ok &= check("fisher_f", fingerprint([&] { return bits(wr::native(Ff, x)); }), 0x2d8f53b32c9947ee);
-        ok &= check("weibull", fingerprint([&] { return bits(wr::native(Wb, x)); }), 0x6b695ec07d8c4fb3);
-        ok &= check("laplace", fingerprint([&] { return bits(wr::native(Lp, x)); }), 0x514ae68e514769b0);
-        ok &= check("logistic", fingerprint([&] { return bits(wr::native(Lo, x)); }), 0x0dc308ffc659ed1d);
-        ok &= check("pareto", fingerprint([&] { return bits(wr::native(Pa, x)); }), 0x6a50d8d1248f5578);
+        ok &= check("fisher_f", fingerprint([&] { return bits(wr::native(Ff, x)); }), 0x2d8f53b32c9947ee, exact_draws(Ff));
+        ok &= check("weibull", fingerprint([&] { return bits(wr::native(Wb, x)); }), 0x6b695ec07d8c4fb3, exact_draws(Wb));
+        ok &= check("laplace", fingerprint([&] { return bits(wr::native(Lp, x)); }), 0x514ae68e514769b0, exact_draws(Lp));
+        ok &= check("logistic", fingerprint([&] { return bits(wr::native(Lo, x)); }), 0x0dc308ffc659ed1d, exact_draws(Lo));
+        ok &= check("pareto", fingerprint([&] { return bits(wr::native(Pa, x)); }), 0x6a50d8d1248f5578, exact_draws(Pa));
         ok &= check("second functions", fingerprint([&] {
             namespace fp = wsl::random::detail::sd;
             double const u = wr::uniform_real(x, wsl::exact), t = fp::unfused_mul(20.0, u) - 10, y = fp::unfused_mul(8.0, u);
@@ -945,7 +954,7 @@ int main()
             return bits(wr::cdf(Gu, t)) ^ (bits(wr::quantile(Fr, u)) << 1) ^ (bits(wr::pdf(Ra, t)) << 2) ^ (bits(wr::cquantile(Tr, u)) << 3) ^ (bits(wr::cdf(Ar, u)) << 4) ^ (bits(wr::pdf(Fr, t + 0.1)) << 5);
         }, 1 << 10), 0x31ef6ddc23202445);
         wr::inverse_gaussian const Ig({.mean = 1.5, .shape = 0.8});
-        ok &= check("inverse_gaussian", fingerprint([&] { return bits(wr::native(Ig, x)); }), 0xb65cd37eac96c4a3);
+        ok &= check("inverse_gaussian", fingerprint([&] { return bits(wr::native(Ig, x)); }), 0xb65cd37eac96c4a3, exact_draws(Ig));
         ok &= check("inverse_gaussian functions", fingerprint([&] {
             namespace fp = wsl::random::detail::sd;
             double const u = wr::uniform_real(x, wsl::exact), t = fp::unfused_mul(40.0, u);
@@ -959,7 +968,7 @@ int main()
         }, 1 << 8), 0xedcd34abd3d9dd7f);
         wr::negative_binomial const Nb({.successes = 2.5, .p = 0.3});
         wr::hypergeometric const Hg({.population = 500, .successes = 120, .draws = 60});
-        ok &= check("discrete lot 3", fingerprint([&] { return bits(double(wr::native(Nb, x))) ^ (bits(double(wr::native(Hg, x))) << 1); }, 1 << 12), 0x1abf82d977d052a7);
+        ok &= check("discrete lot 3", fingerprint([&] { return bits(double(wr::native(Nb, x))) ^ (bits(double(wr::native(Hg, x))) << 1); }, 1 << 12), 0x1abf82d977d052a7, exact_draws(Nb, Hg));
         ok &= check("discrete lot 3 functions", fingerprint([&] {
             double const u = wr::uniform_real(x, wsl::exact);
             long long const k = static_cast<long long>(wr::uniform_below(30, x));
@@ -968,7 +977,7 @@ int main()
         wr::beta_binomial const Bb({.trials = 40, .alpha = 0.7, .beta = 2.5});
         wr::logarithmic const Lg({.p = 0.95});
         wr::discrete_gaussian const Dg({.location = -1.3, .scale = 4.2});
-        ok &= check("discrete lot 4", fingerprint([&] { return bits(double(wr::native(Bb, x))) ^ (bits(double(wr::native(Lg, x))) << 1) ^ (bits(double(wr::native(Dg, x))) << 2); }, 1 << 12), 0x5715c99366cd16cf);
+        ok &= check("discrete lot 4", fingerprint([&] { return bits(double(wr::native(Bb, x))) ^ (bits(double(wr::native(Lg, x))) << 1) ^ (bits(double(wr::native(Dg, x))) << 2); }, 1 << 12), 0x5715c99366cd16cf, exact_draws(Bb, Lg, Dg));
         ok &= check("discrete lot 4 functions", fingerprint([&] {
             double const u = wr::uniform_real(x, wsl::exact);
             long long const k = static_cast<long long>(wr::uniform_below(40, x));
@@ -976,7 +985,7 @@ int main()
                  ^ (bits(double(wr::quantile(Lg, u))) << 5) ^ (bits(wr::cdf(Dg, k - 20)) << 6) ^ (bits(double(wr::quantile(Dg, u))) << 7);
         }, 1 << 9), 0x26b8cef1aa562a21);
         wr::skew_normal const Sn({.location = -0.5, .scale = 1.5, .shape = 3.0});
-        ok &= check("skew_normal", fingerprint([&] { return bits(wr::native(Sn, x)); }, 1 << 12), 0x646d26c92778b5d5);
+        ok &= check("skew_normal", fingerprint([&] { return bits(wr::native(Sn, x)); }, 1 << 12), 0x646d26c92778b5d5, exact_draws(Sn));
         ok &= check("skew_normal functions", fingerprint([&] {
             namespace fp = wsl::random::detail::sd;
             double const u = wr::uniform_real(x, wsl::exact), t = fp::unfused_mul(10.0, u) - 4;
@@ -984,7 +993,7 @@ int main()
         }, 1 << 7), 0x564a5825a3a680fd);
         wr::stable const S1({.location = 0.2, .scale = 0.8, .alpha = 1.3, .beta = -0.6});
         wr::stable const S2({.scale = 3.0, .alpha = 1.0, .beta = 0.5});
-        ok &= check("stable", fingerprint([&] { return bits(wr::native(S1, x)) ^ (bits(wr::native(S2, x)) << 1); }, 1 << 12), 0x3e15bab78fbb0172);
+        ok &= check("stable", fingerprint([&] { return bits(wr::native(S1, x)) ^ (bits(wr::native(S2, x)) << 1); }, 1 << 12), 0x3e15bab78fbb0172, exact_draws(S1, S2));
         ok &= check("stable functions", fingerprint([&] {
             namespace fp = wsl::random::detail::sd;
             double const u = wr::uniform_real(x, wsl::exact), t = fp::unfused_mul(10.0, u) - 5;
@@ -992,26 +1001,26 @@ int main()
         }, 1 << 5), 0xba852547a6b18b91);
         wr::normal const NV({.mean = 0.5, .variance = 2.0});                 // √2 : tirage exact par les carrés
         wr::normal<float> const NVF({.mean = -1.0f, .variance = 3.0f});
-        ok &= check("normal variance", fingerprint([&] { return bits(wr::native(NV, x)) ^ (std::uint64_t{std::bit_cast<std::uint32_t>(wr::native(NVF, x))} << 1); }, 1 << 12), 0x2df7ca19b86ab85d);
+        ok &= check("normal variance", fingerprint([&] { return bits(wr::native(NV, x)) ^ (std::uint64_t{std::bit_cast<std::uint32_t>(wr::native(NVF, x))} << 1); }, 1 << 12), 0x2df7ca19b86ab85d, exact_draws(NV, NVF));
         ok &= check("normal variance fns", fingerprint([&] {
             namespace fp = wsl::random::detail::sd;
             double const u = wr::uniform_real(x, wsl::exact), t = fp::unfused_mul(12.0, u) - 6;
             return bits(NV.pdf(t)) ^ (bits(NV.cdf(t)) << 1) ^ (bits(NV.ccdf(t)) << 2) ^ (bits(NV.quantile(u)) << 3);
         }, 1 << 12), 0xe9abcd992c0dde7d);
         wr::skellam const SK({.mean1 = 3.5, .mean2 = 1.25});
-        ok &= check("skellam", fingerprint([&] { return static_cast<std::uint64_t>(wr::native(SK, x)); }, 1 << 12), 0x3603842a3cbc0d13);
+        ok &= check("skellam", fingerprint([&] { return static_cast<std::uint64_t>(wr::native(SK, x)); }, 1 << 12), 0x3603842a3cbc0d13, exact_draws(SK));
         ok &= check("skellam functions", fingerprint([&] {
             long long const k = static_cast<long long>(wr::uniform_below(30, x)) - 12;
             return bits(SK.pmf(k)) ^ (bits(SK.cdf(k)) << 1) ^ (bits(SK.ccdf(k)) << 2);
         }, 1 << 10), 0x01f121fa1149564f);
         wr::zipf const ZP({.size = 1000, .exponent = 1.3});
-        ok &= check("zipf", fingerprint([&] { return static_cast<std::uint64_t>(wr::native(ZP, x)); }, 1 << 12), 0xcf20e17a6221804c);
+        ok &= check("zipf", fingerprint([&] { return static_cast<std::uint64_t>(wr::native(ZP, x)); }, 1 << 12), 0xcf20e17a6221804c, exact_draws(ZP));
         ok &= check("zipf functions", fingerprint([&] {
             long long const k = 1 + static_cast<long long>(wr::uniform_below(1000, x));
             return bits(ZP.pmf(k)) ^ (bits(ZP.cdf(k)) << 1) ^ (bits(ZP.ccdf(k)) << 2);
         }, 1 << 10), 0x458210ef1666a63d);
         wr::rice const RC({.scale = 1.5, .noncentrality = 2.0});
-        ok &= check("rice", fingerprint([&] { return bits(wr::native(RC, x)); }, 1 << 12), 0xba4941ebb4520dcc);
+        ok &= check("rice", fingerprint([&] { return bits(wr::native(RC, x)); }, 1 << 12), 0xba4941ebb4520dcc, exact_draws(RC));
         ok &= check("rice functions", fingerprint([&] {
             double const u = wr::uniform_real(x, wsl::exact), t = wsl::floating_point_arithmetic::detail::unfused_mul(8.0, u);   // entrées protégées de la contraction
             return bits(RC.pdf(t)) ^ (bits(RC.cdf(t)) << 1) ^ (bits(RC.ccdf(t)) << 2) ^ (bits(RC.quantile(u)) << 3);

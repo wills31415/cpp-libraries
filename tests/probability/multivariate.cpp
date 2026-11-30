@@ -78,10 +78,18 @@ namespace
         return h.value;
     }
 
-    bool check(char const* name, std::uint64_t actual, std::uint64_t expected)
+    // Empreinte attendue : partout pour les tirages exacts (strict : un tirage exact a un seul
+    // résultat possible, avec ou sans fma) ; sans fma seulement pour l'approché (décision 51).
+    template <class... L>
+    constexpr bool exact_draws(L const&...) noexcept
+    {
+        return ((std::remove_cvref_t<L>::sampling == wr::exactness::exact) && ...);
+    }
+
+    bool check(char const* name, std::uint64_t actual, std::uint64_t expected, bool strict = false)
     {
         bool const same = actual == expected;
-        bool const ok = same || wsl::floating_point_arithmetic::detail::hardware_fma;   // approché : vérifié sans fma (décision 51)
+        bool const ok = same || (!strict && wsl::floating_point_arithmetic::detail::hardware_fma);
         std::printf("%-22s %016llx %s\n", name, static_cast<unsigned long long>(actual), same ? "ok" : ok ? "différente (cible avec fma : permis, décision 51)" : "DIFFÉRENTE de l'empreinte attendue");
         std::fflush(stdout);
         return ok;
@@ -424,11 +432,11 @@ int main()
         wr::uniform_sphere<double, 4> const S;
         wr::uniform_ball<double, 3> const B;
         ok &= check("dirichlet", fingerprint([&](fnv1a& h) { for (double v : D(x)) h.add(bits(v)); }), 0xd64c83a93edccedb);
-        ok &= check("multinomial", fingerprint([&](fnv1a& h) { for (auto v : wr::native(M, x)) h.add(static_cast<std::uint64_t>(v)); }), 0x9160e76ae8ecf5e9);
-        ok &= check("multivariate_normal", fingerprint([&](fnv1a& h) { for (double v : wr::native(X, x)) h.add(bits(v)); }), 0x3b220932212ad366);
+        ok &= check("multinomial", fingerprint([&](fnv1a& h) { for (auto v : wr::native(M, x)) h.add(static_cast<std::uint64_t>(v)); }), 0x9160e76ae8ecf5e9, exact_draws(M));
+        ok &= check("multivariate_normal", fingerprint([&](fnv1a& h) { for (double v : wr::native(X, x)) h.add(bits(v)); }), 0x3b220932212ad366, exact_draws(X));
         ok &= check("mvn (fast)", fingerprint([&](fnv1a& h) { for (double v : wr::sample(X, x, wsl::approximate)) h.add(bits(v)); }), 0x885b367a151c3b43);
         ok &= check("uniform_sphere", fingerprint([&](fnv1a& h) { for (double v : S(x)) h.add(bits(v)); }), 0xd472b57b4039a242);
-        ok &= check("uniform_ball", fingerprint([&](fnv1a& h) { for (double v : wr::native(B, x)) h.add(bits(v)); }), 0x9a77e07637a1c221);
+        ok &= check("uniform_ball", fingerprint([&](fnv1a& h) { for (double v : wr::native(B, x)) h.add(bits(v)); }), 0x9a77e07637a1c221, exact_draws(B));
         wr::multivariate_student_t<double, 2> const T2({.location = {1, 0}, .scale = {{2, -0.4}, {-0.4, 1}}, .degrees_of_freedom = 3.5});
         wr::wishart<double> const W({.scale = {{1, 0.3, 0}, {0.3, 2, 0.1}, {0, 0.1, 0.5}}, .degrees_of_freedom = 4.5});
         wr::inverse_wishart<double, 2> const IW({.scale = {{1, 0.2}, {0.2, 2}}, .degrees_of_freedom = 5});
@@ -437,19 +445,19 @@ int main()
         wr::goe<double, 3> const GO;
         wr::gue<double, 3> const GU;
         auto const all = [](fnv1a& h, auto const& m) { for (std::size_t i = 0; i < m.extent(0); ++i) for (std::size_t j = 0; j < m.extent(0); ++j) { if constexpr (std::is_same_v<std::remove_cvref_t<decltype(m[i, j])>, double>) h.add(bits(m[i, j])); else { h.add(bits(m[i, j].real())); h.add(bits(m[i, j].imag())); } } };
-        ok &= check("multivariate_student", fingerprint([&](fnv1a& h) { for (double v : wr::native(T2, x)) h.add(bits(v)); }), 0x66189197e5f2a049);
-        ok &= check("wishart", fingerprint([&](fnv1a& h) { all(h, wr::native(W, x)); }), 0x3526188a6af0a6bd);
-        ok &= check("inverse_wishart", fingerprint([&](fnv1a& h) { all(h, wr::native(IW, x)); }), 0x621e8af1f4c88f70);
-        ok &= check("haar_orthogonal", fingerprint([&](fnv1a& h) { all(h, wr::native(HO, x)); }), 0x57ac6de9964d4ba7);
-        ok &= check("haar_unitary", fingerprint([&](fnv1a& h) { all(h, wr::native(HU, x)); }), 0xcf6b88432f8193b9);
-        ok &= check("goe", fingerprint([&](fnv1a& h) { all(h, wr::native(GO, x)); }), 0xddb4938359d8b2e9);
-        ok &= check("gue", fingerprint([&](fnv1a& h) { all(h, wr::native(GU, x)); }), 0xfd93e1b6acc6374f);
+        ok &= check("multivariate_student", fingerprint([&](fnv1a& h) { for (double v : wr::native(T2, x)) h.add(bits(v)); }), 0x66189197e5f2a049, exact_draws(T2));
+        ok &= check("wishart", fingerprint([&](fnv1a& h) { all(h, wr::native(W, x)); }), 0x3526188a6af0a6bd, exact_draws(W));
+        ok &= check("inverse_wishart", fingerprint([&](fnv1a& h) { all(h, wr::native(IW, x)); }), 0x621e8af1f4c88f70, exact_draws(IW));
+        ok &= check("haar_orthogonal", fingerprint([&](fnv1a& h) { all(h, wr::native(HO, x)); }), 0x57ac6de9964d4ba7, exact_draws(HO));
+        ok &= check("haar_unitary", fingerprint([&](fnv1a& h) { all(h, wr::native(HU, x)); }), 0xcf6b88432f8193b9, exact_draws(HU));
+        ok &= check("goe", fingerprint([&](fnv1a& h) { all(h, wr::native(GO, x)); }), 0xddb4938359d8b2e9, exact_draws(GO));
+        ok &= check("gue", fingerprint([&](fnv1a& h) { all(h, wr::native(GU, x)); }), 0xfd93e1b6acc6374f, exact_draws(GU));
         wr::von_mises const VM({.location = -1.0, .concentration = 6.0});
         wr::von_mises_fisher<double, 3> const VF({.mean_direction = {0.6, 0, -0.8}, .concentration = 20.0});
         wr::von_mises_fisher<double> const VD({.mean_direction = {1, 1, 1, 1, 1, 1}, .concentration = 2.0});
-        ok &= check("von_mises", fingerprint([&](fnv1a& h) { h.add(bits(wr::native(VM, x))); }), 0xc6ba70678de3be7f);
-        ok &= check("von_mises_fisher", fingerprint([&](fnv1a& h) { for (double v : wr::native(VF, x)) h.add(bits(v)); }), 0x1aea2eb0da6a278b);
-        ok &= check("vmf (dynamique)", fingerprint([&](fnv1a& h) { for (double v : wr::native(VD, x)) h.add(bits(v)); }), 0xb45be65456b07a76);
+        ok &= check("von_mises", fingerprint([&](fnv1a& h) { h.add(bits(wr::native(VM, x))); }), 0xc6ba70678de3be7f, exact_draws(VM));
+        ok &= check("von_mises_fisher", fingerprint([&](fnv1a& h) { for (double v : wr::native(VF, x)) h.add(bits(v)); }), 0x1aea2eb0da6a278b, exact_draws(VF));
+        ok &= check("vmf (dynamique)", fingerprint([&](fnv1a& h) { for (double v : wr::native(VD, x)) h.add(bits(v)); }), 0xb45be65456b07a76, exact_draws(VD));
         ok &= check("functions 2", fingerprint([&](fnv1a& h) {
             auto const w = wr::native(W, x);
             h.add(bits(wr::log_pdf(W, w)) ^ (bits(wr::log_pdf(T2, {w[0, 0], w[1, 2]})) << 1) ^ (bits(wr::log_pdf(GO, wr::native(GO, x))) << 2));
