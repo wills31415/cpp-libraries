@@ -8,7 +8,7 @@
 //   meas::pushforward(N, meas::increasing(exp, log, [](double y) { return 1 / y; }))   // la log-normale
 //   meas::pushforward(N, [](double x) { return x * x; })            // tirage seul
 //
-// - Application quelconque : tirage f(x) seul ; référence f#ν, sans densité.
+// - Application quelconque : référence f#ν, sans densité.
 // - Identités (décision 56) : une famille fermée le déclare par le membre μ.pushforward(f), qui
 //   rend une mesure (toujours vraie : a·N + b est une normale, paramètres arrondis une fois ;
 //   Cauchy, Laplace, logistique, uniforme) ou std::optional<M> (vraie sous condition : c X, c > 0,
@@ -26,7 +26,8 @@
 //
 // Mesure de référence (décision 56) : l'image de la référence de μ, f#ν (μ ≪ ν ⇒ f#μ ≪ f#ν) ;
 // Lebesgue (ou le comptage) sur les nouveaux points si ν en est un, pour une image affine ou
-// monotone. Tirage : f(x), x tiré selon μ ; approché (arrondi de f).
+// monotone. Théorie de la mesure seulement (décision 56) : référence, densité, support ; pour une
+// loi, répartition, quantiles, moments et tirage (f(x), approché) viennent de wsl::probability.
 
 #include <wsl/measure_theory/detail/construction.hpp>
 #include <wsl/measure_theory/measure.hpp>
@@ -39,7 +40,6 @@
 #include <functional>
 #include <limits>
 #include <optional>
-#include <random>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
@@ -115,20 +115,6 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         template <class V, class M, class F>
         constexpr auto image_reference(M const& m, F const& f);
 
-        // Une image n'a qu'un tirage approché (arrondi de f).
-        template <class M>
-        struct approximate_sampling_base
-        {
-            friend constexpr bool operator==(approximate_sampling_base, approximate_sampling_base) noexcept = default;
-        };
-        template <class M>
-            requires has_sampling<M>
-        struct approximate_sampling_base<M>
-        {
-            static constexpr sampling_type<M> sampling = sampling_type<M>::approximate;
-            friend constexpr bool operator==(approximate_sampling_base, approximate_sampling_base) noexcept = default;
-        };
-
         template <class T>
         constexpr std::pair<T, T> whole_type() noexcept
         {
@@ -140,10 +126,10 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
     }
 
     // -----------------------------------------------------------------------
-    // Application quelconque : tirage seul.
+    // Application quelconque.
     // -----------------------------------------------------------------------
     template <measure M, class F>
-    class pushforward_measure : public detail::approximate_sampling_base<M>, public detail::sampling_interface
+    class pushforward_measure : public detail::domain_extension<pushforward_measure<M, F>, M>
     {
         static_assert(std::invocable<F const&, typename M::value_type>, "wsl::measure_theory::pushforward : f doit s'appliquer aux points de la mesure");
 
@@ -154,6 +140,8 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
 
         constexpr M const& base() const noexcept { return m_; }
         constexpr F const& map() const noexcept { return f_; }
+        // f(x)
+        constexpr value_type image(typename M::value_type const& x) const { return std::invoke(f_, x); }
         // f#ν, ν la référence de μ (décision 56).
         constexpr auto reference_measure() const { return pushforward_measure<reference_measure_t<M>, F>(measure_theory::reference_measure(m_), f_); }
 
@@ -163,19 +151,6 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         {
             auto const [lo, up] = detail::whole_type<value_type>();
             return detail::rebind_interval_t<std::remove_cvref_t<decltype(m_.support())>, value_type>{lo, up};
-        }
-
-        template <std::uniform_random_bit_generator G>
-            requires detail::samplable<M, G>
-        constexpr value_type sample(G& g) const
-        {
-            return std::invoke(f_, m_.sample(g));
-        }
-        template <std::uniform_random_bit_generator G>
-            requires detail::samplable<M, G>
-        constexpr value_type sample(G& g, approximate_t) const
-        {
-            return std::invoke(f_, detail::approximate_sample(m_, g));
         }
 
     private:
@@ -188,7 +163,7 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
     // -----------------------------------------------------------------------
     template <measure M>
         requires std::floating_point<typename M::value_type>
-    class pushforward_measure<M, affine_map> : public detail::approximate_sampling_base<M>, public detail::sampling_interface
+    class pushforward_measure<M, affine_map> : public detail::domain_extension<pushforward_measure<M, affine_map>, M>
     {
     public:
         using value_type = typename M::value_type;
@@ -206,6 +181,11 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         constexpr affine_map map() const noexcept { return {a_, b_}; }
         constexpr double scale() const noexcept { return a_; }
         constexpr double shift() const noexcept { return b_; }
+        // L'image dans la famille, quand l'identité sous condition tient.
+        constexpr std::optional<M> const& family() const noexcept { return family_; }
+        // a x + b et (y − b)/a, arrondis une fois.
+        constexpr value_type image(value_type x) const noexcept { return static_cast<value_type>(detail::linear(a_, double(x), b_)); }
+        constexpr value_type preimage(value_type y) const noexcept { return static_cast<value_type>(detail::unshift(double(y), b_, a_)); }
 
         constexpr auto reference_measure() const { return detail::image_reference<value_type>(m_, affine_map{a_, b_}); }
 
@@ -217,119 +197,24 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
             return a_ > 0 ? I{u, v} : I{v, u};
         }
 
-        constexpr value_type mean() const noexcept requires requires(M const& m) { m.mean(); }
+        // f(z)/|a|, z = (y − b)/a (la densité de la famille quand l'identité tient).
+        constexpr value_type density(value_type y) const noexcept requires has_density<M>
         {
             if constexpr (detail::conditionally_pushforward_closed<M, affine_map>)
                 if (family_)
-                    return family_->mean();
-            return image(m_.mean());
-        }
-        constexpr value_type median() const noexcept requires requires(M const& m) { m.median(); }
-        {
-            if constexpr (detail::conditionally_pushforward_closed<M, affine_map>)
-                if (family_)
-                    return family_->median();
-            return image(m_.median());
-        }
-        constexpr value_type mode() const noexcept requires requires(M const& m) { m.mode(); }
-        {
-            if constexpr (detail::conditionally_pushforward_closed<M, affine_map>)
-                if (family_)
-                    return family_->mode();
-            return image(m_.mode());
-        }
-        // a² v, arrondi une fois.
-        constexpr value_type variance() const noexcept requires requires(M const& m) { m.variance(); }
-        {
-            if constexpr (detail::conditionally_pushforward_closed<M, affine_map>)
-                if (family_)
-                    return family_->variance();
-            double const v = m_.variance();
-            if (!(v > 0) || !detail::rd::is_finite(v))
-                return static_cast<value_type>(v);
-            detail::rd::scaled const s = detail::rd::normalized(detail::rd::magnitude(a_), 0.0);
-            return static_cast<value_type>(detail::rd::rounded(s * s * detail::rd::normalized(v, 0.0)));
-        }
-        constexpr value_type skewness() const noexcept requires requires(M const& m) { m.skewness(); }
-        {
-            auto const s = m_.skewness();
-            return a_ > 0 || s == 0 ? s : -s;
-        }
-        constexpr value_type excess_kurtosis() const noexcept requires requires(M const& m) { m.excess_kurtosis(); } { return m_.excess_kurtosis(); }
-        // H + log|a|.
-        constexpr value_type entropy() const noexcept requires requires(M const& m) { m.entropy(); }
-        {
-            if constexpr (detail::conditionally_pushforward_closed<M, affine_map>)
-                if (family_)
-                    return family_->entropy();
-            auto const h = detail::rd::sum({double(m_.entropy()), 0.0}, detail::rd::log_precise(detail::rd::magnitude(a_)));
-            return static_cast<value_type>(h.hi + h.lo);
-        }
-
-        constexpr value_type pdf(value_type y) const noexcept requires requires(M const& m, value_type x) { m.pdf(x); }
-        {
-            if constexpr (detail::conditionally_pushforward_closed<M, affine_map>)
-                if (family_)
-                    return family_->pdf(y);
-            double const f = m_.pdf(preimage(y));
+                    return static_cast<value_type>(measure_theory::density(*family_, y));
+            double const f = measure_theory::density(m_, preimage(y));
             return static_cast<value_type>(f / detail::rd::magnitude(a_));
         }
-        constexpr value_type log_pdf(value_type y) const noexcept requires requires(M const& m, value_type x) { m.log_pdf(x); }
+        // log f(z) − log|a|.
+        constexpr value_type log_density(value_type y) const noexcept requires has_log_density<M>
         {
             if constexpr (detail::conditionally_pushforward_closed<M, affine_map>)
                 if (family_)
-                    return family_->log_pdf(y);
+                    return static_cast<value_type>(measure_theory::log_density(*family_, y));
             auto const la = detail::rd::log_precise(detail::rd::magnitude(a_));
-            auto const l = detail::rd::sum({double(m_.log_pdf(preimage(y))), 0.0}, {-la.hi, -la.lo});
+            auto const l = detail::rd::sum({double(measure_theory::log_density(m_, preimage(y))), 0.0}, {-la.hi, -la.lo});
             return static_cast<value_type>(l.hi + l.lo);
-        }
-        constexpr value_type density(value_type y) const noexcept requires requires(M const& m, value_type x) { m.pdf(x); } { return pdf(y); }
-        constexpr value_type log_density(value_type y) const noexcept requires requires(M const& m, value_type x) { m.log_pdf(x); } { return log_pdf(y); }
-
-        // P(aX + b <= y) = P(X <= z) si a > 0, P(X >= z) sinon (loi continue).
-        constexpr value_type cdf(value_type y) const noexcept requires requires(M const& m, value_type x) { m.cdf(x); m.ccdf(x); }
-        {
-            if constexpr (detail::conditionally_pushforward_closed<M, affine_map>)
-                if (family_)
-                    return family_->cdf(y);
-            auto const z = preimage(y);
-            return a_ > 0 ? m_.cdf(z) : m_.ccdf(z);
-        }
-        constexpr value_type ccdf(value_type y) const noexcept requires requires(M const& m, value_type x) { m.cdf(x); m.ccdf(x); }
-        {
-            if constexpr (detail::conditionally_pushforward_closed<M, affine_map>)
-                if (family_)
-                    return family_->ccdf(y);
-            auto const z = preimage(y);
-            return a_ > 0 ? m_.ccdf(z) : m_.cdf(z);
-        }
-
-        constexpr value_type quantile(double p) const requires requires(M const& m) { m.quantile(p); m.cquantile(p); }
-        {
-            if constexpr (detail::conditionally_pushforward_closed<M, affine_map>)
-                if (family_)
-                    return family_->quantile(p);
-            return image(a_ > 0 ? m_.quantile(p) : m_.cquantile(p));
-        }
-        constexpr value_type cquantile(double q) const requires requires(M const& m) { m.quantile(q); m.cquantile(q); }
-        {
-            if constexpr (detail::conditionally_pushforward_closed<M, affine_map>)
-                if (family_)
-                    return family_->cquantile(q);
-            return image(a_ > 0 ? m_.cquantile(q) : m_.quantile(q));
-        }
-
-        template <std::uniform_random_bit_generator G>
-            requires detail::samplable<M, G>
-        constexpr value_type sample(G& g) const
-        {
-            return image(m_.sample(g));
-        }
-        template <std::uniform_random_bit_generator G>
-            requires detail::samplable<M, G>
-        constexpr value_type sample(G& g, approximate_t) const
-        {
-            return image(detail::approximate_sample(m_, g));
         }
 
         friend constexpr bool operator==(pushforward_measure const& p, pushforward_measure const& q) noexcept
@@ -338,9 +223,6 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         }
 
     private:
-        constexpr value_type image(value_type x) const noexcept { return static_cast<value_type>(detail::linear(a_, double(x), b_)); }
-        constexpr value_type preimage(value_type y) const noexcept { return static_cast<value_type>(detail::unshift(double(y), b_, a_)); }
-
         M m_;
         double a_, b_;
         std::optional<M> family_;                                           // l'image dans la famille, quand l'identité tient
@@ -351,7 +233,8 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
     // -----------------------------------------------------------------------
     template <measure M, bool Increasing, class F, class G, class D>
         requires std::floating_point<typename M::value_type>
-    class pushforward_measure<M, monotone_map<Increasing, F, G, D>> : public detail::approximate_sampling_base<M>, public detail::sampling_interface
+    class pushforward_measure<M, monotone_map<Increasing, F, G, D>>
+        : public detail::domain_extension<pushforward_measure<M, monotone_map<Increasing, F, G, D>>, M>
     {
         using T = typename M::value_type;
         using Map = monotone_map<Increasing, F, G, D>;
@@ -364,73 +247,38 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
 
         constexpr M const& base() const noexcept { return m_; }
         constexpr Map const& map() const noexcept { return f_; }
+        // f(x) et f⁻¹(y).
+        constexpr value_type image(T x) const { return static_cast<value_type>(std::invoke(f_.forward, x)); }
+        constexpr T preimage(value_type y) const { return static_cast<T>(std::invoke(f_.inverse, y)); }
 
         constexpr auto reference_measure() const { return detail::image_reference<value_type>(m_, f_); }
 
         constexpr auto support() const noexcept requires requires(M const& m) { m.support().lower; m.support().upper; }
         {
             auto const s = m_.support();
-            value_type const a = forward(s.lower), b = forward(s.upper);
+            value_type const a = image(s.lower), b = image(s.upper);
             using I = detail::rebind_interval_t<std::remove_cvref_t<decltype(s)>, value_type>;
             return Increasing ? I{a, b} : I{b, a};
         }
-        constexpr value_type median() const requires requires(M const& m) { m.median(); } { return forward(m_.median()); }
-
-        constexpr value_type cdf(value_type y) const requires requires(M const& m, T x) { m.cdf(x); m.ccdf(x); }
-        {
-            T const x = inverse(y);
-            return static_cast<value_type>(Increasing ? m_.cdf(x) : m_.ccdf(x));
-        }
-        constexpr value_type ccdf(value_type y) const requires requires(M const& m, T x) { m.cdf(x); m.ccdf(x); }
-        {
-            T const x = inverse(y);
-            return static_cast<value_type>(Increasing ? m_.ccdf(x) : m_.cdf(x));
-        }
-        constexpr value_type quantile(double p) const requires requires(M const& m) { m.quantile(p); m.cquantile(p); }
-        {
-            return forward(Increasing ? m_.quantile(p) : m_.cquantile(p));
-        }
-        constexpr value_type cquantile(double q) const requires requires(M const& m) { m.quantile(q); m.cquantile(q); }
-        {
-            return forward(Increasing ? m_.cquantile(q) : m_.quantile(q));
-        }
         // f_X(f⁻¹(y)) |(f⁻¹)'(y)|, 0 hors de l'image du support.
-        constexpr value_type pdf(value_type y) const requires Map::has_derivative && requires(M const& m, T x) { m.pdf(x); m.support(); }
+        constexpr value_type density(value_type y) const requires Map::has_derivative && has_density<M> && requires(M const& m) { m.support(); }
         {
             auto const s = support();
             if (!(y >= s.lower && y <= s.upper))
                 return y == y ? value_type(0) : y;
             double const d = std::invoke(f_.inverse_derivative, y);
-            return static_cast<value_type>(detail::rd::sd::unfused_mul(double(m_.pdf(inverse(y))), d < 0 ? -d : d));
+            return static_cast<value_type>(detail::rd::sd::unfused_mul(double(measure_theory::density(m_, preimage(y))), d < 0 ? -d : d));
         }
-        constexpr value_type log_pdf(value_type y) const requires Map::has_derivative && requires(M const& m, T x) { m.log_pdf(x); m.support(); }
+        constexpr value_type log_density(value_type y) const requires Map::has_derivative && has_log_density<M> && requires(M const& m) { m.support(); }
         {
             auto const s = support();
             if (!(y >= s.lower && y <= s.upper))
                 return y == y ? -std::numeric_limits<value_type>::infinity() : y;
             double const d = std::invoke(f_.inverse_derivative, y);
-            return static_cast<value_type>(double(m_.log_pdf(inverse(y))) + detail::rd::pm::log(d < 0 ? -d : d));
-        }
-        constexpr value_type density(value_type y) const requires requires(pushforward_measure const& p) { p.pdf(y); } { return pdf(y); }
-        constexpr value_type log_density(value_type y) const requires requires(pushforward_measure const& p) { p.log_pdf(y); } { return log_pdf(y); }
-
-        template <std::uniform_random_bit_generator Gen>
-            requires detail::samplable<M, Gen>
-        constexpr value_type sample(Gen& g) const
-        {
-            return forward(m_.sample(g));
-        }
-        template <std::uniform_random_bit_generator Gen>
-            requires detail::samplable<M, Gen>
-        constexpr value_type sample(Gen& g, approximate_t) const
-        {
-            return forward(detail::approximate_sample(m_, g));
+            return static_cast<value_type>(double(measure_theory::log_density(m_, preimage(y))) + detail::rd::pm::log(d < 0 ? -d : d));
         }
 
     private:
-        constexpr value_type forward(T x) const { return static_cast<value_type>(std::invoke(f_.forward, x)); }
-        constexpr T inverse(value_type y) const { return static_cast<T>(std::invoke(f_.inverse, y)); }
-
         M m_;
         Map f_;
     };

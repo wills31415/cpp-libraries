@@ -45,6 +45,14 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   (décision 56), simplifiée quand une forme est connue : f#ν pour une image (Lebesgue ou comptage
   pour une image affine ou monotone de l'un d'eux), Σ νᵢ pour une somme pondérée de références
   différentes (λ + δ₀), ν₁ ∗ ν₂ pour une convolution ; δₓ est sa propre référence.
+- Rupture : périmètre de `meas` (décision 56) : ses constructions ne définissent que la théorie
+  de la mesure (référence, densité, log-densité, masse, support, structure) ; les opérations de
+  probabilités (`pdf`, `pmf`, `cdf`, `quantile`, moments, entropie, tirage, `X(g)`) viennent de
+  `probability` par l'extension de son domaine, quand toutes les composantes sont des lois
+  (`meas::product(N, meas::lebesgue)` n'a plus ni `cdf` ni tirage) ; `pdf` et `pmf` y sont la
+  densité, selon la référence. La somme pondérée n'a plus ni `pdf`, `pmf`, `cdf` ni `ccdf`. Les
+  images exposent `image(x)`, `preimage(y)` et, pour une image affine, `family()`.
+- Nouveauté : λ et le comptage ont une densité 1 par rapport à eux-mêmes.
 - Rupture : les mesures de référence sont des objets typés : `meas::lebesgue` est
   `lebesgue_measure<double>{}` ; les étiquettes `counting` et `surface` deviennent
   `counting_measure<T>` et `sphere_surface_measure<T, N>`. La bibliothèque dépend désormais de
@@ -58,6 +66,10 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   Wishart, inverse-Wishart, GOE : matrices symétriques ; GUE : matrices hermitiennes). Les lois
   de Haar, sans densité, n'ont pas de mesure de référence.
 - Nouveauté : `total_mass()` (1) sur toutes les lois.
+- Nouveauté : `<wsl/probability/constructions>` : les règles de probabilités sur les constructions
+  de `meas` et l'extension du domaine `proba::domain` (décision 56).
+- Correction : Weibull, von Mises et Wishart masquaient `log_density` par un outil interne du même
+  nom (`meas::log_density` ne compilait pas sur ces lois) ; il devient `log_density_dd`.
 - Rupture : `proba::convolution` → `meas::convolution`, `proba::convolution_law<A, B>` →
   `meas::convolution_measure<A, B>` ; `<wsl/probability/convolution>` disparaît ; les identités
   `sum_closure(X, Y)` deviennent des fonctions amies cachées `convolution(X, Y)` des lois (normale,

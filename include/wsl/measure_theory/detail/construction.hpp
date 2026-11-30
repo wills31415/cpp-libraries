@@ -1,9 +1,8 @@
 #pragma once
 
-// Outils internes des constructions de measure_theory (décisions 53 et 54) : propagation du
-// tirage de wsl::probability sans le nommer (membres sample(g), sample(g, approximate),
-// sampling), appel M(g, étiquettes…), produits et sommes de valeurs des composantes arrondis
-// une fois.
+// Outils internes des constructions de measure_theory (décisions 53 et 56) : domaine d'une mesure
+// et extension héritée par les constructions, produits et sommes de valeurs des composantes
+// arrondis une fois.
 
 #include <wsl/measure_theory/measure.hpp>
 #include <wsl/modes.hpp>
@@ -11,85 +10,69 @@
 
 #include <concepts>
 #include <cstddef>
-#include <random>
 #include <type_traits>
-#include <vector>
+#include <utility>
 
 namespace wsl::inline WSL_DEFAULTS::measure_theory::detail
 {
     namespace rd = wsl::random::detail;
 
-    // Exactitude du tirage : le membre statique sampling d'une loi, dont le type (énumération à
-    // énumérateurs exact et approximate) reste celui des composantes.
-    template <class M>
-    concept has_sampling = requires {
-        M::sampling;
-        std::remove_cvref_t<decltype(M::sampling)>::exact;
-        std::remove_cvref_t<decltype(M::sampling)>::approximate;
-    };
-    template <class M>
-    using sampling_type = std::remove_cvref_t<decltype(M::sampling)>;
-
-    // Une construction se tire exactement si chacune de ses composantes se tire exactement.
-    template <class... M>
-    struct sampling_base
+    // Domaine d'une mesure (décision 56) : la théorie dont elle relève au-delà de la théorie de la
+    // mesure (les lois : wsl::probability), déclaré par une fonction amie cachée
+    // measure_domain(μ), trouvée par ADL. Une construction qui garde le domaine commun de ses
+    // composantes (produit, puissance tensorielle, image, convolution : une probabilité reste une
+    // probabilité ; pas la somme pondérée) hérite de l'extension de ce domaine, D::extension<Self>,
+    // qui lui donne les membres de cette théorie (pour proba : J(g), J.cdf(x), J.mean()…) ;
+    // measure_theory ne nomme aucun domaine.
+    namespace domains
     {
-        friend constexpr bool operator==(sampling_base, sampling_base) noexcept = default;
+        void measure_domain() = delete;                                     // pilule empoisonnée : ADL seule
+
+        template <class M>
+        struct of
+        {
+            using type = void;
+        };
+        template <class M>
+            requires requires(M const& m) { measure_domain(m); }
+        struct of<M>
+        {
+            using type = decltype(measure_domain(std::declval<M const&>()));
+        };
+    }
+    template <class M>
+    using domain_t = typename domains::of<M>::type;
+
+    template <class... M>
+    struct common_domain
+    {
+        using type = void;
     };
     template <class M0, class... M>
-        requires has_sampling<M0> && ((has_sampling<M> && std::same_as<sampling_type<M>, sampling_type<M0>>) && ...)
-    struct sampling_base<M0, M...>
+        requires(!std::is_void_v<domain_t<M0>> && (std::same_as<domain_t<M0>, domain_t<M>> && ...))
+    struct common_domain<M0, M...>
     {
-        static constexpr sampling_type<M0> sampling =
-            M0::sampling == sampling_type<M0>::exact && ((M::sampling == sampling_type<M0>::exact) && ...)
-                ? sampling_type<M0>::exact
-                : sampling_type<M0>::approximate;
-        friend constexpr bool operator==(sampling_base, sampling_base) noexcept = default;
+        using type = domain_t<M0>;
     };
 
-    // Tirage natif (exact pour une loi exacte) et approché d'une composante, par ses membres.
-    template <class M, class G>
-    concept samplable = std::uniform_random_bit_generator<G> && requires(M const& m, G& g) { m.sample(g); };
-
-    template <class M, class G>
-    constexpr auto approximate_sample(M const& m, G& g)
+    struct no_extension
     {
-        if constexpr (requires { m.sample(g, approximate); })
-            return m.sample(g, approximate);
-        else
-            return m.sample(g);
-    }
-
-    // M(g, étiquettes…), M(n, g, étiquettes…) : la règle de wsl::probability::sample (approché par
-    // défaut ; exact sur wsl::exact, refusé à la compilation sans tirage exact).
-    struct sampling_interface
-    {
-        template <class Self, std::uniform_random_bit_generator G, class... Mode>
-            requires mode_set<Mode...> && samplable<Self, G>
-        constexpr auto operator()(this Self const& self, G& g, Mode...)
-        {
-            if constexpr (std::same_as<algorithm_of<Mode...>, exact_t>)
-            {
-                static_assert(Self::sampling == sampling_type<Self>::exact,
-                              "wsl::measure_theory : une composante n'a pas de tirage exact (wsl::exact refusé, "
-                              "design/interfaces.md, décision 25)");
-                return self.sample(g);
-            }
-            else
-                return approximate_sample(self, g);
-        }
-        template <class Self, std::uniform_random_bit_generator G, class... Mode>
-            requires mode_set<Mode...> && samplable<Self, G>
-        constexpr auto operator()(this Self const& self, std::size_t n, G& g, Mode... m)
-        {
-            std::vector<std::remove_cvref_t<decltype(self(g, m...))>> out;
-            out.reserve(n);
-            for (std::size_t i = 0; i < n; ++i)
-                out.push_back(self(g, m...));
-            return out;
-        }
-        friend constexpr bool operator==(sampling_interface, sampling_interface) noexcept = default;
+        friend constexpr bool operator==(no_extension, no_extension) noexcept = default;
     };
+    template <class D, class Self>
+    struct extension_of
+    {
+        using type = no_extension;
+    };
+    template <class D, class Self>
+        requires(!std::is_void_v<D>)
+    struct extension_of<D, Self>
+    {
+        using type = typename D::template extension<Self>;
+    };
+    // Base d'une construction Self de composantes M... qui garde leur domaine commun.
+    template <class Self, class... M>
+    using domain_extension = typename extension_of<typename common_domain<M...>::type, Self>::type;
 
     // Π vᵢ de valeurs positives, à l'échelle, arrondi une fois (0 si un facteur est nul ; un
     // facteur infini ou NaN est rendu tel quel).

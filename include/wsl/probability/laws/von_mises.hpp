@@ -196,13 +196,13 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr T log_pdf(T x) const noexcept
         {
             auto const& V = *this;
-            auto const l = V.log_density(x);
+            auto const l = V.log_density_dd(x);
             return static_cast<T>(l.hi + l.lo);
         }
         constexpr T pdf(T x) const noexcept
         {
             auto const& V = *this;
-            auto const l = V.log_density(x);
+            auto const l = V.log_density_dd(x);
             if (!(l.hi > -1500))
                 return l.hi == l.hi ? T(0) : static_cast<T>(l.hi);
             return static_cast<T>(detail::rounded(detail::exp_scaled(l.hi, l.lo)));
@@ -243,7 +243,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
     private:
         // −2κ sin²((x − μ)/2) − log 2π − log(e^{−κ} I₀(κ))
-        constexpr detail::sd::double_double log_density(T x) const noexcept
+        constexpr detail::sd::double_double log_density_dd(T x) const noexcept
         {
             namespace fp = detail::sd;
             double const v = x;
@@ -449,13 +449,13 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr double log_pdf(value_type const& x) const noexcept
         {
             auto const& F = *this;
-            auto const l = F.log_density(x);
+            auto const l = F.log_density_dd(x);
             return l.hi + l.lo;
         }
         constexpr double pdf(value_type const& x) const noexcept
         {
             auto const& F = *this;
-            auto const l = F.log_density(x);
+            auto const l = F.log_density_dd(x);
             if (!(l.hi > -1500))
                 return 0;
             if (l.hi > 1400)
@@ -520,7 +520,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr double nu() const noexcept { return detail::sd::unfused_mul(double(dimension()), 0.5) - 1; }
 
         // κ (μᵀx − 1) + log C_p + κ ; −∞ hors de la sphère.
-        constexpr detail::sd::double_double log_density(value_type const& x) const noexcept
+        constexpr detail::sd::double_double log_density_dd(value_type const& x) const noexcept
         {
             namespace fp = detail::sd;
             constexpr fp::double_double none{-std::numeric_limits<double>::infinity(), 0.0};

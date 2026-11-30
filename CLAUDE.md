@@ -168,11 +168,13 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
 - **À réviser (décision 56)** : la description ci-dessous est l'état des PR #77 à #81 ; la décision 56
   la change (identités, périmètre de `meas`, domaines et contextes, Dirac, lois uniformes sur les groupes) : #83.
 - Concept `meas::measure` (`value_type`, `reference_measure()`), objets-fonctions `meas::density`,
-  `log_density`, `total_mass`, `reference_measure` (membres seuls, décision 54). Mesures de
+  `log_density`, `total_mass`, `reference_measure` (membres seuls, décision 54). Périmètre
+  (décision 56) : `meas` ne connaît que la théorie de la mesure ; une construction dont les
+  composantes partagent un domaine (`measure_domain`, fonction amie cachée) hérite de
+  `D::extension<Self>` ; pour les lois, `proba::domain` et `<wsl/probability/constructions>`
+  (règles par construction). Mesures de
   référence typées et provisoires (décision 55). Constructions : `product`, `tensor_power`,
-  `pushforward` (`affine`, `increasing`, `decreasing`), `weighted_sum`, `convolution` ; elles
-  lisent les membres des composantes (dont le tirage de `proba` : `sample(g)`, `sampling`) sans
-  nommer de type de `proba`. Les identités des familles de lois : membre
+  `pushforward` (`affine`, `increasing`, `decreasing`), `weighted_sum`, `convolution`. Les identités des familles de lois : membre
   `X.pushforward(f)` et fonction amie cachée `convolution(P, Q)` (décision 56, règle des opérateurs). `proba::normalize`, et `proba::mixture` = `normalize ∘ weighted_sum`.
 - Une loi déduit sa référence par `law_interface` (`pmf` : comptage, `pdf` sur un réel :
   Lebesgue) ; une loi à densité sur un autre espace la déclare (`reference_measure()`).
