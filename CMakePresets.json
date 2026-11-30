@@ -44,14 +44,14 @@
             "configurePreset": "debug",
             "output": { "outputOnFailure": true },
             "filter": { "exclude": { "label": "long" } },
-            "execution": { "jobs": 8 }
+            "execution": { "jobs": 8, "timeout": 600 }
         },
         {
             "name": "release",
             "displayName": "Release",
             "configurePreset": "release",
             "output": { "outputOnFailure": true },
-            "execution": { "jobs": 8 }
+            "execution": { "jobs": 8, "timeout": 600 }
         }
     ]
 }

@@ -68,6 +68,10 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
   Y compiler les tests **optimisés** (`-O2`, comme les jobs release) : certains
   avertissements de GCC (`-Warray-bounds`…) n'apparaissent qu'avec l'optimisation ;
   `-fsyntax-only` ne suffit pas.
+- **Incidents de CI** : tout événement anormal ou inhabituel (job bloqué ou lent, échec non
+  reproductible, cache ou journal manquant, avertissement, fusion automatique qui ne part pas,
+  branche rebelle…) est consigné aussitôt dans `design/ci-incidents.md` (cause, action, état) :
+  le but est une CI parfaite. Après fusion : `tools/clean_branches.sh` (élague, puis `-d`).
 - Ce que la CI teste : PR → bibliothèques touchées par la PR (`tools/ci/changed_files.sh`,
   `cmake/affected.cmake`, option `WSL_AFFECTED_BY`) et celles qui en dépendent ;
   documentation seule (`cmake/ci_ignored_paths.txt`) : rien ; infrastructure, hebdomadaire,

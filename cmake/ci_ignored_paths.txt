@@ -5,3 +5,4 @@
 ^\.gitignore$
 ^tools/release\.sh$
 ^tools/check\.sh$
+^tools/clean_branches\.sh$
