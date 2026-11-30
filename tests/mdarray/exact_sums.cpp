@@ -111,8 +111,24 @@ namespace
     }
 }
 
+// Longue somme (grand superaccumulateur au-delà de 16384 termes) : mêmes bits que le petit.
+static void long_sum()
+{
+    std::mt19937_64 g(71);
+    std::uniform_real_distribution<double> u(-1, 1);
+    V x(40000);
+    long_accumulator s;
+    for (std::size_t k = 0; k < x.size(); ++k)
+    {
+        x[k] = std::ldexp(u(g), static_cast<int>(g() % 100) - 50);
+        s.add(x[k]);
+    }
+    assert(same(sum(x, wsl::exact), s.rounded()));
+}
+
 int main()
 {
+    long_sum();
     cancellation();
     dot_products();
     matrix_vector();

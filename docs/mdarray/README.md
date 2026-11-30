@@ -32,7 +32,8 @@ A[i, i] = 1;
   contractions implicites comprises (`y[i] = A[i, j] * x[j]`, par le chemin général, sans la
   vectorisation du chemin à pas fixe) ; `sum(j, wsl::approximate)(…)` garde l'approché. `prod` est approché
   (`prod(x, wsl::approximate)` sous `WSL_EXACT`). Coût mesuré (Intel, `-O3 -march=native`) : de 13 à
-  35 fois une somme approchée, de 20 à 45 fois pour un produit scalaire ; à réduire (#67).
+  35 fois une somme approchée sur quelques milliers de termes, 8 fois au-delà (grand
+  superaccumulateur), de 20 à 45 fois pour un produit scalaire ; à réduire (#71).
 
 Feuille de route (vues, algèbre linéaire, tenseurs) : [design/mdarray.md](../../design/mdarray.md)
 et [design/algebra.md](../../design/algebra.md). Exemple :

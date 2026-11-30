@@ -98,6 +98,14 @@ namespace wsl::inline WSL_DEFAULTS::floating_point_arithmetic::detail
             count_ += 1;   // deux termes
         }
 
+        // ± v · 2^exponent, v < 2^64 entier, exponent >= −2148 (pour le grand accumulateur).
+        constexpr void add_scaled(std::uint64_t v, int exponent, bool negative) noexcept
+        {
+            has_term_ = true;
+            all_negative_zero_ = false;
+            add_at(v, exponent + offset, negative);
+        }
+
         constexpr void add(long_accumulator const& other) noexcept
         {
             normalize();
@@ -251,5 +259,73 @@ namespace wsl::inline WSL_DEFAULTS::floating_point_arithmetic::detail
         std::int64_t c_[chunks]{};
         std::int64_t count_ = 0;
         bool nan_ = false, plus_infinity_ = false, minus_infinity_ = false, all_negative_zero_ = true, has_term_ = false;
+    };
+
+    // Grand superaccumulateur de Neal (2015) : une case de 64 bits par signe et exposant, où les
+    // mantisses s'ajoutent sans décalage ; une case est versée dans le petit accumulateur tous les
+    // 2^11 termes, et toutes à l'arrondi. Plus rapide sur les longues sommes ; même résultat que
+    // long_accumulator (40 Kio : pour les sommes de plusieurs milliers de termes).
+    class large_long_accumulator
+    {
+    public:
+        constexpr large_long_accumulator() noexcept
+        {
+            for (int& r : remaining_)
+                r = capacity;
+        }
+
+        constexpr void add(double x) noexcept
+        {
+            std::uint64_t const bits = std::bit_cast<std::uint64_t>(x);
+            int const index = static_cast<int>(bits >> 52);          // signe et exposant
+            int const biased = index & 0x7ff;
+            std::uint64_t mantissa = bits & ((std::uint64_t{1} << 52) - 1);
+            if (biased == 0x7ff || (biased == 0 && mantissa == 0))
+            {
+                small_.add(x);                                       // spéciaux et zéros signés
+                return;
+            }
+            if (biased != 0)
+                mantissa |= std::uint64_t{1} << 52;
+            sum_[index] += mantissa;
+            if (--remaining_[index] == 0)
+                flush(index);
+        }
+
+        constexpr double rounded() const noexcept { return merged().rounded(); }
+        template <class T>
+        constexpr T rounded() const noexcept
+        {
+            return merged().template rounded<T>();
+        }
+
+    private:
+        static constexpr int capacity = 1 << 11;                     // 2^11 mantisses < 2^53 : < 2^64
+
+        constexpr long_accumulator merged() const noexcept
+        {
+            long_accumulator s = small_;
+            for (int i = 0; i < 4096; ++i)
+                if (sum_[i] != 0)
+                    s.add_scaled(sum_[i], exponent_of(i), (i & 0x800) != 0);
+            return s;
+        }
+
+        static constexpr int exponent_of(int index) noexcept
+        {
+            int const biased = index & 0x7ff;
+            return biased == 0 ? -1074 : biased - 1075;
+        }
+
+        constexpr void flush(int index) noexcept
+        {
+            small_.add_scaled(sum_[index], exponent_of(index), (index & 0x800) != 0);
+            sum_[index] = 0;
+            remaining_[index] = capacity;
+        }
+
+        long_accumulator small_;
+        std::uint64_t sum_[4096]{};
+        int remaining_[4096]{};
     };
 }

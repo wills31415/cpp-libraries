@@ -123,6 +123,37 @@ namespace
         }
     }
 
+    // Le grand accumulateur rend les mêmes bits que le petit, cases versées en cours de route
+    // comprises (plus de 2^11 termes de même exposant), valeurs spéciales et zéros signés.
+    void large_matches_small()
+    {
+        using wsl::floating_point_arithmetic::detail::large_long_accumulator;
+        std::mt19937_64 g(71);
+        std::uniform_real_distribution<double> u(-1, 1);
+        for (int c = 0; c < 40; ++c)
+        {
+            std::size_t const n = 1 + g() % 20000;
+            long_accumulator small;
+            auto* large = new large_long_accumulator;
+            for (std::size_t k = 0; k < n; ++k)
+            {
+                double x = std::ldexp(u(g), static_cast<int>(g() % (c % 2 == 0 ? 4 : 2000)) - (c % 2 == 0 ? 2 : 1050));
+                if (g() % 997 == 0)
+                    x = std::bit_cast<double>(g() & 0x800fffffffffffff);    // sous-normal ou zéro signé
+                small.add(x);
+                large->add(x);
+            }
+            assert(same(small.rounded(), large->rounded()) && std::bit_cast<std::uint32_t>(small.rounded<float>()) == std::bit_cast<std::uint32_t>(large->rounded<float>()));
+            delete large;
+        }
+        auto* z = new large_long_accumulator;
+        z->add(-0.0);
+        assert(std::signbit(z->rounded()));
+        z->add(std::numeric_limits<double>::infinity());
+        assert(z->rounded() == std::numeric_limits<double>::infinity());
+        delete z;
+    }
+
     static_assert(exact_sum(1e308, 1.0, -1e308) == 1.0 && exact_sum(0.1, 0.2, -0.3) == 0x1p-55);
 }
 
@@ -132,5 +163,6 @@ int main()
     products();
     special_values();
     order_independent();
+    large_matches_small();
     std::puts("floating_point_arithmetic.long_accumulator : OK");
 }
