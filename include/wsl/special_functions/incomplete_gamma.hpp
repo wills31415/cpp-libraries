@@ -546,8 +546,18 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
     WSL_SF_FUNCTION_2(gamma_p_inv, detail::to_float)
     WSL_SF_FUNCTION_2(gamma_q_inv, detail::to_float)
 
-    long double gamma_p(long double, long double) = delete;
-    long double gamma_q(long double, long double) = delete;
-    long double gamma_p_inv(long double, long double) = delete;
-    long double gamma_q_inv(long double, long double) = delete;
+    template <class... M>
+
+        requires approximate_allowed<M...>
+
+    long double gamma_p(long double, long double, M...) = delete;
+    template <class... M>
+        requires approximate_allowed<M...>
+    long double gamma_q(long double, long double, M...) = delete;
+    template <class... M>
+        requires approximate_allowed<M...>
+    long double gamma_p_inv(long double, long double, M...) = delete;
+    template <class... M>
+        requires approximate_allowed<M...>
+    long double gamma_q_inv(long double, long double, M...) = delete;
 }

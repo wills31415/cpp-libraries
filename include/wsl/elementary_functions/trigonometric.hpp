@@ -653,10 +653,22 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
     WSL_EF_UNARY_EXACT(atan, static_cast<float>)
     WSL_EF_BINARY_EXACT(atan2, static_cast<float>)
 
-    long double sin(long double) = delete;
-    long double cos(long double) = delete;
-    long double tan(long double) = delete;
-    long double atan(long double) = delete;
-    long double atan2(long double, long double) = delete;
+    template <class... M>
+
+        requires approximate_allowed<M...>
+
+    long double sin(long double, M...) = delete;
+    template <class... M>
+        requires approximate_allowed<M...>
+    long double cos(long double, M...) = delete;
+    template <class... M>
+        requires approximate_allowed<M...>
+    long double tan(long double, M...) = delete;
+    template <class... M>
+        requires approximate_allowed<M...>
+    long double atan(long double, M...) = delete;
+    template <class... M>
+        requires approximate_allowed<M...>
+    long double atan2(long double, long double, M...) = delete;
 
 }

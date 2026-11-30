@@ -236,5 +236,9 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
     // float : calcul en double, puis un seul arrondi vers float ; arguments mêlés en double.
     WSL_SF_FUNCTION_2(cyl_bessel_i, detail::to_float)
 
-    long double cyl_bessel_i(long double, long double) = delete;
+    template <class... M>
+
+        requires approximate_allowed<M...>
+
+    long double cyl_bessel_i(long double, long double, M...) = delete;
 }

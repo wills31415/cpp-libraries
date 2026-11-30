@@ -972,12 +972,28 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
 
     // long double n'a pas la même taille partout (64, 80 ou 128 bits) : aucun
     // résultat bit-exact n'est possible.
-    long double exp(long double) = delete;
-    long double exp2(long double) = delete;
-    long double expm1(long double) = delete;
-    long double log(long double) = delete;
-    long double log2(long double) = delete;
-    long double log10(long double) = delete;
-    long double log1p(long double) = delete;
-    long double pow(long double, long double) = delete;
+    template <class... M>
+        requires approximate_allowed<M...>
+    long double exp(long double, M...) = delete;
+    template <class... M>
+        requires approximate_allowed<M...>
+    long double exp2(long double, M...) = delete;
+    template <class... M>
+        requires approximate_allowed<M...>
+    long double expm1(long double, M...) = delete;
+    template <class... M>
+        requires approximate_allowed<M...>
+    long double log(long double, M...) = delete;
+    template <class... M>
+        requires approximate_allowed<M...>
+    long double log2(long double, M...) = delete;
+    template <class... M>
+        requires approximate_allowed<M...>
+    long double log10(long double, M...) = delete;
+    template <class... M>
+        requires approximate_allowed<M...>
+    long double log1p(long double, M...) = delete;
+    template <class... M>
+        requires approximate_allowed<M...>
+    long double pow(long double, long double, M...) = delete;
 }
