@@ -61,9 +61,13 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr I draws() const noexcept { return n_; }
         constexpr I lower() const noexcept { return n_ - (N_ - K_) > 0 ? n_ - (N_ - K_) : I(0); }
         constexpr I upper() const noexcept { return n_ < K_ ? n_ : K_; }
-        constexpr interval<I> support() const noexcept { return {lower(), upper()}; }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<I> support(Mode...) const noexcept { return {lower(), upper()}; }
         // n K/N
-        constexpr double mean() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double mean(Mode...) const noexcept
         {
             if (n_ == 0 || K_ == 0)
                 return 0;
@@ -71,7 +75,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return q.hi + q.lo;
         }
         // n K (N − K)(N − n)/(N² (N − 1))
-        constexpr double variance() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double variance(Mode...) const noexcept
         {
             if (n_ == 0 || K_ == 0 || K_ == N_ || n_ == N_)
                 return 0;
@@ -80,7 +86,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return detail::rounded(num / double(N_) / double(N_) / double(N_ - 1));
         }
         // ⌊(n + 1)(K + 1)/(N + 2)⌋, exact
-        constexpr I mode() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr I mode(Mode...) const noexcept
         {
             auto const num = exact_product(n_ + 1, K_ + 1);
             double const d = double(N_ + 2);
@@ -96,7 +104,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return f;
         }
 
-        constexpr double pmf(I k) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pmf(I k, Mode...) const noexcept
         {
             auto const& X = *this;
             if (k < X.lower() || k > X.upper())
@@ -108,7 +118,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return 0;
             return detail::rounded(detail::exp_scaled(l.hi, l.lo));
         }
-        constexpr double log_pmf(I k) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pmf(I k, Mode...) const noexcept
         {
             auto const& X = *this;
             if (k < X.lower() || k > X.upper())
@@ -118,7 +130,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto const l = X.log_mass(k);
             return l.hi + l.lo;
         }
-        constexpr double cdf(I k) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double cdf(I k, Mode...) const noexcept
         {
             auto const& X = *this;
             if (k < X.lower())
@@ -128,7 +142,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto const [v, is_f] = X.distribution(k);
             return is_f ? detail::rounded(v) : detail::sd::one_minus(v);
         }
-        constexpr double ccdf(I k) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double ccdf(I k, Mode...) const noexcept
         {
             auto const& X = *this;
             if (k < X.lower())
@@ -140,7 +156,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         // Plus petit k tel que P(X <= k) >= u.
-        constexpr I quantile(double u) const
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr I quantile(double u, Mode...) const
         {
             auto const& X = *this;
             if (!(u >= 0 && u <= 1))
@@ -155,7 +173,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 auto const [v, is_f] = X.distribution(k);
                 return detail::at_least(v, is_f, u);
             };
-            return detail::smallest_true(X.mode(), X.lower(), X.upper(), ge);
+            return detail::smallest_true(X.mode(wsl::approximate), X.lower(), X.upper(), ge);
         }
 
         // Inversion depuis le mode : u comparé exactement aux sommes partielles de masses
@@ -167,7 +185,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             if (X.lower() == X.upper())
                 return X.lower();
             double const u = random::uniform_real<double>(g, wsl::exact);
-            I const m = X.mode() < X.lower() ? X.lower() : X.mode() > X.upper() ? X.upper() : X.mode();
+            I const m = X.mode(wsl::approximate) < X.lower() ? X.lower() : X.mode(wsl::approximate) > X.upper() ? X.upper() : X.mode(wsl::approximate);
             // F(m − 1) et masses vers le bas, puis vers le haut
             auto const [v, is_f] = X.distribution(m > X.lower() ? m - 1 : m);
             detail::sd::double_double f_below{0.0, 0.0};                   // F(m − 1)
@@ -267,7 +285,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         };
         constexpr part distribution(I k) const noexcept
         {
-            bool const below = k < mode();
+            bool const below = k < mode(wsl::approximate);
             I j = below ? k : k + 1;
             auto const l = log_mass(j);
             if (!(l.hi > -1500))

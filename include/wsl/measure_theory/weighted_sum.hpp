@@ -81,9 +81,11 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         {
             return weighted_total([](auto const& m) { return double(measure_theory::total_mass(m)); });
         }
-        constexpr double density(value_type const& x) const requires same_reference && has_density<M0> && (has_density<M> && ...)
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double density(value_type const& x, Mode...) const requires same_reference && has_density<M0> && (has_density<M> && ...)
         {
-            return weighted_total([&x](auto const& m) { return double(measure_theory::density(m, x)); });
+            return weighted_total([&x](auto const& m) { return double(measure_theory::density(m, x, approximate)); });
         }
         friend constexpr bool operator==(weighted_sum_measure const&, weighted_sum_measure const&) = default;
 

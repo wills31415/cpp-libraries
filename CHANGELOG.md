@@ -63,6 +63,9 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   densité, selon la référence. La somme pondérée n'a plus ni `pdf`, `pmf`, `cdf` ni `ccdf`. Les
   images exposent `image(x)`, `preimage(y)` et, pour une image affine, `family()`.
 - Nouveauté : λ et le comptage ont une densité 1 par rapport à eux-mêmes.
+- Nouveauté : `meas::density`, `meas::log_density` prennent les étiquettes de mode : exactes pour
+  les mesures de référence (λ, comptage, Dirac, Haar), approchées pour les constructions (un produit
+  de densités arrondies n'est pas l'arrondi correct).
 - Nouveauté : contexte en paramètre (décision 56) : `dirac_measure<T, Context>` (la loi de Dirac est
   son contexte de probabilités), `orthogonal_group_haar_measure<V, N, Context>`,
   `unitary_group_haar_measure<V, N, Context>` (mesures de Haar normalisées de O(n), U(n), de
@@ -86,6 +89,16 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 - Rupture : `laws::haar_orthogonal` et `laws::haar_unitary` deviennent `laws::uniform_orthogonal_group`
   et `laws::uniform_unitary_group` (alias : écrire `<…>`), contextes de probabilités des mesures de
   Haar normalisées, qui sont leur référence (densité 1) ; mêmes tirages.
+- Rupture : chaque opération des lois (`pdf`, `log_pdf`, `pmf`, `log_pmf`, `cdf`, `ccdf`,
+  `quantile`, `cquantile`, `mean`, `variance`, `skewness`, `excess_kurtosis`, `entropy`, `median`,
+  `mode`, `density`, `support`) et des constructions prend les étiquettes de mode (décision 57),
+  comme les objets-fonctions (`proba::cdf(X, x, wsl::approximate)`). Une opération sans version
+  exacte refuse `wsl::exact` par la contrainte `approximate_allowed` ; sous `WSL_EXACT`, `N.cdf(x)`
+  ne compile plus sans `wsl::approximate` (les appels internes de la bibliothèque l'écrivent).
+  Exactes : les supports, la loi de Dirac, la moyenne et le support des lois uniformes sur O(n).
+  Les concepts `has_cdf`, `has_mean`… testent la capacité en approché, quel que soit le défaut.
+- Nouveauté : test `probability.exact_default`, sous `WSL_EXACT` : toutes les opérations de 79 lois,
+  constructions et variables, en approché.
 - Nouveauté : `<wsl/probability/constructions>` : les règles de probabilités sur les constructions
   de `meas` et l'extension du domaine `proba::domain` (décision 56).
 - Correction : Weibull, von Mises et Wishart masquaient `log_density` par un outil interne du même

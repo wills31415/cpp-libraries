@@ -51,13 +51,17 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
                 return tensor_power_measure<reference_measure_t<M>, N>(measure_theory::reference_measure(m_));
         }
 
-        constexpr double density(value_type const& x) const requires has_density<M>
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double density(value_type const& x, Mode...) const requires has_density<M>
         {
-            return product(x, [](M const& m, V const& v) { return double(measure_theory::density(m, v)); });
+            return product(x, [](M const& m, V const& v) { return double(measure_theory::density(m, v, approximate)); });
         }
-        constexpr double log_density(value_type const& x) const requires has_log_density<M>
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_density(value_type const& x, Mode...) const requires has_log_density<M>
         {
-            return total(x, [](M const& m, V const& v) { return double(measure_theory::log_density(m, v)); });
+            return total(x, [](M const& m, V const& v) { return double(measure_theory::log_density(m, v, approximate)); });
         }
         // Le pavé des supports.
         constexpr auto support() const requires requires(M const& m) { m.support().lower; m.support().upper; }

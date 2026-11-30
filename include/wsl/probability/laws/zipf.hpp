@@ -178,14 +178,24 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         constexpr I size() const noexcept { return n_; }
         constexpr double exponent() const noexcept { return s_; }
-        constexpr interval<I> support() const noexcept { return {I(1), n_}; }
-        constexpr I mode() const noexcept { return 1; }
-        constexpr I median() const noexcept { return quantile(0.5); }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<I> support(Mode...) const noexcept { return {I(1), n_}; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr I mode(Mode...) const noexcept { return 1; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr I median(Mode...) const noexcept { return quantile(0.5, wsl::approximate); }
 
         // 1 + A/H, A = Σ (k − 1) k^{−s}
-        constexpr double mean() const noexcept { return detail::rounded(detail::add_scaled(detail::normalized(1.0, 0.0), moment_a() / h_)); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double mean(Mode...) const noexcept { return detail::rounded(detail::add_scaled(detail::normalized(1.0, 0.0), moment_a() / h_)); }
         // (B H − A²)/H²
-        constexpr double variance() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double variance(Mode...) const noexcept
         {
             auto const a = moment_a(), b = moment_b();
             auto const ar = detail::unscaled(a / h_), br = detail::unscaled(b / h_);
@@ -193,31 +203,41 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return v.hi > 0 ? v.hi + v.lo : 0.0;
         }
 
-        constexpr double pmf(I k) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pmf(I k, Mode...) const noexcept
         {
             if (k < 1 || k > n_)
                 return 0;
             return detail::rounded(detail::zipf_sums::power(double(k), -s_) / h_);
         }
-        constexpr double log_pmf(I k) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pmf(I k, Mode...) const noexcept
         {
             if (k < 1 || k > n_)
                 return -std::numeric_limits<double>::infinity();
             auto const l = detail::sum(detail::mul(detail::log_precise(double(k)), {-s_, 0.0}), detail::negated(detail::log(h_)));
             return l.hi + l.lo;
         }
-        constexpr double cdf(I k) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double cdf(I k, Mode...) const noexcept
         {
             auto const [v, is_f] = distribution(k);
             return is_f ? detail::rounded(v) : detail::sd::one_minus(v);
         }
-        constexpr double ccdf(I k) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double ccdf(I k, Mode...) const noexcept
         {
             auto const [v, is_f] = distribution(k);
             return is_f ? detail::sd::one_minus(v) : detail::rounded(v);
         }
 
-        constexpr I quantile(double u) const
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr I quantile(double u, Mode...) const
         {
             auto const& X = *this;
             if (!(u >= 0 && u <= 1))

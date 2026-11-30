@@ -104,32 +104,50 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         constexpr T location() const noexcept { return mu_; }
         constexpr T scale() const noexcept { return beta_; }
-        constexpr interval<T> support() const noexcept { return {-std::numeric_limits<T>::infinity(), std::numeric_limits<T>::infinity()}; }
-        constexpr T mean() const noexcept { return static_cast<T>(detail::affine(mu_, beta_, detail::sd::euler_gamma_hi, detail::sd::euler_gamma_lo)); }   // μ + βγ
-        constexpr T mode() const noexcept { return mu_; }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<T> support(Mode...) const noexcept { return {-std::numeric_limits<T>::infinity(), std::numeric_limits<T>::infinity()}; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T mean(Mode...) const noexcept { return static_cast<T>(detail::affine(mu_, beta_, detail::sd::euler_gamma_hi, detail::sd::euler_gamma_lo)); }   // μ + βγ
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T mode(Mode...) const noexcept { return mu_; }
         // μ − β log log 2
-        constexpr T median() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T median(Mode...) const noexcept
         {
             auto const l = detail::log(detail::normalized(detail::sd::ln2_hi, detail::sd::ln2_lo));
             return static_cast<T>(detail::affine(mu_, beta_, -l.hi, -l.lo));
         }
         // β² π²/6
-        constexpr T variance() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T variance(Mode...) const noexcept
         {
             detail::scaled const b = detail::normalized(double(beta_), 0.0);
             return static_cast<T>(detail::rounded(b * b * detail::normalized(detail::pi_squared_over_3_hi, detail::pi_squared_over_3_lo) / 2.0));
         }
-        constexpr T skewness() const noexcept { return static_cast<T>(detail::gumbel_skewness_hi); }
-        constexpr T excess_kurtosis() const noexcept { return static_cast<T>(2.4); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T skewness(Mode...) const noexcept { return static_cast<T>(detail::gumbel_skewness_hi); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T excess_kurtosis(Mode...) const noexcept { return static_cast<T>(2.4); }
         // log β + γ + 1
-        constexpr T entropy() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T entropy(Mode...) const noexcept
         {
             auto h = detail::sum(detail::log_precise(double(beta_)), {detail::sd::euler_gamma_hi, detail::sd::euler_gamma_lo});
             h = detail::sum(h, {1.0, 0.0});
             return static_cast<T>(h.hi + h.lo);
         }
 
-        constexpr T pdf(T x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T pdf(T x, Mode...) const noexcept
         {
             auto const& G = *this;
             if (!(x == x))
@@ -139,7 +157,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return 0;
             return static_cast<T>(detail::rounded(detail::exp_scaled(l.hi, l.lo) / double(G.beta_)));
         }
-        constexpr T log_pdf(T x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T log_pdf(T x, Mode...) const noexcept
         {
             auto const& G = *this;
             if (!(x == x))
@@ -149,11 +169,19 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto const r = detail::sum(l, {-lb.hi, -lb.lo});
             return static_cast<T>(r.hi + r.lo);
         }
-        constexpr T cdf(T x) const noexcept { auto const& G = *this; return x == x ? static_cast<T>(detail::gumbel_distribution(detail::standardize(x, G.mu_, G.beta_), false)) : x; }
-        constexpr T ccdf(T x) const noexcept { auto const& G = *this; return x == x ? static_cast<T>(detail::gumbel_distribution(detail::standardize(x, G.mu_, G.beta_), true)) : x; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T cdf(T x, Mode...) const noexcept { auto const& G = *this; return x == x ? static_cast<T>(detail::gumbel_distribution(detail::standardize(x, G.mu_, G.beta_), false)) : x; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T ccdf(T x, Mode...) const noexcept { auto const& G = *this; return x == x ? static_cast<T>(detail::gumbel_distribution(detail::standardize(x, G.mu_, G.beta_), true)) : x; }
 
-        constexpr T quantile(double p) const { auto const& G = *this; return G.inverse(p, false); }
-        constexpr T cquantile(double q) const { auto const& G = *this; return G.inverse(q, true); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T quantile(double p, Mode...) const { auto const& G = *this; return G.inverse(p, false); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T cquantile(double q, Mode...) const { auto const& G = *this; return G.inverse(q, true); }
 
         template <std::uniform_random_bit_generator G>
         constexpr T sample(G& g) const
@@ -205,10 +233,14 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr T shape() const noexcept { return alpha_; }
         constexpr T scale() const noexcept { return s_; }
         constexpr T location() const noexcept { return m_; }
-        constexpr interval<T> support() const noexcept { return {m_, std::numeric_limits<T>::infinity()}; }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<T> support(Mode...) const noexcept { return {m_, std::numeric_limits<T>::infinity()}; }
 
         // m + s Γ(1 − 1/α), α > 1
-        constexpr T mean() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T mean(Mode...) const noexcept
         {
             if (!(double(alpha_) > 1))
                 return std::numeric_limits<T>::infinity();
@@ -217,7 +249,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(shifted(l));
         }
         // s² [Γ(1 − 2/α) − Γ(1 − 1/α)²], α > 2
-        constexpr T variance() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T variance(Mode...) const noexcept
         {
             if (!(double(alpha_) > 1))                                      // moyenne infinie : variance indéfinie
                 return std::numeric_limits<T>::quiet_NaN();
@@ -226,14 +260,18 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(detail::gamma_variance(-1.0 / double(alpha_), -inv_lo(), detail::log_precise(double(s_))));
         }
         // m + s (log 2)^{−1/α}
-        constexpr T median() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T median(Mode...) const noexcept
         {
             auto const l2 = detail::log(detail::normalized(detail::sd::ln2_hi, detail::sd::ln2_lo));
             auto const l = detail::sum(detail::sd::quotient_dd({-l2.hi, -l2.lo}, {double(alpha_), 0.0}), detail::log_precise(double(s_)));
             return static_cast<T>(shifted(l));
         }
         // m + s (α/(1 + α))^{1/α}
-        constexpr T mode() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T mode(Mode...) const noexcept
         {
             auto const r = detail::sd::quotient_dd({1.0, 0.0}, {double(alpha_), 0.0});
             auto const lp = detail::log1p_positive(r.hi, r.lo);              // log(1 + 1/α)
@@ -241,7 +279,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(shifted(l));
         }
         // 1 + γ/α + γ + log(s/α)
-        constexpr T entropy() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T entropy(Mode...) const noexcept
         {
             namespace fp = detail::sd;
             auto h = detail::sum({1.0, 0.0}, {fp::euler_gamma_hi, fp::euler_gamma_lo});
@@ -253,7 +293,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         // (α/(x − m)) e^{−y − t}, y = α log((x − m)/s)
-        constexpr T pdf(T x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T pdf(T x, Mode...) const noexcept
         {
             auto const& F = *this;
             double const v = x;
@@ -264,7 +306,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto const l = F.log_density_dd(v);
             return static_cast<T>(detail::rounded_exp(l));
         }
-        constexpr T log_pdf(T x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T log_pdf(T x, Mode...) const noexcept
         {
             auto const& F = *this;
             double const v = x;
@@ -275,12 +319,20 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto const l = F.log_density_dd(v);
             return static_cast<T>(l.hi + l.lo);
         }
-        constexpr T cdf(T x) const noexcept { auto const& F = *this; return F.distribution(x, false); }
-        constexpr T ccdf(T x) const noexcept { auto const& F = *this; return F.distribution(x, true); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T cdf(T x, Mode...) const noexcept { auto const& F = *this; return F.distribution(x, false); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T ccdf(T x, Mode...) const noexcept { auto const& F = *this; return F.distribution(x, true); }
 
         // m + s e^{y/α}, y = −log(−log p)
-        constexpr T quantile(double p) const { auto const& F = *this; return F.inverse(p, false); }
-        constexpr T cquantile(double q) const { auto const& F = *this; return F.inverse(q, true); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T quantile(double p, Mode...) const { auto const& F = *this; return F.inverse(p, false); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T cquantile(double q, Mode...) const { auto const& F = *this; return F.inverse(q, true); }
 
         template <std::uniform_random_bit_generator G>
         constexpr T sample(G& g) const

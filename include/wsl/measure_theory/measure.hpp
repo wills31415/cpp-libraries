@@ -7,7 +7,8 @@
 //   - reference_measure() : sa mesure de référence ν (meas::lebesgue, comptage, surface de la
 //     sphère…), par rapport à laquelle density est la dérivée de Radon–Nikodym dμ/dν ; une
 //     mesure de référence est sa propre référence.
-// Tout le reste est une capacité, détectée sur les membres (décision 54) :
+// Tout le reste est une capacité, détectée sur les membres (décision 54), avec les étiquettes de
+// mode (décision 57 : densité exacte pour une mesure de référence, approchée pour une construction) :
 //   - density(x), log_density(x) : dμ/dν et son logarithme ;
 //   - total_mass() : μ(E) ;
 //   - pour une mesure de probabilité, le protocole de tirage de wsl::probability (sample(g),
@@ -38,15 +39,16 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
                 return m.name();                                                                     \
             }                                                                                        \
         };
-// Opération en un point : l'argument est un value_type (listes entre accolades acceptées).
+// Opération en un point : l'argument est un value_type (listes entre accolades acceptées),
+// suivi des étiquettes de mode, transmises au membre (décision 57).
 #define WSL_MEAS_POINT(name)                                                                         \
         struct name##_fn                                                                             \
         {                                                                                            \
-            template <class M>                                                                       \
-                requires requires(M const& m, typename M::value_type const& x) { m.name(x); }        \
-            constexpr auto operator()(M const& m, typename M::value_type const& x) const             \
+            template <class M, class... Mode>                                                        \
+                requires mode_set<Mode...> && requires(M const& m, typename M::value_type const& x) { m.name(x, Mode{}...); } \
+            constexpr auto operator()(M const& m, typename M::value_type const& x, Mode... mode) const \
             {                                                                                        \
-                return m.name(x);                                                                    \
+                return m.name(x, mode...);                                                           \
             }                                                                                        \
         };
         WSL_MEAS_MEMBER(reference_measure)
@@ -77,9 +79,9 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
     } && std::same_as<typename reference_measure_t<M>::value_type, typename M::value_type>;
 
     template <class M>
-    concept has_density = measure<M> && requires(M const& m, typename M::value_type const& x) { measure_theory::density(m, x); };
+    concept has_density = measure<M> && requires(M const& m, typename M::value_type const& x) { measure_theory::density(m, x, approximate); };
     template <class M>
-    concept has_log_density = measure<M> && requires(M const& m, typename M::value_type const& x) { measure_theory::log_density(m, x); };
+    concept has_log_density = measure<M> && requires(M const& m, typename M::value_type const& x) { measure_theory::log_density(m, x, approximate); };
     template <class M>
     concept has_total_mass = measure<M> && requires(M const& m) { measure_theory::total_mass(m); };
 }

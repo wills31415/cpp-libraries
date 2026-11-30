@@ -60,28 +60,38 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         constexpr T scale() const noexcept { return sigma_; }
         constexpr T noncentrality() const noexcept { return nu_; }
-        constexpr interval<T> support() const noexcept { return {T(0), std::numeric_limits<T>::infinity()}; }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<T> support(Mode...) const noexcept { return {T(0), std::numeric_limits<T>::infinity()}; }
 
-        constexpr T mean() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T mean(Mode...) const noexcept
         {
             if (nu_ == 0)
-                return rayleigh_.mean();
+                return rayleigh_.mean(wsl::approximate);
             auto const m = reduced_mean();
             return static_cast<T>(detail::rounded(detail::normalized(m.hi, m.lo) * detail::normalized(double(sigma_), 0.0)));
         }
-        constexpr T variance() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T variance(Mode...) const noexcept
         {
             if (nu_ == 0)
-                return rayleigh_.variance();
+                return rayleigh_.variance(wsl::approximate);
             auto const v = reduced_variance();
             return static_cast<T>(detail::rounded(detail::normalized(v.hi, v.lo) * detail::normalized(double(sigma_), 0.0) * detail::normalized(double(sigma_), 0.0)));
         }
-        constexpr T median() const noexcept { return quantile(0.5); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T median(Mode...) const noexcept { return quantile(0.5, wsl::approximate); }
 
-        constexpr T pdf(T x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T pdf(T x, Mode...) const noexcept
         {
             if (nu_ == 0)
-                return rayleigh_.pdf(x);
+                return rayleigh_.pdf(x, wsl::approximate);
             double const v = x;
             if (!(v > 0))
                 return v == v ? T(0) : x;
@@ -90,10 +100,12 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto const l = detail::sum(log_reduced_density(reduced(v)), detail::negated(log_sigma_));
             return l.hi > -1500 ? static_cast<T>(detail::rounded(detail::exp_scaled(l.hi, l.lo))) : T(0);
         }
-        constexpr T log_pdf(T x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T log_pdf(T x, Mode...) const noexcept
         {
             if (nu_ == 0)
-                return rayleigh_.log_pdf(x);
+                return rayleigh_.log_pdf(x, wsl::approximate);
             double const v = x;
             if (!(v > 0))
                 return v == v ? -std::numeric_limits<T>::infinity() : x;
@@ -102,10 +114,18 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto const l = detail::sum(log_reduced_density(reduced(v)), detail::negated(log_sigma_));
             return static_cast<T>(l.hi + l.lo);
         }
-        constexpr T cdf(T x) const noexcept { return nu_ == 0 ? rayleigh_.cdf(x) : tail(x, false); }
-        constexpr T ccdf(T x) const noexcept { return nu_ == 0 ? rayleigh_.ccdf(x) : tail(x, true); }
-        constexpr T quantile(double p) const { return nu_ == 0 ? rayleigh_.quantile(p) : inverse(p, false); }
-        constexpr T cquantile(double q) const { return nu_ == 0 ? rayleigh_.cquantile(q) : inverse(q, true); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T cdf(T x, Mode...) const noexcept { return nu_ == 0 ? rayleigh_.cdf(x, wsl::approximate) : tail(x, false); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T ccdf(T x, Mode...) const noexcept { return nu_ == 0 ? rayleigh_.ccdf(x, wsl::approximate) : tail(x, true); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T quantile(double p, Mode...) const { return nu_ == 0 ? rayleigh_.quantile(p, wsl::approximate) : inverse(p, false); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T cquantile(double q, Mode...) const { return nu_ == 0 ? rayleigh_.cquantile(q, wsl::approximate) : inverse(q, true); }
 
         template <std::uniform_random_bit_generator G>
         constexpr T sample(G& g) const

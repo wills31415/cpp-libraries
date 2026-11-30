@@ -162,7 +162,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
             constexpr grid_law(parameters b, std::vector<double> times) : b_(b), times_(std::move(times)) { detail::check_times(times_); }
 
             // x₀ + μ tᵢ, et σ² min(tᵢ, tⱼ) (un arrondi par coefficient).
-            constexpr value_type mean() const
+            template <class... Mode>
+                requires approximate_allowed<Mode...>
+            constexpr value_type mean(Mode...) const
             {
                 value_type m;
                 for (double t : times_)
@@ -494,7 +496,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
         constexpr laws::lognormal<> at(double t) const
         {
             auto const n = log_.at(t);
-            return laws::lognormal<>({.log_mean = wsl::random::detail::pm::log(s0_) + n.mean(), .log_stddev = n.stddev()});
+            return laws::lognormal<>({.log_mean = wsl::random::detail::pm::log(s0_) + n.mean(wsl::approximate), .log_stddev = n.stddev()});
         }
 
         class grid_law : public law_interface
@@ -720,11 +722,15 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
         constexpr double rate() const noexcept { return lambda_; }
         constexpr L const& jump() const noexcept { return jump_; }
         // E[S(t)] = λ t E[J], Var S(t) = λ t E[J²]
-        constexpr double mean(double t) const requires has_mean<L> { return detail::sd::unfused_mul(detail::sd::unfused_mul(lambda_, t), double(jump_.mean())); }
-        constexpr double variance(double t) const requires has_mean<L> && has_variance<L>
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double mean(double t, Mode...) const requires has_mean<L> { return detail::sd::unfused_mul(detail::sd::unfused_mul(lambda_, t), double(jump_.mean(wsl::approximate))); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double variance(double t, Mode...) const requires has_mean<L> && has_variance<L>
         {
-            double const m = jump_.mean();
-            return detail::sd::unfused_mul(detail::sd::unfused_mul(lambda_, t), double(jump_.variance()) + detail::sd::unfused_mul(m, m));
+            double const m = jump_.mean(wsl::approximate);
+            return detail::sd::unfused_mul(detail::sd::unfused_mul(lambda_, t), double(jump_.variance(wsl::approximate)) + detail::sd::unfused_mul(m, m));
         }
 
         struct walker_type

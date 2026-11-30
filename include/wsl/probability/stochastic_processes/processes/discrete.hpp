@@ -73,13 +73,25 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
         }
 
         constexpr double p() const noexcept { return p_; }
-        constexpr interval<std::int64_t> support() const noexcept { return {-1, 1}; }
-        constexpr double mean() const noexcept { return detail::sd::unfused_mul(2.0, p_) - 1; }
-        constexpr double variance() const noexcept { return detail::sd::unfused_mul(4.0, detail::sd::unfused_mul(p_, 1 - p_)); }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<std::int64_t> support(Mode...) const noexcept { return {-1, 1}; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double mean(Mode...) const noexcept { return detail::sd::unfused_mul(2.0, p_) - 1; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double variance(Mode...) const noexcept { return detail::sd::unfused_mul(4.0, detail::sd::unfused_mul(p_, 1 - p_)); }
 
-        constexpr double pmf(std::int64_t k) const noexcept { auto const& X = *this; return k == 1 ? X.p_ : k == -1 ? 1 - X.p_ : 0.0; }
-        constexpr double cdf(std::int64_t k) const noexcept { auto const& X = *this; return k < -1 ? 0.0 : k < 1 ? 1 - X.p_ : 1.0; }
-        constexpr double ccdf(std::int64_t k) const noexcept { auto const& X = *this; return k < -1 ? 1.0 : k < 1 ? X.p_ : 0.0; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pmf(std::int64_t k, Mode...) const noexcept { auto const& X = *this; return k == 1 ? X.p_ : k == -1 ? 1 - X.p_ : 0.0; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double cdf(std::int64_t k, Mode...) const noexcept { auto const& X = *this; return k < -1 ? 0.0 : k < 1 ? 1 - X.p_ : 1.0; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double ccdf(std::int64_t k, Mode...) const noexcept { auto const& X = *this; return k < -1 ? 1.0 : k < 1 ? X.p_ : 0.0; }
 
         template <std::uniform_random_bit_generator G>
         constexpr std::int64_t sample(G& g) const
@@ -111,7 +123,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
 
             constexpr std::size_t steps() const noexcept { return n_; }
 
-            constexpr double log_pmf(value_type const& path) const requires requires(P const& p, value_type const& v) { p.log_path_mass(v); }
+            template <class... Mode>
+                requires approximate_allowed<Mode...>
+            constexpr double log_pmf(value_type const& path, Mode...) const requires requires(P const& p, value_type const& v) { p.log_path_mass(v); }
             {
                 auto const& F = *this;
                 if (path.size() != F.n_ + 1)
@@ -119,7 +133,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
                 auto const l = F.process_.log_path_mass(path);
                 return l.hi + l.lo;
             }
-            constexpr double pmf(value_type const& path) const requires requires(P const& p, value_type const& v) { p.log_path_mass(v); }
+            template <class... Mode>
+                requires approximate_allowed<Mode...>
+            constexpr double pmf(value_type const& path, Mode...) const requires requires(P const& p, value_type const& v) { p.log_path_mass(v); }
             {
                 auto const& F = *this;
                 if (path.size() != F.n_ + 1)
@@ -171,8 +187,12 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
         constexpr L const& step() const noexcept { return step_; }
         constexpr state_type start() const noexcept { return start_; }
         // E[X_n] = start + n E[pas], Var X_n = n Var pas.
-        constexpr double mean(std::size_t n) const noexcept requires has_mean<L> { return double(start_) + detail::sd::unfused_mul(double(n), double(step_.mean())); }
-        constexpr double variance(std::size_t n) const noexcept requires has_variance<L> { return detail::sd::unfused_mul(double(n), double(step_.variance())); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double mean(std::size_t n, Mode...) const noexcept requires has_mean<L> { return double(start_) + detail::sd::unfused_mul(double(n), double(step_.mean(wsl::approximate))); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double variance(std::size_t n, Mode...) const noexcept requires has_variance<L> { return detail::sd::unfused_mul(double(n), double(step_.variance(wsl::approximate))); }
 
         // Pas entiers : somme entière (saturée). Pas réels : somme paresseuse exacte, arrondie
         // une fois (pas tirés paresseusement si la loi le permet, sinon pas arrondis sommés
@@ -211,7 +231,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
             detail::sd::double_double l{0.0, 0.0};
             for (std::size_t k = 1; k < path.size(); ++k)
             {
-                double const p = wsl::probability::pmf(step_, static_cast<state_type>(path[k] - path[k - 1]));
+                double const p = wsl::probability::pmf(step_, static_cast<state_type>(path[k] - path[k - 1]), wsl::approximate);
                 if (!(p > 0))
                     return none;
                 l = detail::sum(l, detail::log_precise(p));
@@ -258,7 +278,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
 
         constexpr std::size_t size() const noexcept { return p_.extent(0); }
         constexpr square_matrix<double> const& transition() const noexcept { return p_; }
-        constexpr double probability(std::size_t i, std::size_t j) const noexcept { return wsl::probability::pmf(rows_[i], j); }
+        constexpr double probability(std::size_t i, std::size_t j) const noexcept { return wsl::probability::pmf(rows_[i], j, wsl::approximate); }
         constexpr bool is_absorbing(std::size_t i) const noexcept { return probability(i, i) == 1; }
 
         // Loi de X_n : π₀ Pⁿ (carrés successifs de P, produits en double-double).
@@ -331,7 +351,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
             constexpr detail::sd::double_double none{-std::numeric_limits<double>::infinity(), 0.0};
             if (path.empty() || path[0] >= size())
                 return none;
-            double const p0 = wsl::probability::pmf(initial_law_, path[0]);
+            double const p0 = wsl::probability::pmf(initial_law_, path[0], wsl::approximate);
             if (!(p0 > 0))
                 return none;
             auto l = detail::log_precise(p0);
@@ -393,7 +413,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
         {
             std::vector<double> v(size());
             for (std::size_t i = 0; i < size(); ++i)
-                v[i] = wsl::probability::pmf(initial_law_, i);
+                v[i] = wsl::probability::pmf(initial_law_, i, wsl::approximate);
             return v;
         }
         static constexpr std::vector<double> times(std::vector<double> const& v, square_matrix<double> const& m)
@@ -447,7 +467,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
         constexpr std::vector<double> const& alpha() const noexcept { return alpha_; }
         constexpr std::size_t dimension() const noexcept { return alpha_.size(); }
         // n αᵢ/A
-        constexpr std::vector<double> mean() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr std::vector<double> mean(Mode...) const noexcept
         {
             std::vector<double> m(dimension());
             for (std::size_t i = 0; i < dimension(); ++i)
@@ -458,7 +480,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
             return m;
         }
         // n pᵢ (1 − pᵢ) (n + A)/(1 + A)
-        constexpr std::vector<double> variance() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr std::vector<double> variance(Mode...) const noexcept
         {
             namespace fp = detail::sd;
             double const a = total_.hi + total_.lo, n = double(n_);
@@ -472,13 +496,17 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
         }
 
         // log n! − Σ log kᵢ! + lgamma(A) − lgamma(n + A) + Σ (lgamma(kᵢ + αᵢ) − lgamma(αᵢ))
-        constexpr double log_pmf(value_type const& k) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pmf(value_type const& k, Mode...) const noexcept
         {
             auto const& D = *this;
             auto const l = D.log_mass(k);
             return l.hi + l.lo;
         }
-        constexpr double pmf(value_type const& k) const noexcept { auto const& D = *this; return detail::exp_of_dd(D.log_mass(k)); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pmf(value_type const& k, Mode...) const noexcept { auto const& D = *this; return detail::exp_of_dd(D.log_mass(k)); }
 
         // Urne de Pólya : poids αᵢ + kᵢ exacts (entiers à une puissance de 2 près).
         template <std::uniform_random_bit_generator G>
@@ -769,13 +797,17 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
         }
 
         // EPPF : Π_{i=1}^{K−1} (θ + i d) / (θ + 1)_{n−1} · Π_j (1 − d)_{n_j − 1}
-        constexpr double log_pmf(value_type const& a) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pmf(value_type const& a, Mode...) const noexcept
         {
             auto const& P = *this;
             auto const l = P.log_mass(a);
             return l.hi + l.lo;
         }
-        constexpr double pmf(value_type const& a) const noexcept { auto const& P = *this; return detail::exp_of_dd(P.log_mass(a)); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pmf(value_type const& a, Mode...) const noexcept { auto const& P = *this; return detail::exp_of_dd(P.log_mass(a)); }
 
         template <std::uniform_random_bit_generator G>
         constexpr value_type sample(G& g) const

@@ -14,7 +14,7 @@
 //   proba::mixture(meas::weighted(0.3, laws::dirac<>({.point = 0.0})), meas::weighted(0.7, G))   // gonflée en zéro
 //
 // Répartition 1{x >= a}, survie 1{x < a} ; quantiles a ; moyenne, médiane, mode a ; variance et
-// entropie 0 ; support [a, a].
+// entropie 0 ; support [a, a]. Toutes exactes (décision 57) : wsl::exact accepté.
 
 #include <wsl/measure_theory/reference_measures.hpp>
 #include <wsl/probability/law.hpp>
@@ -46,26 +46,46 @@ namespace wsl::inline WSL_DEFAULTS::probability
 
             template <class G, class F>
             static constexpr T draw(D const& d, G&, F) { return d.point(); }
-            static constexpr double cdf(D const& d, T const& x) { return x >= d.point() ? 1.0 : 0.0; }
-            static constexpr double ccdf(D const& d, T const& x) { return x >= d.point() ? 0.0 : 1.0; }
-            static constexpr T quantile(D const& d, double p)
+            template <class... Mode>
+                requires mode_set<Mode...>
+            static constexpr double cdf(D const& d, T const& x, Mode...) { return x >= d.point() ? 1.0 : 0.0; }
+            template <class... Mode>
+                requires mode_set<Mode...>
+            static constexpr double ccdf(D const& d, T const& x, Mode...) { return x >= d.point() ? 0.0 : 1.0; }
+            template <class... Mode>
+                requires mode_set<Mode...>
+            static constexpr T quantile(D const& d, double p, Mode...)
             {
                 if (!(p >= 0 && p <= 1))
                     throw std::domain_error("wsl::probability::quantile : p doit être dans [0, 1]");
                 return d.point();
             }
-            static constexpr T cquantile(D const& d, double q)
+            template <class... Mode>
+                requires mode_set<Mode...>
+            static constexpr T cquantile(D const& d, double q, Mode...)
             {
                 if (!(q >= 0 && q <= 1))
                     throw std::domain_error("wsl::probability::cquantile : q doit être dans [0, 1]");
                 return d.point();
             }
-            static constexpr moment mean(D const& d) requires std::is_arithmetic_v<T> { return static_cast<moment>(d.point()); }
-            static constexpr moment variance(D const&) requires std::is_arithmetic_v<T> { return moment(0); }
-            static constexpr T median(D const& d) { return d.point(); }
-            static constexpr T mode(D const& d) { return d.point(); }
-            static constexpr double entropy(D const&) { return 0; }
-            static constexpr interval<T> support(D const& d) { return {d.point(), d.point()}; }
+            template <class... Mode>
+                requires mode_set<Mode...>
+            static constexpr moment mean(D const& d, Mode...) requires std::is_arithmetic_v<T> { return static_cast<moment>(d.point()); }
+            template <class... Mode>
+                requires mode_set<Mode...>
+            static constexpr moment variance(D const&, Mode...) requires std::is_arithmetic_v<T> { return moment(0); }
+            template <class... Mode>
+                requires mode_set<Mode...>
+            static constexpr T median(D const& d, Mode...) { return d.point(); }
+            template <class... Mode>
+                requires mode_set<Mode...>
+            static constexpr T mode(D const& d, Mode...) { return d.point(); }
+            template <class... Mode>
+                requires mode_set<Mode...>
+            static constexpr double entropy(D const&, Mode...) { return 0; }
+            template <class... Mode>
+                requires mode_set<Mode...>
+            static constexpr interval<T> support(D const& d, Mode...) { return {d.point(), d.point()}; }
         };
     }
 }

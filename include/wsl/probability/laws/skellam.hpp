@@ -62,12 +62,20 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         constexpr double mean1() const noexcept { return mu1_; }
         constexpr double mean2() const noexcept { return mu2_; }
-        constexpr interval<I> support() const noexcept { return {std::numeric_limits<I>::min(), std::numeric_limits<I>::max()}; }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<I> support(Mode...) const noexcept { return {std::numeric_limits<I>::min(), std::numeric_limits<I>::max()}; }
 
-        constexpr double mean() const noexcept { return mu1_ - mu2_; }
-        constexpr double variance() const noexcept { return mu1_ + mu2_; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double mean(Mode...) const noexcept { return mu1_ - mu2_; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double variance(Mode...) const noexcept { return mu1_ + mu2_; }
         // (μ₁ − μ₂)/(μ₁ + μ₂)^{3/2}
-        constexpr double skewness() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double skewness(Mode...) const noexcept
         {
             namespace sd = detail::sd;
             auto const [d, d_error] = sd::two_sum(mu1_, -mu2_);
@@ -78,34 +86,48 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             double const r = detail::rounded(detail::normalized(negative ? -d : d, negative ? -d_error : d_error) / (s * detail::sqrt(s)));
             return negative ? -r : r;
         }
-        constexpr double excess_kurtosis() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double excess_kurtosis(Mode...) const noexcept
         {
             return detail::rounded(detail::normalized(1.0, 0.0) / detail::normalized(-minus_s_.hi, -minus_s_.lo));
         }
-        constexpr I median() const noexcept { return quantile(0.5); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr I median(Mode...) const noexcept { return quantile(0.5, wsl::approximate); }
 
-        constexpr double pmf(I k) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pmf(I k, Mode...) const noexcept
         {
             auto const l = log_mass(k);
             return l.hi > -1500 ? detail::rounded(detail::exp_scaled(l.hi, l.lo)) : 0.0;
         }
-        constexpr double log_pmf(I k) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pmf(I k, Mode...) const noexcept
         {
             auto const l = log_mass(k);
             return l.hi + l.lo;
         }
-        constexpr double cdf(I k) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double cdf(I k, Mode...) const noexcept
         {
             auto const [v, is_f] = distribution(k);
             return is_f ? detail::rounded(v) : detail::sd::one_minus(v);
         }
-        constexpr double ccdf(I k) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double ccdf(I k, Mode...) const noexcept
         {
             auto const [v, is_f] = distribution(k);
             return is_f ? detail::sd::one_minus(v) : detail::rounded(v);
         }
 
-        constexpr I quantile(double u) const
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr I quantile(double u, Mode...) const
         {
             auto const& X = *this;
             if (!(u >= 0 && u <= 1))
@@ -125,11 +147,13 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             };
             return detail::smallest_true(static_cast<I>(guess < double(lo) ? double(lo) : guess > double(hi) ? double(hi) : guess), lo, hi, ge);
         }
-        constexpr I cquantile(double q) const
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr I cquantile(double q, Mode...) const
         {
             if (!(q >= 0 && q <= 1))
                 throw std::domain_error("wsl::probability::cquantile : q doit être dans [0, 1]");
-            return quantile(1 - q);
+            return quantile(1 - q, wsl::approximate);
         }
 
         template <std::uniform_random_bit_generator G>

@@ -80,30 +80,42 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         constexpr I trials() const noexcept { return n_; }
         constexpr double p() const noexcept { return p_; }
-        constexpr interval<I> support() const noexcept { return {I(0), n_}; }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<I> support(Mode...) const noexcept { return {I(0), n_}; }
 
-        constexpr double mean() const noexcept { return detail::sd::unfused_mul(static_cast<double>(n_), p_); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double mean(Mode...) const noexcept { return detail::sd::unfused_mul(static_cast<double>(n_), p_); }
         // n p (1 − p).
-        constexpr double variance() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double variance(Mode...) const noexcept
         {
             if (n_ == 0 || p_ == 0 || p_ == 1)
                 return 0;
             auto const [q, q_error] = detail::sd::two_sum(1.0, -p_);
             return detail::rounded(detail::normalized(static_cast<double>(n_), 0.0) * detail::normalized(p_, 0.0) * detail::normalized(q, q_error));
         }
-        constexpr I mode() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr I mode(Mode...) const noexcept
         {
             double const m = detail::floor_nonnegative(detail::sd::unfused_mul(static_cast<double>(n_) + 1, p_));
             return m > static_cast<double>(n_) ? n_ : static_cast<I>(m);
         }
-        constexpr double skewness() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double skewness(Mode...) const noexcept
         {
             if (n_ == 0 || p_ == 0 || p_ == 1)                              // loi dégénérée : 0/0
                 return std::numeric_limits<double>::quiet_NaN();
             double const q = 1 - p_;
             return (q - p_) / wsl::random::detail::pm::sqrt(detail::sd::unfused_mul(detail::sd::unfused_mul(static_cast<double>(n_), p_), q));
         }
-        constexpr double excess_kurtosis() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double excess_kurtosis(Mode...) const noexcept
         {
             if (n_ == 0 || p_ == 0 || p_ == 1)
                 return std::numeric_limits<double>::quiet_NaN();
@@ -111,7 +123,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return (1 - detail::sd::unfused_mul(6.0, pq)) / detail::sd::unfused_mul(static_cast<double>(n_), pq);
         }
 
-        constexpr double pmf(I k) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pmf(I k, Mode...) const noexcept
         {
             auto const& X = *this;
             if (k < 0 || k > X.n_)
@@ -127,7 +141,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return detail::rounded(value);
         }
 
-        constexpr double log_pmf(I k) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pmf(I k, Mode...) const noexcept
         {
             auto const& X = *this;
             if (k < 0 || k > X.n_)
@@ -141,7 +157,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         // P(X <= k) = 1 − I_p(k + 1, n − k).
-        constexpr double cdf(I k) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double cdf(I k, Mode...) const noexcept
         {
             auto const& X = *this;
             if (k < 0)
@@ -154,7 +172,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         // P(X > k) = I_p(k + 1, n − k).
-        constexpr double ccdf(I k) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double ccdf(I k, Mode...) const noexcept
         {
             auto const& X = *this;
             if (k < 0)
@@ -167,7 +187,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         // Plus petit k tel que P(X <= k) >= u.
-        constexpr I quantile(double u) const
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr I quantile(double u, Mode...) const
         {
             auto const& X = *this;
             namespace sd = detail::sd;

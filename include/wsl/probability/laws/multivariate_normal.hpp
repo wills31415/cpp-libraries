@@ -64,22 +64,30 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr std::size_t dimension() const noexcept { return mu_.size(); }
         // Densité par rapport à λⁿ (design/interfaces.md, décision 55).
         constexpr auto reference_measure() const noexcept { return detail::lebesgue_power<T, N>(dimension()); }
-        constexpr value_type const& mean() const noexcept { return mu_; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type const& mean(Mode...) const noexcept { return mu_; }
         constexpr square_matrix<T, N> const& covariance() const noexcept { return sigma_; }
         constexpr square_matrix<double, N> const& cholesky_factor() const noexcept { return l_; }   // L, Σ = L Lᵀ
-        constexpr value_type variance() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type variance(Mode...) const noexcept
         {
             value_type v = detail::make_vector<T, N>(dimension());
             for (std::size_t i = 0; i < dimension(); ++i)
                 v[i] = sigma_[i, i];
             return v;
         }
-        constexpr interval<value_type> support() const noexcept
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<value_type> support(Mode...) const noexcept
         {
             return {detail::make_vector<T, N>(dimension(), -std::numeric_limits<T>::infinity()), detail::make_vector<T, N>(dimension(), std::numeric_limits<T>::infinity())};
         }
         // (n/2)(1 + log 2π) + ½ log det Σ
-        constexpr T entropy() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T entropy(Mode...) const noexcept
         {
             auto const h = detail::sum(detail::mul({double(dimension()), 0.0}, {detail::normal_entropy_hi, detail::normal_entropy_lo}), log_det_half_);
             return static_cast<T>(h.hi + h.lo);
@@ -95,13 +103,17 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return q.hi + q.lo;
         }
 
-        constexpr double log_pdf(value_type const& x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pdf(value_type const& x, Mode...) const noexcept
         {
             auto const& X = *this;
             auto const l = X.log_density_dd(x);
             return l.hi + l.lo;
         }
-        constexpr double pdf(value_type const& x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pdf(value_type const& x, Mode...) const noexcept
         {
             auto const& X = *this;
             auto const l = X.log_density_dd(x);

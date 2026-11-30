@@ -54,28 +54,38 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         constexpr T shape() const noexcept { return k_; }
         constexpr T scale() const noexcept { return lambda_; }
-        constexpr interval<T> support() const noexcept { return {T(0), std::numeric_limits<T>::infinity()}; }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<T> support(Mode...) const noexcept { return {T(0), std::numeric_limits<T>::infinity()}; }
 
         // λ Γ(1 + 1/k)
-        constexpr T mean() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T mean(Mode...) const noexcept
         {
             auto const lg = lgamma_1p(1.0 / double(k_), inv_k_lo());
             return static_cast<T>(detail::rounded_exp(detail::sum(lg, detail::log_precise(double(lambda_)))));
         }
         // λ² [Γ(1 + 2/k) − Γ(1 + 1/k)²]
-        constexpr T variance() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T variance(Mode...) const noexcept
         {
             return static_cast<T>(detail::gamma_variance(1.0 / double(k_), inv_k_lo(), detail::log_precise(double(lambda_))));
         }
         // λ (log 2)^{1/k}
-        constexpr T median() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T median(Mode...) const noexcept
         {
             namespace fp = detail::sd;
             auto const l2 = detail::log(detail::normalized(fp::ln2_hi, fp::ln2_lo));   // log log 2
             return static_cast<T>(detail::rounded_exp(detail::sum(fp::quotient_dd(l2, {double(k_), 0.0}), detail::log_precise(double(lambda_)))));
         }
         // λ ((k − 1)/k)^{1/k} si k > 1, 0 sinon
-        constexpr T mode() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T mode(Mode...) const noexcept
         {
             namespace fp = detail::sd;
             double const k = k_;
@@ -85,7 +95,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto const l = detail::log1p_dd(-r);                            // log((k − 1)/k), au premier ordre en 1/k
             return static_cast<T>(detail::rounded_exp(detail::sum(fp::quotient_dd({l.hi, l.lo - inv_k_lo() / (1 - r)}, {k, 0.0}), detail::log_precise(double(lambda_)))));
         }
-        constexpr T skewness() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T skewness(Mode...) const noexcept
         {
             double const k = k_;
             namespace fp = detail::sd;                                       // (approché : la compensation n'est pas traitée)
@@ -94,7 +106,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(((g3 - fp::unfused_mul(fp::unfused_mul(3.0, g1), v)) - fp::unfused_mul(fp::unfused_mul(g1, g1), g1)) / (v * wsl::random::detail::pm::sqrt(v)));
         }
         // γ (1 − 1/k) + log(λ/k) + 1
-        constexpr T entropy() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T entropy(Mode...) const noexcept
         {
             namespace fp = detail::sd;
             double const k = k_;
@@ -107,7 +121,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(h.hi + h.lo);
         }
 
-        constexpr T pdf(T x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T pdf(T x, Mode...) const noexcept
         {
             auto const& X = *this;
             double const v = x;
@@ -124,7 +140,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return std::numeric_limits<T>::infinity();
             return static_cast<T>(detail::rounded(detail::exp_scaled(l.hi, l.lo)));
         }
-        constexpr T log_pdf(T x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T log_pdf(T x, Mode...) const noexcept
         {
             auto const& X = *this;
             double const v = x;
@@ -137,11 +155,17 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(l.hi + l.lo);
         }
 
-        constexpr T cdf(T x) const noexcept { auto const& X = *this; return X.distribution(x, false); }
-        constexpr T ccdf(T x) const noexcept { auto const& X = *this; return X.distribution(x, true); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T cdf(T x, Mode...) const noexcept { auto const& X = *this; return X.distribution(x, false); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T ccdf(T x, Mode...) const noexcept { auto const& X = *this; return X.distribution(x, true); }
 
         // λ (−log1p(−p))^{1/k}
-        constexpr T quantile(double p) const
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T quantile(double p, Mode...) const
         {
             auto const& X = *this;
             namespace fp = detail::sd;
@@ -157,13 +181,15 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         // Quantile de survie : x tel que P(X > x) = q (q exact, sans passer par 1 − q).
-        constexpr T cquantile(double q) const
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T cquantile(double q, Mode...) const
         {
             auto const& X = *this;
             if (!(q >= 0 && q <= 1))
                 throw std::domain_error("wsl::probability::cquantile : q doit être dans [0, 1]");
             if (q >= 0.5)
-                return wsl::probability::quantile(X, 1.0 - q);                                // 1 − q exact
+                return wsl::probability::quantile(X, 1.0 - q, wsl::approximate);                                // 1 − q exact
             namespace fp = detail::sd;
             if (q == 0)
                 return std::numeric_limits<T>::infinity();

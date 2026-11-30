@@ -112,12 +112,18 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         constexpr T a() const noexcept { return a_; }
         constexpr T b() const noexcept { return b_; }
-        constexpr interval<T> support() const noexcept { return {T(0), T(1)}; }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<T> support(Mode...) const noexcept { return {T(0), T(1)}; }
 
         // α/(α + β).
-        constexpr T mean() const noexcept { return static_cast<T>(detail::rounded(detail::normalized(a_, 0.0) / total())); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T mean(Mode...) const noexcept { return static_cast<T>(detail::rounded(detail::normalized(a_, 0.0) / total())); }
         // αβ / ((α + β)² (α + β + 1)).
-        constexpr T variance() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T variance(Mode...) const noexcept
         {
             detail::scaled const s = total();
             auto const [s_hi, s_lo] = detail::sd::two_sum(double(a_), double(b_));
@@ -125,7 +131,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(detail::rounded(detail::normalized(a_, 0.0) * detail::normalized(b_, 0.0) / (s * s * detail::normalized(u_hi, u_lo))));
         }
         // (α − 1)/(α + β − 2) si α, β > 1 ; 0 ou 1 au bord ; NaN si le mode n'est pas unique.
-        constexpr T mode() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T mode(Mode...) const noexcept
         {
             double const a = a_, b = b_;
             if (a > 1 && b > 1)
@@ -141,12 +149,16 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return 1;
             return std::numeric_limits<T>::quiet_NaN();
         }
-        constexpr T skewness() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T skewness(Mode...) const noexcept
         {
             double const a = a_, b = b_, s = a + b;
             return static_cast<T>(2 * (b - a) * wsl::random::detail::pm::sqrt(s + 1) / ((s + 2) * wsl::random::detail::pm::sqrt(a * b)));
         }
-        constexpr T excess_kurtosis() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T excess_kurtosis(Mode...) const noexcept
         {
             double const a = a_, b = b_, s = a + b;
             double const d = a - b;
@@ -155,27 +167,35 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(6 * numerator / (a * b * (s + 2) * (s + 3)));
         }
 
-        constexpr T entropy() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T entropy(Mode...) const noexcept
         {
             auto const [hi, lo] = detail::beta_entropy(double(a_), double(b_));
             return static_cast<T>(hi + lo);
         }
 
-        constexpr T cdf(T x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T cdf(T x, Mode...) const noexcept
         {
             auto const& X = *this;
             if (!(x == x))
                 return x;
             return static_cast<T>(x <= 0 ? 0.0 : x >= 1 ? 1.0 : wsl::random::detail::pm::ibeta(double(X.a_), double(X.b_), double(x)));
         }
-        constexpr T ccdf(T x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T ccdf(T x, Mode...) const noexcept
         {
             auto const& X = *this;
             if (!(x == x))
                 return x;
             return static_cast<T>(x <= 0 ? 1.0 : x >= 1 ? 0.0 : wsl::random::detail::pm::ibetac(double(X.a_), double(X.b_), double(x)));
         }
-        constexpr T quantile(double p) const
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T quantile(double p, Mode...) const
         {
             auto const& X = *this;
             if (!(p >= 0 && p <= 1))
@@ -184,17 +204,21 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         // Quantile de survie : x tel que P(X > x) = q (q exact, sans passer par 1 − q).
-        constexpr T cquantile(double q) const
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T cquantile(double q, Mode...) const
         {
             auto const& X = *this;
             if (!(q >= 0 && q <= 1))
                 throw std::domain_error("wsl::probability::cquantile : q doit être dans [0, 1]");
             if (q >= 0.5)
-                return wsl::probability::quantile(X, 1.0 - q);                                // 1 − q exact
+                return wsl::probability::quantile(X, 1.0 - q, wsl::approximate);                                // 1 − q exact
             return static_cast<T>(wsl::random::detail::pm::ibetac_inv(double(X.a_), double(X.b_), q));
         }
 
-        constexpr T pdf(T x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T pdf(T x, Mode...) const noexcept
         {
             auto const& X = *this;
             double const v = x, a = X.a_, b = X.b_;
@@ -210,7 +234,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(detail::rounded(detail::exp_scaled(e_hi, e_lo) * factor));
         }
 
-        constexpr T log_pdf(T x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T log_pdf(T x, Mode...) const noexcept
         {
             auto const& X = *this;
             double const v = x, a = X.a_, b = X.b_;

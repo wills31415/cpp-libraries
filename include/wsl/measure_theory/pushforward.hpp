@@ -198,22 +198,26 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         }
 
         // f(z)/|a|, z = (y − b)/a (la densité de la famille quand l'identité tient).
-        constexpr value_type density(value_type y) const noexcept requires has_density<M>
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type density(value_type y, Mode...) const noexcept requires has_density<M>
         {
             if constexpr (detail::conditionally_pushforward_closed<M, affine_map>)
                 if (family_)
-                    return static_cast<value_type>(measure_theory::density(*family_, y));
-            double const f = measure_theory::density(m_, preimage(y));
+                    return static_cast<value_type>(measure_theory::density(*family_, y, approximate));
+            double const f = measure_theory::density(m_, preimage(y), approximate);
             return static_cast<value_type>(f / detail::rd::magnitude(a_));
         }
         // log f(z) − log|a|.
-        constexpr value_type log_density(value_type y) const noexcept requires has_log_density<M>
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type log_density(value_type y, Mode...) const noexcept requires has_log_density<M>
         {
             if constexpr (detail::conditionally_pushforward_closed<M, affine_map>)
                 if (family_)
-                    return static_cast<value_type>(measure_theory::log_density(*family_, y));
+                    return static_cast<value_type>(measure_theory::log_density(*family_, y, approximate));
             auto const la = detail::rd::log_precise(detail::rd::magnitude(a_));
-            auto const l = detail::rd::sum({double(measure_theory::log_density(m_, preimage(y))), 0.0}, {-la.hi, -la.lo});
+            auto const l = detail::rd::sum({double(measure_theory::log_density(m_, preimage(y), approximate)), 0.0}, {-la.hi, -la.lo});
             return static_cast<value_type>(l.hi + l.lo);
         }
 
@@ -261,21 +265,25 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
             return Increasing ? I{a, b} : I{b, a};
         }
         // f_X(f⁻¹(y)) |(f⁻¹)'(y)|, 0 hors de l'image du support.
-        constexpr value_type density(value_type y) const requires Map::has_derivative && has_density<M> && requires(M const& m) { m.support(); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type density(value_type y, Mode...) const requires Map::has_derivative && has_density<M> && requires(M const& m) { m.support(); }
         {
             auto const s = support();
             if (!(y >= s.lower && y <= s.upper))
                 return y == y ? value_type(0) : y;
             double const d = std::invoke(f_.inverse_derivative, y);
-            return static_cast<value_type>(detail::rd::sd::unfused_mul(double(measure_theory::density(m_, preimage(y))), d < 0 ? -d : d));
+            return static_cast<value_type>(detail::rd::sd::unfused_mul(double(measure_theory::density(m_, preimage(y), approximate)), d < 0 ? -d : d));
         }
-        constexpr value_type log_density(value_type y) const requires Map::has_derivative && has_log_density<M> && requires(M const& m) { m.support(); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type log_density(value_type y, Mode...) const requires Map::has_derivative && has_log_density<M> && requires(M const& m) { m.support(); }
         {
             auto const s = support();
             if (!(y >= s.lower && y <= s.upper))
                 return y == y ? -std::numeric_limits<value_type>::infinity() : y;
             double const d = std::invoke(f_.inverse_derivative, y);
-            return static_cast<value_type>(double(measure_theory::log_density(m_, preimage(y))) + detail::rd::pm::log(d < 0 ? -d : d));
+            return static_cast<value_type>(double(measure_theory::log_density(m_, preimage(y), approximate)) + detail::rd::pm::log(d < 0 ? -d : d));
         }
 
     private:

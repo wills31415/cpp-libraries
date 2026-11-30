@@ -102,19 +102,21 @@ namespace wsl::inline WSL_DEFAULTS::probability
             }                                                                                        \
         };
 // Opérations en un point de la loi : l'argument est un value_type (listes entre
-// accolades et conversions acceptées, comme pour une fonction ordinaire).
+// accolades et conversions acceptées, comme pour une fonction ordinaire), suivi des étiquettes de
+// mode, transmises à la loi (décision 57).
 #define WSL_RANDOM_POINT_OPERATION(name)                                                             \
         struct name##_fn                                                                             \
         {                                                                                            \
-            template <class L>                                                                       \
-                requires requires(L const& law, typename L::value_type const& x) { law.name(x); }    \
-                         || requires(L const& law, typename L::value_type const& x) { name(law, x); } \
-            constexpr decltype(auto) operator()(L const& law, typename L::value_type const& x) const \
+            template <class L, class... M>                                                           \
+                requires mode_set<M...>                                                              \
+                         && (requires(L const& law, typename L::value_type const& x) { law.name(x, M{}...); } \
+                             || requires(L const& law, typename L::value_type const& x) { name(law, x, M{}...); }) \
+            constexpr decltype(auto) operator()(L const& law, typename L::value_type const& x, M... m) const \
             {                                                                                        \
-                if constexpr (requires { law.name(x); })                                             \
-                    return law.name(x);                                                              \
+                if constexpr (requires { law.name(x, m...); })                                       \
+                    return law.name(x, m...);                                                        \
                 else                                                                                 \
-                    return name(law, x);                                                             \
+                    return name(law, x, m...);                                                       \
             }                                                                                        \
         };
         WSL_RANDOM_POINT_OPERATION(pdf)
@@ -187,37 +189,40 @@ namespace wsl::inline WSL_DEFAULTS::probability
             }
         };
 
-        // densité dP/dμ : pdf (Lebesgue) ou pmf (comptage), ou le membre density de la loi.
+        // densité dP/dν : pdf (Lebesgue) ou pmf (comptage), ou le membre density de la loi ; avec
+        // les étiquettes de mode.
         struct density_fn
         {
-            template <class L>
-                requires requires(L const& law, typename L::value_type const& x) { law.density(x); }
-                         || requires(L const& law, typename L::value_type const& x) { pdf_fn{}(law, x); }
-                         || requires(L const& law, typename L::value_type const& x) { pmf_fn{}(law, x); }
-            constexpr auto operator()(L const& law, typename L::value_type const& x) const
+            template <class L, class... M>
+                requires mode_set<M...>
+                         && (requires(L const& law, typename L::value_type const& x) { law.density(x, M{}...); }
+                             || requires(L const& law, typename L::value_type const& x) { pdf_fn{}(law, x, M{}...); }
+                             || requires(L const& law, typename L::value_type const& x) { pmf_fn{}(law, x, M{}...); })
+            constexpr auto operator()(L const& law, typename L::value_type const& x, M... m) const
             {
-                if constexpr (requires { law.density(x); })
-                    return law.density(x);
-                else if constexpr (requires { pdf_fn{}(law, x); })
-                    return pdf_fn{}(law, x);
+                if constexpr (requires { law.density(x, m...); })
+                    return law.density(x, m...);
+                else if constexpr (requires { pdf_fn{}(law, x, m...); })
+                    return pdf_fn{}(law, x, m...);
                 else
-                    return pmf_fn{}(law, x);
+                    return pmf_fn{}(law, x, m...);
             }
         };
         struct log_density_fn
         {
-            template <class L>
-                requires requires(L const& law, typename L::value_type const& x) { law.log_density(x); }
-                         || requires(L const& law, typename L::value_type const& x) { log_pdf_fn{}(law, x); }
-                         || requires(L const& law, typename L::value_type const& x) { log_pmf_fn{}(law, x); }
-            constexpr auto operator()(L const& law, typename L::value_type const& x) const
+            template <class L, class... M>
+                requires mode_set<M...>
+                         && (requires(L const& law, typename L::value_type const& x) { law.log_density(x, M{}...); }
+                             || requires(L const& law, typename L::value_type const& x) { log_pdf_fn{}(law, x, M{}...); }
+                             || requires(L const& law, typename L::value_type const& x) { log_pmf_fn{}(law, x, M{}...); })
+            constexpr auto operator()(L const& law, typename L::value_type const& x, M... m) const
             {
-                if constexpr (requires { law.log_density(x); })
-                    return law.log_density(x);
-                else if constexpr (requires { log_pdf_fn{}(law, x); })
-                    return log_pdf_fn{}(law, x);
+                if constexpr (requires { law.log_density(x, m...); })
+                    return law.log_density(x, m...);
+                else if constexpr (requires { log_pdf_fn{}(law, x, m...); })
+                    return log_pdf_fn{}(law, x, m...);
                 else
-                    return log_pmf_fn{}(law, x);
+                    return log_pmf_fn{}(law, x, m...);
             }
         };
     }
@@ -267,26 +272,26 @@ namespace wsl::inline WSL_DEFAULTS::probability
     template <class L>
     concept scale_closed = real_law<L> && measure_theory::detail::conditionally_pushforward_closed<L, measure_theory::affine_map>;
 
-    // Constantes.
-    template <class L> concept has_mean = requires(L const& law) { wsl::probability::mean(law); };
-    template <class L> concept has_variance = requires(L const& law) { wsl::probability::variance(law); };
-    template <class L> concept has_skewness = requires(L const& law) { wsl::probability::skewness(law); };
-    template <class L> concept has_excess_kurtosis = requires(L const& law) { wsl::probability::excess_kurtosis(law); };
-    template <class L> concept has_entropy = requires(L const& law) { wsl::probability::entropy(law); };
-    template <class L> concept has_median = requires(L const& law) { wsl::probability::median(law); };
-    template <class L> concept has_mode = requires(L const& law) { wsl::probability::mode(law); };
+    // Constantes et opérations : la capacité, testée en approché (quel que soit le défaut du projet).
+    template <class L> concept has_mean = requires(L const& law) { wsl::probability::mean(law, approximate); };
+    template <class L> concept has_variance = requires(L const& law) { wsl::probability::variance(law, approximate); };
+    template <class L> concept has_skewness = requires(L const& law) { wsl::probability::skewness(law, approximate); };
+    template <class L> concept has_excess_kurtosis = requires(L const& law) { wsl::probability::excess_kurtosis(law, approximate); };
+    template <class L> concept has_entropy = requires(L const& law) { wsl::probability::entropy(law, approximate); };
+    template <class L> concept has_median = requires(L const& law) { wsl::probability::median(law, approximate); };
+    template <class L> concept has_mode = requires(L const& law) { wsl::probability::mode(law, approximate); };
 
     // Opérations.
-    template <class L> concept has_pdf = requires(L const& law, typename L::value_type x) { wsl::probability::pdf(law, x); };
-    template <class L> concept has_pmf = requires(L const& law, typename L::value_type x) { wsl::probability::pmf(law, x); };
-    template <class L> concept has_density = requires(L const& law, typename L::value_type x) { wsl::probability::density(law, x); };
-    template <class L> concept has_cdf = requires(L const& law, typename L::value_type x) { wsl::probability::cdf(law, x); };
-    template <class L> concept has_ccdf = requires(L const& law, typename L::value_type x) { wsl::probability::ccdf(law, x); };
-    template <class L> concept has_quantile = requires(L const& law) { wsl::probability::quantile(law, 0.5); };
-    template <class L> concept has_cquantile = requires(L const& law) { wsl::probability::cquantile(law, 0.5); };
+    template <class L> concept has_pdf = requires(L const& law, typename L::value_type x) { wsl::probability::pdf(law, x, approximate); };
+    template <class L> concept has_pmf = requires(L const& law, typename L::value_type x) { wsl::probability::pmf(law, x, approximate); };
+    template <class L> concept has_density = requires(L const& law, typename L::value_type x) { wsl::probability::density(law, x, approximate); };
+    template <class L> concept has_cdf = requires(L const& law, typename L::value_type x) { wsl::probability::cdf(law, x, approximate); };
+    template <class L> concept has_ccdf = requires(L const& law, typename L::value_type x) { wsl::probability::ccdf(law, x, approximate); };
+    template <class L> concept has_quantile = requires(L const& law) { wsl::probability::quantile(law, 0.5, approximate); };
+    template <class L> concept has_cquantile = requires(L const& law) { wsl::probability::cquantile(law, 0.5, approximate); };
 
     template <class L, class G>
-    concept samplable = std::uniform_random_bit_generator<G> && requires(L const& law, G& g) { wsl::probability::sample(law, g); };
+    concept samplable = std::uniform_random_bit_generator<G> && requires(L const& law, G& g) { wsl::probability::sample(law, g, approximate); };
 
     // Mesure de référence : meas::reference_measure(X), meas::reference_measure_t<L>
     // (design/interfaces.md, décision 55) ; déduite par law_interface, sinon déclarée par la loi.
@@ -323,36 +328,36 @@ namespace wsl::inline WSL_DEFAULTS::probability
                 out.push_back(wsl::probability::sample(self, g, m...));
             return out;
         }
-        template <class Self, class X>
-            requires requires(Self const& self, X const& x) { self.pdf(x); } || requires(Self const& self, X const& x) { self.pmf(x); }
-        constexpr auto density(this Self const& self, X const& x)
+        template <class Self, class X, class... M>
+            requires mode_set<M...> && (requires(Self const& self, X const& x) { self.pdf(x, M{}...); } || requires(Self const& self, X const& x) { self.pmf(x, M{}...); })
+        constexpr auto density(this Self const& self, X const& x, M... m)
         {
-            if constexpr (requires { self.pdf(x); })
-                return self.pdf(x);
+            if constexpr (requires { self.pdf(x, m...); })
+                return self.pdf(x, m...);
             else
-                return self.pmf(x);
+                return self.pmf(x, m...);
         }
-        template <class Self, class X>
-            requires requires(Self const& self, X const& x) { self.log_pdf(x); } || requires(Self const& self, X const& x) { self.log_pmf(x); }
-        constexpr auto log_density(this Self const& self, X const& x)
+        template <class Self, class X, class... M>
+            requires mode_set<M...> && (requires(Self const& self, X const& x) { self.log_pdf(x, M{}...); } || requires(Self const& self, X const& x) { self.log_pmf(x, M{}...); })
+        constexpr auto log_density(this Self const& self, X const& x, M... m)
         {
-            if constexpr (requires { self.log_pdf(x); })
-                return self.log_pdf(x);
+            if constexpr (requires { self.log_pdf(x, m...); })
+                return self.log_pdf(x, m...);
             else
-                return self.log_pmf(x);
+                return self.log_pmf(x, m...);
         }
         // Mesure de référence déduite (décision 55) : pmf → comptage sur value_type, quel qu'il
         // soit ; pdf sur un réel → Lebesgue sur ce réel. Sinon (densité sur ℝⁿ, la sphère, le
         // simplexe, des matrices…), la loi déclare la sienne : une densité n'a de sens que par
         // rapport à une mesure dite.
         template <class Self>
-            requires requires(Self const& self, typename Self::value_type const& x) { self.pmf(x); }
+            requires requires(Self const& self, typename Self::value_type const& x) { self.pmf(x, approximate); }
                      || (std::is_floating_point_v<typename Self::value_type>
-                         && requires(Self const& self, typename Self::value_type const& x) { self.pdf(x); })
+                         && requires(Self const& self, typename Self::value_type const& x) { self.pdf(x, approximate); })
         constexpr auto reference_measure(this Self const&) noexcept
         {
             using V = typename Self::value_type;
-            if constexpr (requires(Self const& self, V const& x) { self.pmf(x); })
+            if constexpr (requires(Self const& self, V const& x) { self.pmf(x, approximate); })
                 return measure_theory::counting_measure<V>{};
             else
                 return measure_theory::lebesgue_measure<V>{};

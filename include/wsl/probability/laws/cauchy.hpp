@@ -83,14 +83,22 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         constexpr T location() const noexcept { return x0_; }
         constexpr T scale() const noexcept { return gamma_; }
-        constexpr interval<T> support() const noexcept
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<T> support(Mode...) const noexcept
         {
             return {-std::numeric_limits<T>::infinity(), std::numeric_limits<T>::infinity()};
         }
-        constexpr T median() const noexcept { return x0_; }
-        constexpr T mode() const noexcept { return x0_; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T median(Mode...) const noexcept { return x0_; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T mode(Mode...) const noexcept { return x0_; }
         // log(4πγ)
-        constexpr T entropy() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T entropy(Mode...) const noexcept
         {
             auto const l = detail::log_precise(double(gamma_));
             auto const e = detail::sum(l, {detail::log_4pi_hi, detail::log_4pi_lo});
@@ -98,7 +106,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         // 1/(πγ(1 + z²))
-        constexpr T pdf(T x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T pdf(T x, Mode...) const noexcept
         {
             auto const& X = *this;
             namespace fp = detail::sd;
@@ -111,7 +121,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         // −log π − log γ − log(1 + z²)
-        constexpr T log_pdf(T x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T log_pdf(T x, Mode...) const noexcept
         {
             auto const& X = *this;
             namespace fp = detail::sd;
@@ -126,11 +138,17 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(-(e.hi + e.lo));
         }
 
-        constexpr T cdf(T x) const noexcept { auto const& X = *this; return X.distribution(x, false); }
-        constexpr T ccdf(T x) const noexcept { auto const& X = *this; return X.distribution(x, true); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T cdf(T x, Mode...) const noexcept { auto const& X = *this; return X.distribution(x, false); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T ccdf(T x, Mode...) const noexcept { auto const& X = *this; return X.distribution(x, true); }
 
         // x₀ + γ tan(π(p − ½)) : −cot(πp) pour p < ½, cot(π(1 − p)) sinon.
-        constexpr T quantile(double p) const
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T quantile(double p, Mode...) const
         {
             auto const& X = *this;
             if (!(p >= 0 && p <= 1))
@@ -147,13 +165,15 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         // Quantile de survie : x tel que P(X > x) = q (q exact, sans passer par 1 − q).
-        constexpr T cquantile(double q) const
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T cquantile(double q, Mode...) const
         {
             auto const& X = *this;
             if (!(q >= 0 && q <= 1))
                 throw std::domain_error("wsl::probability::cquantile : q doit être dans [0, 1]");
             if (q >= 0.5)
-                return wsl::probability::quantile(X, 1.0 - q);                                // 1 − q exact
+                return wsl::probability::quantile(X, 1.0 - q, wsl::approximate);                                // 1 − q exact
             if (q == 0)
                 return std::numeric_limits<T>::infinity();
             detail::scaled const t = detail::cot_pi(q) * detail::normalized(double(X.gamma_), 0.0);   // x₀ + γ cot(πq)

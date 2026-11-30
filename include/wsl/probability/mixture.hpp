@@ -113,10 +113,18 @@ namespace wsl::inline WSL_DEFAULTS::probability
         static constexpr double total_mass() noexcept { return 1; }
 
         constexpr double density(value_type const& x) const requires measure_theory::has_density<M> { return double(measure_theory::density(m_, x)) / mass_; }
-        constexpr double pdf(value_type const& x) const requires requires(M const& m, value_type const& v) { m.pdf(v); } { return double(m_.pdf(x)) / mass_; }
-        constexpr double pmf(value_type const& x) const requires requires(M const& m, value_type const& v) { m.pmf(v); } { return double(m_.pmf(x)) / mass_; }
-        constexpr double cdf(value_type const& x) const requires requires(M const& m, value_type const& v) { m.cdf(v); } { return double(m_.cdf(x)) / mass_; }
-        constexpr double ccdf(value_type const& x) const requires requires(M const& m, value_type const& v) { m.ccdf(v); } { return double(m_.ccdf(x)) / mass_; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pdf(value_type const& x, Mode...) const requires requires(M const& m, value_type const& v) { m.pdf(v, wsl::approximate); } { return double(m_.pdf(x, wsl::approximate)) / mass_; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pmf(value_type const& x, Mode...) const requires requires(M const& m, value_type const& v) { m.pmf(v, wsl::approximate); } { return double(m_.pmf(x, wsl::approximate)) / mass_; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double cdf(value_type const& x, Mode...) const requires requires(M const& m, value_type const& v) { m.cdf(v, wsl::approximate); } { return double(m_.cdf(x, wsl::approximate)) / mass_; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double ccdf(value_type const& x, Mode...) const requires requires(M const& m, value_type const& v) { m.ccdf(v, wsl::approximate); } { return double(m_.ccdf(x, wsl::approximate)) / mass_; }
 
         friend constexpr bool operator==(normalized_measure const&, normalized_measure const&) = default;
 
@@ -158,7 +166,9 @@ namespace wsl::inline WSL_DEFAULTS::probability
         template <std::size_t I>
         constexpr auto const& component() const noexcept { return std::get<I>(sum_.components()); }
 
-        constexpr interval<value_type> support() const noexcept
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<value_type> support(Mode...) const noexcept
         {
             interval<value_type> s = std::get<0>(sum_.components()).support();
             apply_all([&](auto const& c) {
@@ -169,67 +179,83 @@ namespace wsl::inline WSL_DEFAULTS::probability
             return s;
         }
 
-        constexpr moment_type mean() const noexcept requires(has_mean<L> && ...)
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr moment_type mean(Mode...) const noexcept requires(has_mean<L> && ...)
         {
-            auto const s = average([](auto const& c) { return double(c.mean()); });
+            auto const s = average([](auto const& c) { return double(c.mean(wsl::approximate)); });
             return static_cast<moment_type>(s.hi + s.lo);
         }
         // Σ wᵢ (vᵢ + (mᵢ − m)²) / W
-        constexpr moment_type variance() const noexcept requires(has_mean<L> && ...) && (has_variance<L> && ...)
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr moment_type variance(Mode...) const noexcept requires(has_mean<L> && ...) && (has_variance<L> && ...)
         {
             return static_cast<moment_type>(variance_double());
         }
-        constexpr moment_type skewness() const noexcept requires(has_mean<L> && ...) && (has_variance<L> && ...) && (has_skewness<L> && ...)
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr moment_type skewness(Mode...) const noexcept requires(has_mean<L> && ...) && (has_variance<L> && ...) && (has_skewness<L> && ...)
         {
             namespace fp = detail::sd;
             double const m = mean_double(), v = variance_double();
             auto const s = average([m](auto const& c) {                    // E[(X − m)³ | i]
-                double const d = double(c.mean()) - m, vi = c.variance();
-                double const si = fp::unfused_mul(double(c.skewness()), fp::unfused_mul(vi, wsl::random::detail::pm::sqrt(vi)));
+                double const d = double(c.mean(wsl::approximate)) - m, vi = c.variance(wsl::approximate);
+                double const si = fp::unfused_mul(double(c.skewness(wsl::approximate)), fp::unfused_mul(vi, wsl::random::detail::pm::sqrt(vi)));
                 return (si + fp::unfused_mul(fp::unfused_mul(3.0, vi), d)) + fp::unfused_mul(fp::unfused_mul(d, d), d);
             });
             return static_cast<moment_type>((s.hi + s.lo) / (v * wsl::random::detail::pm::sqrt(v)));
         }
-        constexpr moment_type excess_kurtosis() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr moment_type excess_kurtosis(Mode...) const noexcept
             requires(has_mean<L> && ...) && (has_variance<L> && ...) && (has_skewness<L> && ...) && (has_excess_kurtosis<L> && ...)
         {
             namespace fp = detail::sd;
             double const m = mean_double(), v = variance_double();
             auto const s = average([m](auto const& c) {                    // E[(X − m)⁴ | i]
-                double const d = double(c.mean()) - m, vi = c.variance();
-                double const k = fp::unfused_mul(double(c.excess_kurtosis()) + 3.0, fp::unfused_mul(vi, vi));
-                double const t3 = fp::unfused_mul(fp::unfused_mul(4.0, d), fp::unfused_mul(double(c.skewness()), fp::unfused_mul(vi, wsl::random::detail::pm::sqrt(vi))));
+                double const d = double(c.mean(wsl::approximate)) - m, vi = c.variance(wsl::approximate);
+                double const k = fp::unfused_mul(double(c.excess_kurtosis(wsl::approximate)) + 3.0, fp::unfused_mul(vi, vi));
+                double const t3 = fp::unfused_mul(fp::unfused_mul(4.0, d), fp::unfused_mul(double(c.skewness(wsl::approximate)), fp::unfused_mul(vi, wsl::random::detail::pm::sqrt(vi))));
                 double const d2 = fp::unfused_mul(d, d);
                 return ((k + t3) + fp::unfused_mul(fp::unfused_mul(6.0, vi), d2)) + fp::unfused_mul(d2, d2);
             });
             return static_cast<moment_type>((s.hi + s.lo) / fp::unfused_mul(v, v) - 3.0);
         }
-        constexpr value_type median() const requires(has_quantile<L> && ...) && (has_cdf<L> && ...) && (has_ccdf<L> && ...)
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type median(Mode...) const requires(has_quantile<L> && ...) && (has_cdf<L> && ...) && (has_ccdf<L> && ...)
         {
-            return wsl::probability::quantile(*this, 0.5);
+            return wsl::probability::quantile(*this, 0.5, wsl::approximate);
         }
 
-        constexpr value_type pdf(value_type x) const noexcept requires continuous && (has_pdf<L> && ...)
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type pdf(value_type x, Mode...) const noexcept requires continuous && (has_pdf<L> && ...)
         {
             auto const& M = *this;
-            auto const s = M.average([x](auto const& c) { return double(wsl::probability::pdf(c, x)); });
+            auto const s = M.average([x](auto const& c) { return double(wsl::probability::pdf(c, x, wsl::approximate)); });
             return static_cast<value_type>(s.hi + s.lo);
         }
-        constexpr double pmf(value_type k) const noexcept requires(!continuous) && (has_pmf<L> && ...)
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pmf(value_type k, Mode...) const noexcept requires(!continuous) && (has_pmf<L> && ...)
         {
             auto const& M = *this;
-            auto const s = M.average([k](auto const& c) { return double(wsl::probability::pmf(c, k)); });
+            auto const s = M.average([k](auto const& c) { return double(wsl::probability::pmf(c, k, wsl::approximate)); });
             return s.hi + s.lo;
         }
         // log Σ wᵢ e^{lᵢ} − log W, centré sur le plus grand terme.
-        constexpr value_type log_pdf(value_type x) const noexcept
-            requires continuous && (requires(L const& c, value_type v) { wsl::probability::log_pdf(c, v); } && ...)
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type log_pdf(value_type x, Mode...) const noexcept
+            requires continuous && (requires(L const& c, value_type v) { wsl::probability::log_pdf(c, v, wsl::approximate); } && ...)
         {
             auto const& M = *this;
             std::array<double, n> l{};
             std::size_t i = 0;
             M.apply_all([&](auto const& c) {
-                double const li = wsl::probability::log_pdf(c, x);
+                double const li = wsl::probability::log_pdf(c, x, wsl::approximate);
                 if (!(li > -std::numeric_limits<double>::infinity()))       // densité nulle (ou NaN) : à part
                 {
                     l[i++] = li;
@@ -256,13 +282,17 @@ namespace wsl::inline WSL_DEFAULTS::probability
             return static_cast<value_type>(r.hi + r.lo);
         }
 
-        constexpr std::conditional_t<continuous, value_type, double> cdf(value_type x) const noexcept requires(has_cdf<L> && ...)
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr std::conditional_t<continuous, value_type, double> cdf(value_type x, Mode...) const noexcept requires(has_cdf<L> && ...)
         {
             auto const& M = *this;
             auto const s = M.cdf_dd(x);
             return static_cast<std::conditional_t<continuous, value_type, double>>(clamp01(s.hi + s.lo));
         }
-        constexpr std::conditional_t<continuous, value_type, double> ccdf(value_type x) const noexcept requires(has_ccdf<L> && ...)
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr std::conditional_t<continuous, value_type, double> ccdf(value_type x, Mode...) const noexcept requires(has_ccdf<L> && ...)
         {
             auto const& M = *this;
             auto const s = M.ccdf_dd(x);
@@ -270,12 +300,14 @@ namespace wsl::inline WSL_DEFAULTS::probability
         }
 
         // Plus petit x tel que F(x) >= p, entre les quantiles extrêmes des composantes.
-        constexpr value_type quantile(double p) const requires(has_quantile<L> && ...) && (has_cdf<L> && ...) && (has_ccdf<L> && ...)
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type quantile(double p, Mode...) const requires(has_quantile<L> && ...) && (has_cdf<L> && ...) && (has_ccdf<L> && ...)
         {
             auto const& M = *this;
             if (!(p >= 0 && p <= 1))
                 throw std::domain_error("wsl::probability::quantile : p doit être dans [0, 1]");
-            auto const [low, high] = M.bracket([p](auto const& c) { return static_cast<value_type>(wsl::probability::quantile(c, p)); });
+            auto const [low, high] = M.bracket([p](auto const& c) { return static_cast<value_type>(wsl::probability::quantile(c, p, wsl::approximate)); });
             if (p == 0 || p == 1 || low == high)
                 return p == 0 ? low : high;
             double const q = 1.0 - p;                                       // utilisé pour p > ½ : exact
@@ -286,12 +318,14 @@ namespace wsl::inline WSL_DEFAULTS::probability
                 return detail::smallest_true(low, low, high, ge);
         }
         // Plus petit x tel que P(X > x) <= q.
-        constexpr value_type cquantile(double q) const requires(has_cquantile<L> && ...) && (has_cdf<L> && ...) && (has_ccdf<L> && ...)
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type cquantile(double q, Mode...) const requires(has_cquantile<L> && ...) && (has_cdf<L> && ...) && (has_ccdf<L> && ...)
         {
             auto const& M = *this;
             if (!(q >= 0 && q <= 1))
                 throw std::domain_error("wsl::probability::cquantile : q doit être dans [0, 1]");
-            auto const [low, high] = M.bracket([q](auto const& c) { return static_cast<value_type>(wsl::probability::cquantile(c, q)); });
+            auto const [low, high] = M.bracket([q](auto const& c) { return static_cast<value_type>(wsl::probability::cquantile(c, q, wsl::approximate)); });
             if (q == 0 || q == 1 || low == high)
                 return q == 1 ? low : high;
             double const p = 1.0 - q;                                       // utilisé pour q > ½ : exact
@@ -322,15 +356,15 @@ namespace wsl::inline WSL_DEFAULTS::probability
     private:
         constexpr double mean_double() const noexcept
         {
-            auto const s = average([](auto const& c) { return double(c.mean()); });
+            auto const s = average([](auto const& c) { return double(c.mean(wsl::approximate)); });
             return s.hi + s.lo;
         }
         constexpr double variance_double() const noexcept
         {
             double const m = mean_double();
             auto const s = average([m](auto const& c) {
-                double const d = double(c.mean()) - m;
-                return double(c.variance()) + detail::sd::unfused_mul(d, d);
+                double const d = double(c.mean(wsl::approximate)) - m;
+                return double(c.variance(wsl::approximate)) + detail::sd::unfused_mul(d, d);
             });
             return s.hi + s.lo;
         }
@@ -368,8 +402,8 @@ namespace wsl::inline WSL_DEFAULTS::probability
             return detail::sd::quotient_dd(s, total_weight_);
         }
 
-        constexpr detail::sd::double_double cdf_dd(value_type x) const { return average([x](auto const& c) { return double(wsl::probability::cdf(c, x)); }); }
-        constexpr detail::sd::double_double ccdf_dd(value_type x) const { return average([x](auto const& c) { return double(wsl::probability::ccdf(c, x)); }); }
+        constexpr detail::sd::double_double cdf_dd(value_type x) const { return average([x](auto const& c) { return double(wsl::probability::cdf(c, x, wsl::approximate)); }); }
+        constexpr detail::sd::double_double ccdf_dd(value_type x) const { return average([x](auto const& c) { return double(wsl::probability::ccdf(c, x, wsl::approximate)); }); }
 
         // [min, max] des quantiles des composantes.
         template <class Q>

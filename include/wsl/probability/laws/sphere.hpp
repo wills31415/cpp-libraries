@@ -110,24 +110,34 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr std::size_t dimension() const noexcept { return n_; }
         // Densité par rapport à la surface de Sⁿ⁻¹ (décision 55).
         constexpr auto reference_measure() const noexcept { return detail::dimensioned<measure_theory::sphere_surface_measure<T, N>, N>(dimension()); }
-        constexpr interval<value_type> support() const noexcept
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<value_type> support(Mode...) const noexcept
         {
             return {detail::make_vector<T, N>(n_, T(-1)), detail::make_vector<T, N>(n_, T(1))};
         }
-        constexpr value_type mean() const noexcept { return detail::make_vector<T, N>(n_, T(0)); }
-        constexpr value_type variance() const noexcept { return detail::make_vector<T, N>(n_, static_cast<T>(1.0 / double(n_))); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type mean(Mode...) const noexcept { return detail::make_vector<T, N>(n_, T(0)); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type variance(Mode...) const noexcept { return detail::make_vector<T, N>(n_, static_cast<T>(1.0 / double(n_))); }
         constexpr double surface_area() const noexcept
         {
             auto const l = detail::log_sphere_area(n_);
             return l.hi > 1400 ? std::numeric_limits<double>::infinity() : detail::rounded(detail::exp_scaled(l.hi, l.lo));
         }
-        constexpr T entropy() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T entropy(Mode...) const noexcept
         {
             auto const l = detail::log_sphere_area(n_);
             return static_cast<T>(l.hi + l.lo);
         }
 
-        constexpr double pdf(value_type const& x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pdf(value_type const& x, Mode...) const noexcept
         {
             auto const& S = *this;
             if (!S.on_sphere(x))
@@ -135,12 +145,14 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto const l = detail::log_sphere_area(S.n_);
             return detail::rounded(detail::exp_scaled(-l.hi, -l.lo));
         }
-        constexpr double log_pdf(value_type const& x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pdf(value_type const& x, Mode...) const noexcept
         {
             auto const& S = *this;
             if (!S.on_sphere(x))
                 return -std::numeric_limits<double>::infinity();
-            return -S.entropy();
+            return -S.entropy(wsl::approximate);
         }
 
         template <std::uniform_random_bit_generator G>
@@ -194,25 +206,35 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr std::size_t dimension() const noexcept { return n_; }
         // Densité par rapport à λⁿ (design/interfaces.md, décision 55).
         constexpr auto reference_measure() const noexcept { return detail::lebesgue_power<T, N>(dimension()); }
-        constexpr interval<value_type> support() const noexcept
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<value_type> support(Mode...) const noexcept
         {
             return {detail::make_vector<T, N>(n_, T(-1)), detail::make_vector<T, N>(n_, T(1))};
         }
-        constexpr value_type mean() const noexcept { return detail::make_vector<T, N>(n_, T(0)); }
-        constexpr value_type variance() const noexcept { return detail::make_vector<T, N>(n_, static_cast<T>(1.0 / (double(n_) + 2))); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type mean(Mode...) const noexcept { return detail::make_vector<T, N>(n_, T(0)); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type variance(Mode...) const noexcept { return detail::make_vector<T, N>(n_, static_cast<T>(1.0 / (double(n_) + 2))); }
         // π^{n/2}/Γ(n/2 + 1) = |Sⁿ⁻¹|/n
         constexpr double volume() const noexcept
         {
             auto const l = log_volume();
             return l.hi > 1400 ? std::numeric_limits<double>::infinity() : l.hi < -1500 ? 0.0 : detail::rounded(detail::exp_scaled(l.hi, l.lo));
         }
-        constexpr T entropy() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T entropy(Mode...) const noexcept
         {
             auto const l = log_volume();
             return static_cast<T>(l.hi + l.lo);
         }
 
-        constexpr double pdf(value_type const& x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pdf(value_type const& x, Mode...) const noexcept
         {
             auto const& B = *this;
             if (!B.inside(x))
@@ -220,10 +242,12 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto const l = B.log_volume();
             return l.hi < -1400 ? std::numeric_limits<double>::infinity() : detail::rounded(detail::exp_scaled(-l.hi, -l.lo));
         }
-        constexpr double log_pdf(value_type const& x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pdf(value_type const& x, Mode...) const noexcept
         {
             auto const& B = *this;
-            return B.inside(x) ? -B.entropy() : -std::numeric_limits<double>::infinity();
+            return B.inside(x) ? -B.entropy(wsl::approximate) : -std::numeric_limits<double>::infinity();
         }
 
         template <std::uniform_random_bit_generator G>

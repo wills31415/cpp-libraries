@@ -102,18 +102,24 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr explicit uniform_permutation(parameters p) : n_(p.size) {}
 
         constexpr std::size_t size() const noexcept { return n_; }
-        constexpr double entropy() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double entropy(Mode...) const noexcept
         {
             auto const l = detail::log_factorial(n_);
             return l.hi + l.lo;
         }
 
-        constexpr double log_pmf(permutation const& s) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pmf(permutation const& s, Mode...) const noexcept
         {
             auto const& U = *this;
-            return s.size() == U.n_ ? -U.entropy() : -std::numeric_limits<double>::infinity();
+            return s.size() == U.n_ ? -U.entropy(wsl::approximate) : -std::numeric_limits<double>::infinity();
         }
-        constexpr double pmf(permutation const& s) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pmf(permutation const& s, Mode...) const noexcept
         {
             auto const& U = *this;
             if (s.size() != U.n_)
@@ -182,13 +188,17 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         // k log θ − log θ^{(n)}
-        constexpr double log_pmf(permutation const& s) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pmf(permutation const& s, Mode...) const noexcept
         {
             auto const& E = *this;
             auto const l = E.log_mass(s);
             return l.hi + l.lo;
         }
-        constexpr double pmf(permutation const& s) const noexcept { auto const& E = *this; return detail::exp_of_dd(E.log_mass(s)); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pmf(permutation const& s, Mode...) const noexcept { auto const& E = *this; return detail::exp_of_dd(E.log_mass(s)); }
 
         template <std::uniform_random_bit_generator G>
         constexpr permutation sample(G& g) const
@@ -260,13 +270,17 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return s.hi + s.lo;
         }
 
-        constexpr double log_pmf(permutation const& s) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pmf(permutation const& s, Mode...) const noexcept
         {
             auto const& M = *this;
             auto const l = M.log_mass(s);
             return l.hi + l.lo;
         }
-        constexpr double pmf(permutation const& s) const noexcept { auto const& M = *this; return detail::exp_of_dd(M.log_mass(s)); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pmf(permutation const& s, Mode...) const noexcept { auto const& M = *this; return detail::exp_of_dd(M.log_mass(s)); }
 
         template <std::uniform_random_bit_generator G>
         constexpr permutation sample(G& g) const

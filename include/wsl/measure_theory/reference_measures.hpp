@@ -45,8 +45,12 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         constexpr lebesgue_measure reference_measure() const noexcept { return *this; }
         constexpr double total_mass() const noexcept { return std::numeric_limits<double>::infinity(); }
         // dλ/dλ = 1.
-        constexpr double density(T) const noexcept { return 1; }
-        constexpr double log_density(T) const noexcept { return 0; }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr double density(T, Mode...) const noexcept { return 1; }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr double log_density(T, Mode...) const noexcept { return 0; }
         friend constexpr bool operator==(lebesgue_measure, lebesgue_measure) noexcept = default;
     };
     inline constexpr lebesgue_measure<double> lebesgue{};
@@ -58,8 +62,12 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         using value_type = T;
         constexpr counting_measure reference_measure() const noexcept { return *this; }
         // dc/dc = 1.
-        constexpr double density(T const&) const noexcept { return 1; }
-        constexpr double log_density(T const&) const noexcept { return 0; }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr double density(T const&, Mode...) const noexcept { return 1; }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr double log_density(T const&, Mode...) const noexcept { return 0; }
         friend constexpr bool operator==(counting_measure, counting_measure) noexcept = default;
     };
 
@@ -90,8 +98,12 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         constexpr T const& point() const noexcept { return x_; }
         constexpr dirac_measure<T> reference_measure() const { return dirac_measure<T>(x_); }
         constexpr double total_mass() const noexcept { return 1; }
-        constexpr double density(T const& y) const { return y == x_ ? 1.0 : 0.0; }
-        constexpr double log_density(T const& y) const { return y == x_ ? 0.0 : -std::numeric_limits<double>::infinity(); }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr double density(T const& y, Mode...) const { return y == x_ ? 1.0 : 0.0; }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr double log_density(T const& y, Mode...) const { return y == x_ ? 0.0 : -std::numeric_limits<double>::infinity(); }
 
         template <class C>
         constexpr bool operator==(dirac_measure<T, C> const& m) const { return x_ == m.point(); }
@@ -218,8 +230,12 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         constexpr orthogonal_group_haar_measure<V, N> reference_measure() const { return orthogonal_group_haar_measure<V, N>(typename orthogonal_group_haar_measure<V, N>::parameters{dimension()}); }
         constexpr double total_mass() const noexcept { return 1; }
         // Par rapport à elle-même.
-        constexpr double density(V const&) const noexcept { return 1; }
-        constexpr double log_density(V const&) const noexcept { return 0; }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr double density(V const&, Mode...) const noexcept { return 1; }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr double log_density(V const&, Mode...) const noexcept { return 0; }
 
         template <class C>
         constexpr bool operator==(orthogonal_group_haar_measure<V, N, C> const& m) const noexcept { return dimension() == m.dimension(); }
@@ -247,8 +263,12 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         using detail::extent<N>::dimension;
         constexpr unitary_group_haar_measure<V, N> reference_measure() const { return unitary_group_haar_measure<V, N>(typename unitary_group_haar_measure<V, N>::parameters{dimension()}); }
         constexpr double total_mass() const noexcept { return 1; }
-        constexpr double density(V const&) const noexcept { return 1; }
-        constexpr double log_density(V const&) const noexcept { return 0; }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr double density(V const&, Mode...) const noexcept { return 1; }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr double log_density(V const&, Mode...) const noexcept { return 0; }
 
         template <class C>
         constexpr bool operator==(unitary_group_haar_measure<V, N, C> const& m) const noexcept { return dimension() == m.dimension(); }
