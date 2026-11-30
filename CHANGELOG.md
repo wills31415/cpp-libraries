@@ -103,9 +103,13 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   variance, mode, kurtosis), uniforme (moyenne, médiane, variance, kurtosis), uniforme discrète
   (moyenne, variance), Bernoulli (variance), normale (variance), Laplace (variance), χ² (variance,
   mode, kurtosis), binomiale (moyenne, variance, mode, kurtosis), géométrique (moyenne, variance,
-  kurtosis), bêta (moyenne, variance) ; constantes et paramètres rendus tels quels (moyennes de la
-  normale, de Laplace, de Poisson…) acceptés. Vérifiés au bit près contre les fractions exactes
-  (famille de références `moments`, 2 186 points, double et float). En approché, rien ne change.
+  kurtosis), bêta (moyenne, variance), Student (variance, kurtosis), Fisher (moyenne, variance, mode),
+  Pareto (moyenne, variance, kurtosis), triangulaire (moyenne, variance, kurtosis), logistique
+  (kurtosis), binomiale négative (moyenne, variance, mode, kurtosis), hypergéométrique (moyenne,
+  variance), Skellam (kurtosis), bêta-binomiale (moyenne, variance) ; constantes et paramètres rendus
+  tels quels (moyennes de la normale, de Laplace, de Poisson, de Skellam, médianes de Cauchy…)
+  acceptés. Vérifiés au bit près contre les fractions exactes (famille de références `moments`,
+  double et float). En approché, rien ne change.
 - Nouveauté : composées structurelles exactes (décision 57, point 4) : la moyenne et la variance
   d'un produit ou d'une puissance tensorielle de lois recopient celles des composantes dans le mode
   demandé, exactes si chacune l'est (`meas::product(N, G).mean(wsl::exact)`) ; les supports des

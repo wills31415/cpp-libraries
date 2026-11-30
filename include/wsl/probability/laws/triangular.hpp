@@ -2,6 +2,7 @@
 
 #include <wsl/modes.hpp>
 #include <wsl/probability/detail/base.hpp>
+#include <wsl/probability/detail/exact.hpp>
 
 // Loi triangulaire sur [a, b] de mode c (a <= c <= b, a < b).
 //
@@ -50,7 +51,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         constexpr T lower() const noexcept { return a_; }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T mode(Mode...) const noexcept { return c_; }
         constexpr T upper() const noexcept { return b_; }
         template <class... Mode>
@@ -59,17 +60,21 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         // (a + b + c)/3
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T mean(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return ((detail::rational(a_) + detail::rational(b_) + detail::rational(c_)) / detail::rational(3.0)).template rounded<T>();
             auto const s = detail::sum(detail::sum({double(a_), 0.0}, {double(b_), 0.0}), {double(c_), 0.0});
             auto const q = detail::sd::quotient_dd(s, {3.0, 0.0});
             return static_cast<T>(q.hi + q.lo);
         }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T variance(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return [&] { auto const a = detail::rational(a_), b = detail::rational(b_), c = detail::rational(c_); return ((a * a + b * b + c * c - a * b - a * c - b * c) / detail::rational(18.0)).template rounded<T>(); }();
             auto const ab = diff(a_, b_), ac = diff(a_, c_), bc = diff(b_, c_);
             auto s = detail::sum(detail::mul(ab, ab), detail::mul(ac, ac));
             s = detail::sum(s, detail::mul(bc, bc));
@@ -111,8 +116,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(fp::unfused_mul(detail::sqrt2_hi, n) / fp::unfused_mul(5.0, fp::unfused_mul(q, wsl::random::detail::pm::sqrt(q))));
         }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
-        constexpr T excess_kurtosis(Mode...) const noexcept { return static_cast<T>(-0.6); }
+            requires mode_set<Mode...>
+        constexpr T excess_kurtosis(Mode...) const noexcept { if constexpr (detail::exact_requested_v<Mode...>) return (detail::rational(-3.0) / detail::rational(5.0)).template rounded<T>(); return static_cast<T>(-0.6); }
 
         template <class... Mode>
             requires approximate_allowed<Mode...>

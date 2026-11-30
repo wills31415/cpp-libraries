@@ -2,6 +2,7 @@
 
 #include <wsl/modes.hpp>
 #include <wsl/probability/detail/base.hpp>
+#include <wsl/probability/detail/exact.hpp>
 
 // Loi hypergéométrique : nombre de succès en n tirages sans remise dans une population de
 // N éléments dont K succès : P(X = k) = C(K, k) C(N − K, n − k)/C(N, n),
@@ -66,9 +67,11 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr interval<I> support(Mode...) const noexcept { return {lower(), upper()}; }
         // n K/N
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr double mean(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return (detail::rational(n_) * detail::rational(K_) / detail::rational(N_)).template rounded<double>();
             if (n_ == 0 || K_ == 0)
                 return 0;
             auto const q = detail::sd::quotient_dd(exact_product(n_, K_), {double(N_), 0.0});
@@ -76,9 +79,11 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
         // n K (N − K)(N − n)/(N² (N − 1))
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr double variance(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return (n_ == 0 || K_ == 0 || K_ == N_ || n_ == N_) ? 0.0 : (detail::rational(n_) * detail::rational(K_) * detail::rational(N_ - K_) * detail::rational(N_ - n_) / (detail::rational(N_) * detail::rational(N_) * detail::rational(N_ - 1))).template rounded<double>();
             if (n_ == 0 || K_ == 0 || K_ == N_ || n_ == N_)
                 return 0;
             auto const a = exact_product(n_, K_), b = exact_product(N_ - K_, N_ - n_);
@@ -87,7 +92,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
         // ⌊(n + 1)(K + 1)/(N + 2)⌋, exact
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr I mode(Mode...) const noexcept
         {
             auto const num = exact_product(n_ + 1, K_ + 1);

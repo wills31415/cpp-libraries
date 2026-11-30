@@ -2,6 +2,7 @@
 
 #include <wsl/modes.hpp>
 #include <wsl/probability/detail/base.hpp>
+#include <wsl/probability/detail/exact.hpp>
 
 // Loi de Cauchy de position x₀ et d'échelle γ > 0 : densité 1/(πγ (1 + z²)),
 // z = (x − x₀)/γ. Ni moyenne ni variance (elles n'existent pas : les membres
@@ -90,10 +91,10 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return {-std::numeric_limits<T>::infinity(), std::numeric_limits<T>::infinity()};
         }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T median(Mode...) const noexcept { return x0_; }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T mode(Mode...) const noexcept { return x0_; }
         // log(4πγ)
         template <class... Mode>

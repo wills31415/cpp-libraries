@@ -2,6 +2,7 @@
 
 #include <wsl/modes.hpp>
 #include <wsl/probability/detail/base.hpp>
+#include <wsl/probability/detail/exact.hpp>
 
 // Loi de Fisher (F de Snedecor) à d₁ > 0 et d₂ > 0 degrés de liberté : quotient
 // (χ²(d₁)/d₁)/(χ²(d₂)/d₂).
@@ -67,9 +68,11 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         // d₂/(d₂ − 2), d₂ > 2.
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T mean(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return d2_ <= 2 ? std::numeric_limits<T>::infinity() : (detail::rational(d2_) / (detail::rational(d2_) - detail::rational(2.0))).template rounded<T>();
             double const d2 = d2_;
             if (d2 <= 2)                                                    // variable positive : diverge vers +∞
                 return std::numeric_limits<T>::infinity();
@@ -78,9 +81,11 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
         // 2 d₂² (d₁ + d₂ − 2) / (d₁ (d₂ − 2)² (d₂ − 4)), d₂ > 4.
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T variance(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return d2_ <= 2 ? std::numeric_limits<T>::quiet_NaN() : d2_ <= 4 ? std::numeric_limits<T>::infinity() : (detail::rational(2.0) * detail::rational(d2_) * detail::rational(d2_) * (detail::rational(d1_) + detail::rational(d2_) - detail::rational(2.0)) / (detail::rational(d1_) * (detail::rational(d2_) - detail::rational(2.0)) * (detail::rational(d2_) - detail::rational(2.0)) * (detail::rational(d2_) - detail::rational(4.0)))).template rounded<T>();
             namespace fp = detail::sd;
             double const d1 = d1_, d2 = d2_;
             if (d2 <= 2)
@@ -98,9 +103,11 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
         // (d₁ − 2)/d₁ · d₂/(d₂ + 2), d₁ > 2 ; 0 sinon.
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T mode(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return d1_ <= 2 ? T(0) : ((detail::rational(d1_) - detail::rational(2.0)) * detail::rational(d2_) / (detail::rational(d1_) * (detail::rational(d2_) + detail::rational(2.0)))).template rounded<T>();
             namespace fp = detail::sd;
             double const d1 = d1_, d2 = d2_;
             if (d1 <= 2)
