@@ -292,6 +292,30 @@ namespace wsl::inline WSL_DEFAULTS::floating_point_arithmetic::detail
                 flush(index);
         }
 
+        // a · b : avec une fma matérielle, et quand le produit est loin des bornes (exposant de
+        // 2^-968 à 2^1021, ni sous-normal ni dépassement), produit et erreur exacts par
+        // two_product, deux doubles ajoutés aux cases ; sinon par les mantisses entières.
+        constexpr void add_product(double a, double b) noexcept
+        {
+            if constexpr (hardware_fma)
+            {
+                if (!std::is_constant_evaluated())
+                {
+                    int const ea = static_cast<int>((std::bit_cast<std::uint64_t>(a) >> 52) & 0x7ff);
+                    int const eb = static_cast<int>((std::bit_cast<std::uint64_t>(b) >> 52) & 0x7ff);
+                    int const e = ea + eb - 2046;
+                    if (ea != 0 && eb != 0 && ea != 0x7ff && eb != 0x7ff && e >= -968 && e <= 1021)
+                    {
+                        auto const [product, error] = two_product(a, b);
+                        add(product);
+                        add(error);
+                        return;
+                    }
+                }
+            }
+            small_.add_product(a, b);
+        }
+
         constexpr double rounded() const noexcept { return merged().rounded(); }
         template <class T>
         constexpr T rounded() const noexcept

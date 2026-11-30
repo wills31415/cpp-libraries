@@ -12,7 +12,9 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   `float` (décision 52, #67).
 - Nouveauté (interne, `detail`) : `large_long_accumulator`, grand superaccumulateur de Neal (une case
   par signe et exposant), mêmes bits que `long_accumulator`, deux fois plus rapide sur les longues
-  sommes ; mdarray le prend pour une somme exacte de plus de 16384 termes (#71).
+  sommes ; mdarray le prend pour une somme exacte de plus de 16384 termes, tableaux entiers et
+  sommes le long d'axes, produits scalaires compris (produits par two_product avec une fma
+  matérielle, quand ils sont exacts) (#71).
 
 ### mdarray
 - Nouveauté : les fonctions élément par élément prennent les étiquettes de mode (décision 52, #50) :
