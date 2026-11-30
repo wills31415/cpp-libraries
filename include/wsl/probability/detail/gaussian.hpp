@@ -145,25 +145,6 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         return upper ? sd::double_double{x_hi, x_lo} : sd::double_double{-x_hi, -x_lo};
     }
 
-    // μ ± t arrondi une fois, t > 0 à l'échelle (au-delà des doubles s'il le faut).
-    constexpr double affine_scaled(double mu, bool negative, scaled t) noexcept
-    {
-        if (mu == 0)
-            return negative ? -rounded(t) : rounded(t);
-        // Près du débordement, calcul à l'échelle 2^-k (exacte dans les deux sens :
-        // le résultat est arrondi une fois, à grande échelle).
-        int const k = std::max(t.e, sd::exponent_of(magnitude(mu))) - 1020;
-        if (k > 0)
-        {
-            t.e -= k;
-            mu = sd::scale_by_power_of_two(mu, -k);
-        }
-        auto const [t_hi, t_lo] = unscaled(t);
-        auto const [s, s_error] = sd::two_sum(mu, negative ? -t_hi : t_hi);
-        double const y = s + (s_error + (negative ? -t_lo : t_lo));
-        return k > 0 ? sd::scale_by_power_of_two(y, k) : y;
-    }
-
     // μ + σ x arrondi une fois, x en double-double non nul.
     template <gaussian_sigma S>
     constexpr double affine(double mu, S const& sigma, double x_hi, double x_lo) noexcept

@@ -11,7 +11,7 @@
 //   P.pmf(4); P.cdf(6); P.quantile(0.9); P.mean(); P(g);
 //
 // convolution(P, P) est la loi de la somme de deux copies indépendantes (celle de 2X
-// seulement pour une loi stable). Différence : convolution(P, affine(Q, {.scale = -1})).
+// seulement pour une loi stable). Différence : convolution(P, meas::pushforward(Q, meas::affine({.scale = -1}))).
 //
 // Identités, par la fonction sum_closure(X, Y) trouvée par ADL :
 //   - rendant une loi : toujours vraie, la convolution est de ce type (normale + normale,
@@ -29,7 +29,7 @@
 // Tirage : x + y, x et y tirés dans cet ordre (exact pour des lois discrètes exactes ;
 // arrondi une fois pour des réels).
 
-#include <wsl/probability/affine.hpp>
+#include <wsl/probability/closures.hpp>
 #include <wsl/probability/laws/binomial.hpp>
 #include <wsl/probability/laws/cauchy.hpp>
 #include <wsl/probability/laws/chi_squared.hpp>
@@ -418,7 +418,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
 
     // Loi de X + Y, X et Y indépendantes : la convolution P ∗ Q des lois ; la loi de la famille
     // si l'identité est toujours vraie (normale ∗ normale…), convolution_law sinon. La loi de
-    // X − Y : convolution(P, affine(Q, {.scale = -1})).
+    // X − Y : convolution(P, meas::pushforward(Q, meas::affine({.scale = -1}))).
     template <probability_law L1, probability_law L2>
         requires std::same_as<typename L1::value_type, typename L2::value_type>
     constexpr auto convolution(L1 const& P, L2 const& Q)

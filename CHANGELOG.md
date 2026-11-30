@@ -28,6 +28,11 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   (mêmes types) ou `std::tuple` ; référence : produit des références (λ ⊗ λ = λ²) ; mêmes
   capacités que `tensor_power`, tirage de chaque composante dans l'ordre (mêmes bits que l'ancien
   `proba::product_measure`).
+- Nouveauté : `meas::pushforward(μ, f)`, mesure image (`pushforward_measure<M, F>`) : application
+  quelconque (tirage seul), `meas::affine({.scale, .shift})` (familles fermées par
+  `affine_closure` et `scale_closure`, trouvées par ADL ; composition des images affines),
+  `meas::increasing(f, f⁻¹[, (f⁻¹)'])` et `meas::decreasing` ; mêmes calculs et mêmes tirages que
+  les anciens `proba::affine` et `proba::pushforward`.
 - Nouveauté : mesures de référence (provisoires, décision 55) `meas::dirac(x)`,
   `meas::sphere_surface<n>()` et `(n)`, `meas::simplex<n>()` et `(n)`,
   `meas::symmetric_matrices_measure`, `meas::hermitian_matrices_measure`.
@@ -44,9 +49,20 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   Wishart, inverse-Wishart, GOE : matrices symétriques ; GUE : matrices hermitiennes). Les lois
   de Haar, sans densité, n'ont pas de mesure de référence.
 - Nouveauté : `total_mass()` (1) sur toutes les lois.
+- Rupture : `proba::affine(X, {.scale, .shift})` → `meas::pushforward(X, meas::affine({.scale, .shift}))` ;
+  `proba::affine_image<L>` → `meas::pushforward_measure<L, meas::affine_map>` (accesseur `base()`
+  au lieu de `law()`) ; `proba::pushforward`, `increasing`, `decreasing` → ceux de `meas` (membre
+  statique `is_increasing`) ; `<wsl/probability/affine>` et `<wsl/probability/pushforward>`
+  disparaissent, les identités (`affine_closure`, `scale_closure`, `affine_closed`, `scale_closed`)
+  sont dans `<wsl/probability/closures>`. La marginale de `multivariate_student_t` est une
+  `meas::pushforward_measure`.
 - Rupture : `proba::product_measure` disparaît au profit de `meas::product` (décision 53) ; les
   points d'un produit de lois de même type de valeurs sont un `std::array` (et non plus un
   `std::tuple`) ; `std::get`, les liaisons structurées et les accolades restent valables.
+
+### random
+- Interne : `detail::affine_scaled` passe de `probability` à `random` (arithmétique partagée avec
+  `measure_theory`).
 
 ### mdarray
 - Nouveauté : les fonctions élément par élément prennent les étiquettes de mode (décision 52, #50) :

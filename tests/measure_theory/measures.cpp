@@ -146,6 +146,29 @@ namespace
         assert(same(u, proba::sample(N, h, wsl::exact)) && same(v, proba::sample(E, h, wsl::exact)));
         assert(meas::product(N, E) == K && K.component<1>() == E && decltype(K)::size() == 2);
     }
+
+    // Image : références et capacités selon l'application déclarée.
+    void pushforwards()
+    {
+        laws::normal const N({.mean = 1.0, .stddev = 2.0});
+        laws::student_t const T({.degrees_of_freedom = 4.0});
+        static_assert(std::is_same_v<decltype(meas::pushforward(N, meas::affine({.scale = 3}))), laws::normal<>>);   // famille fermée
+        auto const Z = meas::pushforward(T, meas::affine({.scale = -2, .shift = 5}));
+        static_assert(std::is_same_v<meas::reference_measure_t<decltype(Z)>, meas::lebesgue_measure<double>> && meas::has_density<decltype(Z)>);
+        assert(std::abs(meas::density(Z, 1.0) - T.pdf(2.0) / 2) < 1e-16 && Z.cdf(1.0) == T.ccdf(2.0));
+        auto const L = meas::pushforward(N, meas::increasing([](double x) { return 2 * x; }, [](double y) { return y / 2; }, [](double) { return 0.5; }));
+        static_assert(std::is_same_v<meas::reference_measure_t<decltype(L)>, meas::lebesgue_measure<double>>);
+        assert(L.cdf(2.0) == N.cdf(1.0) && L.density(2.0) == N.pdf(1.0) * 0.5);
+        // Application quelconque : tirage seul, la mesure image est sa propre référence.
+        auto const Q = meas::pushforward(N, [](double x) { return x * x; });
+        static_assert(std::is_same_v<meas::reference_measure_t<decltype(Q)>, std::remove_const_t<decltype(Q)>> && !meas::has_density<decltype(Q)>);
+        static_assert(proba::probability_law<decltype(Q)> && decltype(Q)::sampling == proba::exactness::approximate);
+        wsl::random::engines::xoshiro256pp g(21), h(21);
+        double const x = N.sample(h);
+        assert(same(Q.sample(g), x * x));
+        // Image d'une mesure sans tirage : pas de tirage.
+        static_assert(!callable<decltype(meas::pushforward(meas::lebesgue, meas::affine({.scale = 2})))>);
+    }
 }
 
 int main()
@@ -153,5 +176,6 @@ int main()
     references_at_run_time();
     tensor_power_of_laws();
     products();
+    pushforwards();
     std::puts("measure_theory.measures : OK");
 }

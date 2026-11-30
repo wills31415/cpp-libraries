@@ -44,10 +44,13 @@ différer d'un arrondi (une décision de rejet peut alors basculer et décaler l
 
 ## Algèbre des lois et variables aléatoires
 
-Aux noms de la théorie de la mesure : `affine`, `convolution` (qui reconnaît les familles :
-Poisson + Poisson = Poisson), `truncate`, `mixture`, `pushforward` ; la loi jointe de lois
-indépendantes est la mesure produit de `meas` (`meas::product(N, E)`, `meas::tensor_power<3>(N)` :
-[measure_theory](../measure_theory/README.md)).
+Aux noms de la théorie de la mesure : `convolution` (qui reconnaît les familles : Poisson +
+Poisson = Poisson), `truncate`, `mixture`. L'image d'une loi et la loi jointe de lois
+indépendantes sont des constructions de `meas`, valables pour toutes les mesures
+([measure_theory](../measure_theory/README.md)) : `meas::pushforward(N, meas::affine({.scale = 3,
+.shift = -1}))` (une normale : les familles fermées le déclarent par `affine_closure` et
+`scale_closure`, `<wsl/probability/closures>`), `meas::pushforward(N, meas::increasing(f, f⁻¹,
+(f⁻¹)'))`, `meas::product(N, E)`, `meas::tensor_power<3>(N)`.
 Variables aléatoires sur un espace probabilisé commun : `proba::variable X{law}`, expressions
 `2 * X + Y` évaluées paresseusement, `proba::evaluate(g, X, Z)` sur le même ω, espérance et
 covariance par linéarité ([design/variables.md](../../design/variables.md)).
