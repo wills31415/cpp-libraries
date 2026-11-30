@@ -108,6 +108,8 @@ jobs:
 
       # Les références viennent du cache rempli par le bloc Références ; uv ne sert qu'en secours.
       - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          cache-dependency-glob: cmake/mpmath_version.txt
 
       - name: ccache
         run: |
@@ -316,6 +318,8 @@ jobs:
 
       - uses: astral-sh/setup-uv@v10.3.3
         if: steps.complete.outputs.cache-hit != 'true'
+        with:
+          cache-dependency-glob: cmake/mpmath_version.txt
 
       - name: Calcul des familles manquantes
         if: steps.complete.outputs.cache-hit != 'true'

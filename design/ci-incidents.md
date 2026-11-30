@@ -50,6 +50,20 @@ Comportement :
 - Le résumé d'un job avertit quand un test dépasse la moitié de son délai : relever son
   `// Délai :` et consigner l'événement ici.
 
+## 2026-11-30 — avertissement de setup-uv : cache jamais invalidé
+
+- **Où** : tous les jobs qui installent uv (Release, Sanitizers, FMA, Références), depuis
+  l'adoption de `astral-sh/setup-uv`.
+- **Symptôme** : l'annotation « No file matched to [**/requirements*.txt, …, **/uv.lock]. The
+  cache will never get invalidated ».
+- **Cause** :
+  - le dépôt n'a ni `pyproject.toml` ni `uv.lock` ;
+  - les seules dépendances Python sont mpmath (figé par `cmake/mpmath_version.txt`) et gmpy2,
+    installées par `uv run --with`.
+- **Action** : `cache-dependency-glob: cmake/mpmath_version.txt`. Le cache de uv change avec la
+  version de mpmath.
+- **État** : clos.
+
 ## 2026-11-30 — délai par défaut trop court pour `probability.exact_rational`
 
 - **Où** : PR #100, run 46510799856, job Sanitizers · Apple Clang, étape Tests.
