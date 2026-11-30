@@ -30,6 +30,7 @@
 #include <concepts>
 #include <cstddef>
 #include <functional>
+#include <memory>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -775,6 +776,12 @@ namespace wsl::inline WSL_DEFAULTS
     // Somme de tous les éléments : approchée, dans l'ordre fixé d'I9 ; exacte sur wsl::exact (et
     // par défaut sous WSL_EXACT) : arrondi correct de la somme exacte, produits x·y d'un
     // sum(x * y) sans erreur (design/interfaces.md, décision 52).
+    namespace detail::mdarray
+    {
+        // Au-delà, une somme exacte de tableau entier prend le grand superaccumulateur (mesuré :
+        // plus lent sous quelques milliers de termes, à cause de sa mise à zéro).
+        inline constexpr std::size_t large_sum = 16384;
+    }
     template <detail::mdarray::reducible A, mode M>
     constexpr auto sum(A&& source, M)
     {
@@ -790,6 +797,14 @@ namespace wsl::inline WSL_DEFAULTS
             if constexpr (detail::mdarray::flat<E>::direct && detail::mdarray::is_product_expression<E>)
                 for (std::size_t k = 0; k < n; ++k)
                     s.add_product(double(std::get<0>(a.leaves()).flat(k)), double(std::get<1>(a.leaves()).flat(k)));
+            else if (n >= detail::mdarray::large_sum && !std::is_constant_evaluated())
+            {
+                // Longue somme : grand superaccumulateur (deux fois plus rapide ; mêmes bits, #71).
+                auto const large = std::make_unique<floating_point_arithmetic::detail::large_long_accumulator>();
+                for (std::size_t k = 0; k < n; ++k)
+                    large->add(double(x(k)));
+                return large->template rounded<T>();
+            }
             else
                 for (std::size_t k = 0; k < n; ++k)
                     s.add(double(x(k)));

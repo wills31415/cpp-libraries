@@ -10,6 +10,9 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 - Nouveauté (interne, `detail`) : `long_accumulator`, accumulateur long (petit superaccumulateur de
   Neal) : somme exacte de doubles et de produits de doubles, arrondie une fois vers `double` ou
   `float` (décision 52, #67).
+- Nouveauté (interne, `detail`) : `large_long_accumulator`, grand superaccumulateur de Neal (une case
+  par signe et exposant), mêmes bits que `long_accumulator`, deux fois plus rapide sur les longues
+  sommes ; mdarray le prend pour une somme exacte de plus de 16384 termes (#71).
 
 ### mdarray
 - Nouveauté : les fonctions élément par élément prennent les étiquettes de mode (décision 52, #50) :
