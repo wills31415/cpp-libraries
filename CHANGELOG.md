@@ -63,6 +63,10 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   densité, selon la référence. La somme pondérée n'a plus ni `pdf`, `pmf`, `cdf` ni `ccdf`. Les
   images exposent `image(x)`, `preimage(y)` et, pour une image affine, `family()`.
 - Nouveauté : λ et le comptage ont une densité 1 par rapport à eux-mêmes.
+- Nouveauté : contexte en paramètre (décision 56) : `dirac_measure<T, Context>` (la loi de Dirac est
+  son contexte de probabilités), `orthogonal_group_haar_measure<V, N, Context>`,
+  `unitary_group_haar_measure<V, N, Context>` (mesures de Haar normalisées de O(n), U(n), de
+  densité 1) ; égalité et conversions entre contextes.
 - Rupture : les mesures de référence sont des objets typés : `meas::lebesgue` est
   `lebesgue_measure<double>{}` ; les étiquettes `counting` et `surface` deviennent
   `counting_measure<T>` et `sphere_surface_measure<T, N>`. La bibliothèque dépend désormais de
@@ -76,6 +80,12 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   Wishart, inverse-Wishart, GOE : matrices symétriques ; GUE : matrices hermitiennes). Les lois
   de Haar, sans densité, n'ont pas de mesure de référence.
 - Nouveauté : `total_mass()` (1) sur toutes les lois.
+- Nouveauté : `laws::dirac<T>` (`{.point}`), la loi de Dirac : tirage exact sans consommer le moteur,
+  répartition, quantiles, moments, support ; avec `proba::mixture`, une loi gonflée en zéro (référence
+  δ₀ + λ). La référence d'un mélange est celle de sa somme pondérée.
+- Rupture : `laws::haar_orthogonal` et `laws::haar_unitary` deviennent `laws::uniform_orthogonal_group`
+  et `laws::uniform_unitary_group` (alias : écrire `<…>`), contextes de probabilités des mesures de
+  Haar normalisées, qui sont leur référence (densité 1) ; mêmes tirages.
 - Nouveauté : `<wsl/probability/constructions>` : les règles de probabilités sur les constructions
   de `meas` et l'extension du domaine `proba::domain` (décision 56).
 - Correction : Weibull, von Mises et Wishart masquaient `log_density` par un outil interne du même

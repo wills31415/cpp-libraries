@@ -127,85 +127,13 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         std::size_t dimension;
     };
 
+    // Lois uniformes sur O(n) et U(n) (décision 56) : les mesures de Haar normalisées de
+    // measure_theory lues dans le contexte des probabilités (l'unique probabilité invariante d'un
+    // groupe compact). Provisoires : à terme proba::uniform(G).
     template <law_real T = double, std::size_t N = dynamic>
-    class haar_orthogonal : public law_interface
-    {
-    public:
-        using value_type = square_matrix<T, N>;
-        using parameters = matrix_dimension;
-        static constexpr exactness sampling = exactness::approximate;
-
-        constexpr haar_orthogonal() requires(N != dynamic) : n_(N) {}
-        constexpr haar_orthogonal(parameters p) : n_(detail::checked<N>(p.dimension, "wsl::probability::laws::haar_orthogonal : dimension invalide")) {}
-
-        constexpr std::size_t dimension() const noexcept { return n_; }
-        constexpr interval<value_type> support() const { return detail::box<T, N>(n_, T(-1), T(1)); }
-        constexpr value_type mean() const { return detail::box<T, N>(n_, T(0), T(0)).lower; }
-
-        template <std::uniform_random_bit_generator G>
-        constexpr value_type sample(G& g) const
-        {
-            auto const& O = *this;
-            std::size_t const n = O.n_;
-            normal<double> const standard({.mean = 0.0, .stddev = 1.0});
-            std::vector<std::vector<double>> re(n, std::vector<double>(n)), im;
-            for (auto& column : re)
-                for (auto& v : column)
-                    v = detail::native_sample(standard, g);
-            detail::orthonormalize<false>(n, re, im);
-            auto q = detail::make_matrix<T, N>(n);
-            for (std::size_t j = 0; j < n; ++j)
-                for (std::size_t i = 0; i < n; ++i)
-                    q[i, j] = static_cast<T>(re[j][i]);
-            return q;
-        }
-
-        friend constexpr bool operator==(haar_orthogonal const&, haar_orthogonal const&) = default;
-
-    private:
-        std::size_t n_;
-    };
-
+    using uniform_orthogonal_group = measure_theory::orthogonal_group_haar_measure<square_matrix<T, N>, N, domain>;
     template <law_real T = double, std::size_t N = dynamic>
-    class haar_unitary : public law_interface
-    {
-    public:
-        using value_type = square_matrix<std::complex<T>, N>;
-        using parameters = matrix_dimension;
-        static constexpr exactness sampling = exactness::approximate;
-
-        constexpr haar_unitary() requires(N != dynamic) : n_(N) {}
-        constexpr haar_unitary(parameters p) : n_(detail::checked<N>(p.dimension, "wsl::probability::laws::haar_unitary : dimension invalide")) {}
-
-        constexpr std::size_t dimension() const noexcept { return n_; }
-        constexpr interval<value_type> support() const { return detail::box<std::complex<T>, N>(n_, {T(-1), T(-1)}, {T(1), T(1)}); }
-
-        template <std::uniform_random_bit_generator G>
-        constexpr value_type sample(G& g) const
-        {
-            auto const& U = *this;
-            std::size_t const n = U.n_;
-            normal<double> const half({.mean = 0.0, .stddev = detail::inv_sqrt2_hi});
-            std::vector<std::vector<double>> re(n, std::vector<double>(n)), im(n, std::vector<double>(n));
-            for (std::size_t j = 0; j < n; ++j)
-                for (std::size_t i = 0; i < n; ++i)
-                {
-                    re[j][i] = detail::native_sample(half, g);
-                    im[j][i] = detail::native_sample(half, g);
-                }
-            detail::orthonormalize<true>(n, re, im);
-            auto q = detail::make_matrix<std::complex<T>, N>(n);
-            for (std::size_t j = 0; j < n; ++j)
-                for (std::size_t i = 0; i < n; ++i)
-                    q[i, j] = {static_cast<T>(re[j][i]), static_cast<T>(im[j][i])};
-            return q;
-        }
-
-        friend constexpr bool operator==(haar_unitary const&, haar_unitary const&) = default;
-
-    private:
-        std::size_t n_;
-    };
+    using uniform_unitary_group = measure_theory::unitary_group_haar_measure<square_matrix<std::complex<T>, N>, N, domain>;
 
     // GOE, GUE : log-densité commune, Σ des carrés en double-double.
     template <law_real T = double, std::size_t N = dynamic>
@@ -357,5 +285,76 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
     private:
         std::size_t n_;
+    };
+}
+
+namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
+{
+    template <class T, std::size_t N>
+    struct sampling_of<mt::orthogonal_group_haar_measure<square_matrix<T, N>, N, domain>>
+    {
+        static constexpr exactness value = exactness::approximate;
+    };
+    template <class T, std::size_t N>
+    struct sampling_of<mt::unitary_group_haar_measure<square_matrix<std::complex<T>, N>, N, domain>>
+    {
+        static constexpr exactness value = exactness::approximate;
+    };
+
+    // Matrice orthogonale uniforme : Gram–Schmidt (QR) d'une matrice gaussienne, signes corrigés.
+    template <class T, std::size_t N>
+    struct leaf<mt::orthogonal_group_haar_measure<square_matrix<T, N>, N, domain>>
+    {
+        using O = mt::orthogonal_group_haar_measure<square_matrix<T, N>, N, domain>;
+
+        template <class G, class F>
+        static constexpr square_matrix<T, N> draw(O const& o, G& g, F)
+        {
+            std::size_t const n = o.dimension();
+            laws::normal<double> const standard({.mean = 0.0, .stddev = 1.0});
+            std::vector<std::vector<double>> re(n, std::vector<double>(n)), im;
+            for (auto& column : re)
+                for (auto& v : column)
+                    v = detail::native_sample(standard, g);
+            detail::orthonormalize<false>(n, re, im);
+            auto q = detail::make_matrix<T, N>(n);
+            for (std::size_t j = 0; j < n; ++j)
+                for (std::size_t i = 0; i < n; ++i)
+                    q[i, j] = static_cast<T>(re[j][i]);
+            return q;
+        }
+        static constexpr interval<square_matrix<T, N>> support(O const& o) { return detail::box<T, N>(o.dimension(), T(-1), T(1)); }
+        static constexpr square_matrix<T, N> mean(O const& o) { return detail::box<T, N>(o.dimension(), T(0), T(0)).lower; }
+    };
+
+    // Matrice unitaire uniforme : de même, d'une matrice gaussienne complexe.
+    template <class T, std::size_t N>
+    struct leaf<mt::unitary_group_haar_measure<square_matrix<std::complex<T>, N>, N, domain>>
+    {
+        using U = mt::unitary_group_haar_measure<square_matrix<std::complex<T>, N>, N, domain>;
+
+        template <class G, class F>
+        static constexpr square_matrix<std::complex<T>, N> draw(U const& u, G& g, F)
+        {
+            std::size_t const n = u.dimension();
+            laws::normal<double> const half({.mean = 0.0, .stddev = detail::inv_sqrt2_hi});
+            std::vector<std::vector<double>> re(n, std::vector<double>(n)), im(n, std::vector<double>(n));
+            for (std::size_t j = 0; j < n; ++j)
+                for (std::size_t i = 0; i < n; ++i)
+                {
+                    re[j][i] = detail::native_sample(half, g);
+                    im[j][i] = detail::native_sample(half, g);
+                }
+            detail::orthonormalize<true>(n, re, im);
+            auto q = detail::make_matrix<std::complex<T>, N>(n);
+            for (std::size_t j = 0; j < n; ++j)
+                for (std::size_t i = 0; i < n; ++i)
+                    q[i, j] = {static_cast<T>(re[j][i]), static_cast<T>(im[j][i])};
+            return q;
+        }
+        static constexpr interval<square_matrix<std::complex<T>, N>> support(U const& u)
+        {
+            return detail::box<std::complex<T>, N>(u.dimension(), {T(-1), T(-1)}, {T(1), T(1)});
+        }
     };
 }

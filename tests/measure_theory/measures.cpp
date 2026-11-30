@@ -218,6 +218,41 @@ namespace
         auto const k = PB(g);
         assert(k == proba::sample(laws::poisson({.mean = 2.0}), h) + proba::sample(laws::binomial({.trials = 10, .p = 0.3}), h));
     }
+
+    // Contextes (décision 56) : la mesure de Dirac et la loi de Dirac, une seule définition ;
+    // lois uniformes sur O(n), U(n) : mesures de Haar normalisées lues comme des lois.
+    void contexts()
+    {
+        auto const m = meas::dirac(2.0);
+        laws::dirac<> const D({.point = 2.0});
+        static_assert(std::is_same_v<std::remove_const_t<decltype(D)>, meas::dirac_measure<double, proba::domain>>);
+        static_assert(proba::probability_law<laws::dirac<>> && !proba::probability_law<meas::dirac_measure<double>> && !callable<decltype(m)>);
+        assert(m == D && D == m && meas::reference_measure(D) == m && meas::dirac_measure<double>(D) == D);
+        wsl::random::engines::xoshiro256pp g(3), h(3);
+        assert(D(g) == 2.0 && D(g, wsl::exact) == 2.0 && g == h);                 // aucun mot consommé
+        assert(D.pmf(2.0) == 1 && D.pmf(1.0) == 0 && D.cdf(1.9) == 0 && D.cdf(2.0) == 1 && D.ccdf(2.0) == 0);
+        assert(D.quantile(0.3) == 2.0 && D.mean() == 2.0 && D.variance() == 0 && D.support().lower == 2.0 && proba::has_support<laws::dirac<>>);
+        // Loi gonflée en zéro : 0,3 δ₀ + 0,7 Γ ; référence δ₀ + λ (décision 56).
+        laws::gamma const G({.rate = 1.0, .shape = 2.0});
+        auto const Z = proba::mixture(meas::weighted(0.3, laws::dirac<>({.point = 0.0})), meas::weighted(0.7, G));
+        static_assert(std::is_same_v<meas::reference_measure_t<decltype(Z)>, meas::weighted_sum_measure<meas::dirac_measure<double>, meas::lebesgue_measure<double>>>);
+        assert(std::abs(Z.cdf(0.0) - 0.3) < 1e-16 && std::abs(Z.cdf(1.0) - (0.3 + 0.7 * G.cdf(1.0))) < 1e-15);
+        int zeros = 0;
+        for (int i = 0; i < 10000; ++i)
+            zeros += Z(g) == 0.0;
+        assert(zeros > 2800 && zeros < 3200);
+        // Lois uniformes sur les groupes compacts : densité 1 par rapport à la mesure de Haar normalisée.
+        laws::uniform_orthogonal_group<double, 3> const O;
+        using O_t = std::remove_const_t<decltype(O)>;
+        static_assert(std::is_same_v<meas::reference_measure_t<O_t>, meas::orthogonal_group_haar_measure<proba::square_matrix<double, 3>, 3>>);
+        static_assert(proba::probability_law<O_t> && meas::measure<O_t> && O_t::sampling == proba::exactness::approximate);
+        auto const Q = O(g);
+        assert(meas::density(O, Q) == 1 && meas::total_mass(O) == 1 && O.dimension() == 3);
+        laws::uniform_unitary_group<> const U({.dimension = 2});
+        assert(U(g).extent(0) == 2 && meas::reference_measure(U).dimension() == 2);
+        auto const J = meas::product(O, laws::normal<>{});                      // un produit de lois : une loi
+        static_assert(proba::probability_law<decltype(J)>);
+    }
 }
 
 int main()
@@ -228,5 +263,6 @@ int main()
     pushforwards();
     weighted_sums();
     convolutions();
+    contexts();
     std::puts("measure_theory.measures : OK");
 }

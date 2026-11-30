@@ -165,8 +165,9 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
 
 ## measure_theory
 
-- **À réviser (décision 56)** : la description ci-dessous est l'état des PR #77 à #81 ; la décision 56
-  la change (identités, périmètre de `meas`, domaines et contextes, Dirac, lois uniformes sur les groupes) : #83.
+- Contextes (décision 56) : une mesure de `meas` qui est aussi une loi prend son domaine en paramètre
+  (`dirac_measure<T, proba::domain>` = `laws::dirac<T>` ; mesures de Haar normalisées = lois uniformes
+  sur O(n), U(n)) ; ses règles de `proba` sont des spécialisations de `detail::rules::leaf<S>`.
 - Concept `meas::measure` (`value_type`, `reference_measure()`), objets-fonctions `meas::density`,
   `log_density`, `total_mass`, `reference_measure` (membres seuls, décision 54). Périmètre
   (décision 56) : `meas` ne connaît que la théorie de la mesure ; une construction dont les
