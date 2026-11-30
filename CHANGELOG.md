@@ -16,6 +16,31 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   sommes le long d'axes, produits scalaires compris (produits par two_product avec une fma
   matérielle, quand ils sont exacts) (#71).
 
+### measure_theory
+- Nouveauté : le concept `meas::measure` (un espace de points, `value_type`, et une mesure de
+  référence) et ses objets-fonctions `meas::reference_measure`, `meas::density`,
+  `meas::log_density`, `meas::total_mass`, `meas::reference_measure_t<M>` ; tout le reste est une
+  capacité, détectée sur les membres (décisions 53 à 55, #21).
+- Nouveauté : `meas::tensor_power<n>(μ)` et `meas::tensor_power(μ, n)`, puissance tensorielle μ^⊗n
+  (points `std::array` ou `std::vector`) ; densité, log-densité, répartition et survie jointes,
+  moments, entropie, support, tirage (exact si celui de μ l'est), `X(g)`, `X(g, wsl::exact)`.
+- Nouveauté : mesures de référence (provisoires, décision 55) `meas::dirac(x)`,
+  `meas::sphere_surface<n>()` et `(n)`, `meas::simplex<n>()` et `(n)`,
+  `meas::symmetric_matrices_measure`, `meas::hermitian_matrices_measure`.
+- Rupture : les mesures de référence sont des objets typés : `meas::lebesgue` est
+  `lebesgue_measure<double>{}` ; les étiquettes `counting` et `surface` deviennent
+  `counting_measure<T>` et `sphere_surface_measure<T, N>`. La bibliothèque dépend désormais de
+  `random` et des fonctions.
+
+### probability
+- Rupture : `proba::reference_measure_t` disparaît ; la mesure de référence d'une loi se lit par
+  `meas::reference_measure(X)` (membre `reference_measure()`), déduite par `law_interface` (`pmf` :
+  comptage, `pdf` sur un réel : Lebesgue), déclarée par les lois multivariées continues
+  (normale et Student multivariées, boule : λⁿ ; sphère : surface ; Dirichlet : simplexe ;
+  Wishart, inverse-Wishart, GOE : matrices symétriques ; GUE : matrices hermitiennes). Les lois
+  de Haar, sans densité, n'ont pas de mesure de référence.
+- Nouveauté : `total_mass()` (1) sur toutes les lois.
+
 ### mdarray
 - Nouveauté : les fonctions élément par élément prennent les étiquettes de mode (décision 52, #50) :
   `exp(x, wsl::exact)`, `pow(x, y, wsl::exact)`, `erf(x, wsl::approximate)`, dans les deux mondes

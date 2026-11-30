@@ -80,6 +80,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         constexpr std::size_t dimension() const noexcept { return mu_.size(); }
+        // Densité par rapport à λⁿ (design/interfaces.md, décision 55).
+        constexpr auto reference_measure() const noexcept { return detail::lebesgue_power<T, N>(dimension()); }
         constexpr T degrees_of_freedom() const noexcept { return nu_; }
         constexpr value_type const& location() const noexcept { return mu_; }
         constexpr square_matrix<T, N> const& scale() const noexcept { return sigma_; }

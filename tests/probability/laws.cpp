@@ -23,6 +23,8 @@
 
 // Les noms de l'ancien wsl::random, réunis (refonte, étape 5a) : moteurs, primitives, lois,
 // processus, mesures de référence.
+namespace meas = wsl::measure_theory;
+
 namespace wr
 {
     using namespace wsl::random;
@@ -31,7 +33,6 @@ namespace wr
     using namespace wsl::probability::laws;
     using namespace wsl::probability::stochastic_processes;
     using namespace wsl::probability::stochastic_processes::processes;
-    using namespace wsl::measure_theory;
     namespace detail = wsl::probability::detail;
 
     // Le tirage natif, l'ancien défaut (exact pour une loi exacte, son seul tirage sinon) :
@@ -793,7 +794,10 @@ int main()
     {
                 wr::normal const N({.mean = 1.0, .stddev = 2.0});
         wr::poisson const P({.mean = 3.5});
-        static_assert(std::is_same_v<wr::reference_measure_t<wr::normal<>>, wr::lebesgue> && std::is_same_v<wr::reference_measure_t<wr::poisson<>>, wr::counting>);
+        static_assert(std::is_same_v<meas::reference_measure_t<wr::normal<>>, meas::lebesgue_measure<double>>
+                      && std::is_same_v<meas::reference_measure_t<wr::normal<float>>, meas::lebesgue_measure<float>>
+                      && std::is_same_v<meas::reference_measure_t<wr::poisson<>>, meas::counting_measure<std::int64_t>>);
+        static_assert(meas::measure<wr::normal<>> && meas::total_mass(wr::normal<>{}) == 1);
         static_assert(wr::has_density<wr::normal<>> && wr::has_density<wr::poisson<>> && !wr::has_mean<wr::cauchy<>>);
         assert(wr::pdf(N, 0.5) == wr::pdf(N, 0.5) && wr::density(N, 0.5) == wr::pdf(N, 0.5) && wr::density(P, 2) == wr::pmf(P, 2));
         assert(wr::mean(N) == N.mean() && wr::quantile(N, 0.9) == wr::quantile(N, 0.9) && wr::log_density(P, 4) == wr::log_pmf(P, 4));

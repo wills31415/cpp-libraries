@@ -68,6 +68,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         constexpr std::size_t dimension() const noexcept { return alpha_.size(); }
+        // Densité par rapport à la mesure du simplexe : λⁿ⁻¹ sur les n − 1 premières coordonnées (décision 55).
+        constexpr auto reference_measure() const noexcept { return detail::dimensioned<measure_theory::simplex_measure<T, N>, N>(dimension()); }
         constexpr value_type const& alpha() const noexcept { return alpha_; }
         constexpr interval<value_type> support() const noexcept
         {

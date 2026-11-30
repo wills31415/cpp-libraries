@@ -4,7 +4,9 @@
 // tirages exacts de random, calcul flottant portable, mesures de référence), et l'accès des
 // outils internes de probability à ceux de random. Rien ici n'est une interface.
 
+#include <wsl/measure_theory/measure.hpp>
 #include <wsl/measure_theory/reference_measures.hpp>
+#include <wsl/measure_theory/tensor_power.hpp>
 #include <wsl/modes.hpp>
 #include <wsl/random/detail/float_math.hpp>
 #include <wsl/random/detail/rational.hpp>

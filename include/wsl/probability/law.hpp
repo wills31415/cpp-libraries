@@ -10,9 +10,9 @@
 //   - sampling   : l'exactitude de son tirage par défaut (exact ou approximate) ;
 //   - support()  : l'intervalle [lower, upper] des valeurs possibles, quand il a un
 //                  sens (has_support : pas pour les objets combinatoires) ;
-//   - sa mesure de référence (reference_measure : lebesgue, counting…), par rapport à
-//     laquelle density est la dérivée de Radon–Nikodym dP/dμ (déduite de pdf ou pmf à
-//     défaut de déclaration) ;
+//   - sa mesure de référence (reference_measure() : meas::lebesgue, comptage…), par rapport
+//     à laquelle density est la dérivée de Radon–Nikodym dP/dν (décision 55 : déduite par
+//     law_interface de pmf, ou de pdf sur un réel ; déclarée sinon) ;
 //   - ses constantes, quand elles existent : mean(), variance(), skewness(),
 //     excess_kurtosis(), entropy(), median(), mode() ;
 //   - ses opérations : sample, density / log_density (pdf / log_pdf pour Lebesgue,
@@ -63,8 +63,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
         { L::sampling } -> std::convertible_to<exactness>;
     };
 
-    // Mesures de référence (lebesgue, counting, surface) : dans wsl::measure_theory
-    // (<wsl/measure_theory/reference_measures>).
+    // Mesures de référence : dans wsl::measure_theory (<wsl/measure_theory/reference_measures>).
 
     namespace detail::cpo
     {
@@ -276,22 +275,8 @@ namespace wsl::inline WSL_DEFAULTS::probability
     template <class L, class G>
     concept samplable = std::uniform_random_bit_generator<G> && requires(L const& law, G& g) { wsl::probability::sample(law, g); };
 
-    // Mesure de référence : déclarée par la loi, sinon déduite (pdf : Lebesgue, pmf : comptage).
-    namespace detail
-    {
-        template <class L>
-        consteval auto reference_measure_of()
-        {
-            if constexpr (requires { typename L::reference_measure; })
-                return typename L::reference_measure{};
-            else if constexpr (has_pmf<L>)
-                return measure_theory::counting{};
-            else
-                return measure_theory::lebesgue{};
-        }
-    }
-    template <class L>
-    using reference_measure_t = decltype(detail::reference_measure_of<L>());
+    // Mesure de référence : meas::reference_measure(X), meas::reference_measure_t<L>
+    // (design/interfaces.md, décision 55) ; déduite par law_interface, sinon déclarée par la loi.
 
     // -----------------------------------------------------------------------
     // Base commune des lois (paramètre this explicite) : X(g, étiquettes…), X(n, g, étiquettes…) et X.density(x), X.log_density(x), à partir de X.sample(g) et de
@@ -334,6 +319,24 @@ namespace wsl::inline WSL_DEFAULTS::probability
             else
                 return self.log_pmf(x);
         }
+        // Mesure de référence déduite (décision 55) : pmf → comptage sur value_type, quel qu'il
+        // soit ; pdf sur un réel → Lebesgue sur ce réel. Sinon (densité sur ℝⁿ, la sphère, le
+        // simplexe, des matrices…), la loi déclare la sienne : une densité n'a de sens que par
+        // rapport à une mesure dite.
+        template <class Self>
+            requires requires(Self const& self, typename Self::value_type const& x) { self.pmf(x); }
+                     || (std::is_floating_point_v<typename Self::value_type>
+                         && requires(Self const& self, typename Self::value_type const& x) { self.pdf(x); })
+        constexpr auto reference_measure(this Self const&) noexcept
+        {
+            using V = typename Self::value_type;
+            if constexpr (requires(Self const& self, V const& x) { self.pmf(x); })
+                return measure_theory::counting_measure<V>{};
+            else
+                return measure_theory::lebesgue_measure<V>{};
+        }
+        // Une loi de probabilité est de masse 1.
+        static constexpr double total_mass() noexcept { return 1; }
         friend constexpr bool operator==(law_interface const&, law_interface const&) noexcept = default;
     };
 

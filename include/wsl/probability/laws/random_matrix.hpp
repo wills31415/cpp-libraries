@@ -220,6 +220,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr goe(parameters p) : n_(detail::checked<N>(p.dimension, "wsl::probability::laws::goe : dimension invalide")) {}
 
         constexpr std::size_t dimension() const noexcept { return n_; }
+        // Densité par rapport à Π_{i<=j} dXᵢⱼ sur les matrices symétriques (décision 55).
+        constexpr auto reference_measure() const noexcept { return detail::dimensioned<measure_theory::symmetric_matrices_measure<value_type, N>, N>(dimension()); }
         constexpr interval<value_type> support() const { return detail::box<T, N>(n_, -std::numeric_limits<T>::infinity(), std::numeric_limits<T>::infinity()); }
         constexpr value_type mean() const { return detail::box<T, N>(n_, T(0), T(0)).lower; }
 
@@ -292,6 +294,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr gue(parameters p) : n_(detail::checked<N>(p.dimension, "wsl::probability::laws::gue : dimension invalide")) {}
 
         constexpr std::size_t dimension() const noexcept { return n_; }
+        // Densité par rapport à Π dXᵢᵢ Π_{i<j} d Re Xᵢⱼ d Im Xᵢⱼ sur les matrices hermitiennes (décision 55).
+        constexpr auto reference_measure() const noexcept { return detail::dimensioned<measure_theory::hermitian_matrices_measure<value_type, N>, N>(dimension()); }
         constexpr interval<value_type> support() const
         {
             constexpr T inf = std::numeric_limits<T>::infinity();

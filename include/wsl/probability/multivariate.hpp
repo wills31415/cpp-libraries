@@ -51,6 +51,29 @@ namespace wsl::inline WSL_DEFAULTS::probability
         }
     }
 
+    namespace detail
+    {
+        // Mesure de référence d'une loi de dimension N (fixée : construite sans argument) ou n
+        // (lue à l'exécution : portée par l'objet) ; décision 55.
+        template <class R, std::size_t N>
+        constexpr R dimensioned(std::size_t n) noexcept
+        {
+            if constexpr (N == dynamic)
+                return R(n);
+            else
+                return R{};
+        }
+        // λⁿ sur les points de la loi.
+        template <class T, std::size_t N>
+        constexpr auto lebesgue_power(std::size_t n) noexcept
+        {
+            if constexpr (N == dynamic)
+                return measure_theory::tensor_power(measure_theory::lebesgue_measure<T>{}, n);
+            else
+                return measure_theory::tensor_power<N>(measure_theory::lebesgue_measure<T>{});
+        }
+    }
+
     // Matrice carrée n × n, ligne par ligne ; n = N, ou donné à la construction.
     template <class T, std::size_t N = dynamic>
     class square_matrix

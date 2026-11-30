@@ -1,7 +1,55 @@
 # `wsl::measure_theory` (`meas`)
 
-`#include <wsl/measure_theory>` — pour l'instant les **mesures de référence** `lebesgue`,
-`counting` et `surface` : la densité d'une loi est sa dérivée de Radon–Nikodym par rapport à
-l'une d'elles (`proba::reference_measure_t<L>`). L'intégrale, les mesures à densité, les produits et
-les images (où rejoindra l'algèbre des lois de `probability`) sont à concevoir (décisions 39
-et 42 de [design/interfaces.md](../../design/interfaces.md)).
+`#include <wsl/measure_theory>` — théorie de la mesure (décisions 39 et 53 à 55 de
+[design/interfaces.md](../../design/interfaces.md)). L'algèbre des lois de `probability`
+(produit, image, somme pondérée, convolution) y arrive par étapes (#21).
+
+## Mesures
+
+Une **mesure** (`meas::measure<M>`) a un espace de points (`value_type`) et une **mesure de
+référence**, `meas::reference_measure(μ)`, par rapport à laquelle sa densité
+`meas::density(μ, x)` est la dérivée de Radon–Nikodym dμ/dν. Tout le reste est une capacité,
+détectée sur les membres : `meas::log_density`, `meas::total_mass`, et, pour une loi de
+probabilité, le tirage de `probability`.
+
+```cpp
+namespace meas = wsl::measure_theory;
+meas::reference_measure(laws::normal<float>{})    // meas::lebesgue_measure<float>
+meas::reference_measure(laws::poisson<>{})        // meas::counting_measure<std::int64_t>
+meas::reference_measure(laws::dirichlet<double, 3>{…})   // meas::simplex_measure<double, 3>
+```
+
+Une loi déduit sa référence de `pmf` (comptage) ou de `pdf` sur un réel (Lebesgue) ; sinon elle la
+déclare (fonction membre `reference_measure()`) : une densité n'a de sens que par rapport à une
+mesure dite.
+
+## Mesures de référence (provisoires)
+
+| Objet | Type | Mesure |
+|---|---|---|
+| `meas::lebesgue` | `lebesgue_measure<T>` | λ sur la droite réelle |
+| — | `counting_measure<T>` | comptage (entiers, permutations, graphes…) |
+| `meas::dirac(x)` | `dirac_measure<T>` | δₓ |
+| `meas::sphere_surface<n>()`, `(n)` | `sphere_surface_measure<T, N>` | surface de Sⁿ⁻¹ |
+| `meas::simplex<n>()`, `(n)` | `simplex_measure<T, N>` | λⁿ⁻¹ sur les n − 1 premières coordonnées du simplexe |
+| — | `symmetric_matrices_measure<V, N>` | Π_{i<=j} dXᵢⱼ |
+| — | `hermitian_matrices_measure<V, N>` | Π dXᵢᵢ Π_{i<j} d Re Xᵢⱼ d Im Xᵢⱼ |
+
+La dimension est dans le type quand elle est fixée (rien n'est stocké, cohérence vérifiée à la
+compilation), portée par l'objet sinon, comme `std::span`. Ces mesures sont **provisoires** :
+à terme, la surface sera la mesure de Hausdorff restreinte à la sphère, le simplexe et les
+matrices des images de Lebesgue par des cartes, sans changer les valeurs.
+
+## Constructions
+
+`meas::tensor_power<n>(μ)` (points `std::array`) et `meas::tensor_power(μ, n)` (points
+`std::vector`) : μ^⊗n. λ³ s'écrit `meas::tensor_power<3>(meas::lebesgue)`.
+
+```cpp
+auto X = meas::tensor_power<3>(laws::normal<>{});   // trois normales indépendantes
+X(g); X(g, wsl::exact); meas::density(X, {0.1, 0.2, 0.3}); X.mean();
+```
+
+Les capacités se propagent : densité (produit arrondi une fois), log-densité, répartition et
+survie jointes, moments, entropie, support, tirage (n tirages dans l'ordre, exact si celui de μ
+l'est). `meas::tensor_power<3>(meas::lebesgue)` n'a pas de tirage : l'appel ne compile pas.
