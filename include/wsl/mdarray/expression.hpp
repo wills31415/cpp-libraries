@@ -23,6 +23,7 @@
 #include <wsl/mdarray/extents.hpp>
 #include <wsl/mdarray/mdspan.hpp>
 #include <wsl/mdarray/position.hpp>
+#include <wsl/floating_point_arithmetic/detail/long_accumulator.hpp>
 
 #include <array>
 #include <cmath>
@@ -213,6 +214,8 @@ namespace wsl::inline WSL_DEFAULTS
             using op_type = Op;
 
             static constexpr rank_type rank() noexcept { return extents_type::rank(); }
+            // Les feuilles (sommes exactes : produits sans erreur, reduce.hpp).
+            constexpr auto const& leaves() const noexcept { return leaves_; }
 
             constexpr elementwise(Op op, Leaves... leaves) : op_(std::move(op)), leaves_(std::move(leaves)...)
             {
@@ -693,6 +696,12 @@ namespace wsl::inline WSL_DEFAULTS
         }
 
         // Les valeurs dans l'ordre lexicographique, accédées par rang k.
+        // Un produit élément par élément de deux opérandes (x * y).
+        template <class E>
+        inline constexpr bool is_product_expression = false;
+        template <class L1, class L2>
+        inline constexpr bool is_product_expression<elementwise<multiply_op, L1, L2>> = true;
+
         template <class A>
         struct flat
         {
@@ -763,25 +772,56 @@ namespace wsl::inline WSL_DEFAULTS
         using value_of = std::remove_cvref_t<decltype(std::declval<flat<A>>()(0))>;
     }
 
-    // Somme de tous les éléments, dans l'ordre fixé d'I9.
+    // Somme de tous les éléments : approchée, dans l'ordre fixé d'I9 ; exacte sur wsl::exact (et
+    // par défaut sous WSL_EXACT) : arrondi correct de la somme exacte, produits x·y d'un
+    // sum(x * y) sans erreur (design/interfaces.md, décision 52).
+    template <detail::mdarray::reducible A, mode M>
+    constexpr auto sum(A&& source, M)
+    {
+        auto&& a = detail::mdarray::reduction_operand(std::forward<A>(source));
+        using E = std::remove_cvref_t<decltype(a)>;
+        detail::mdarray::flat<E> x(a);
+        using V = detail::mdarray::value_of<E>;
+        using T = decltype(std::declval<V>() + std::declval<V>());
+        if constexpr (std::is_same_v<M, exact_t> && std::is_floating_point_v<T>)
+        {
+            floating_point_arithmetic::detail::long_accumulator s;
+            std::size_t const n = x.size();
+            if constexpr (detail::mdarray::flat<E>::direct && detail::mdarray::is_product_expression<E>)
+                for (std::size_t k = 0; k < n; ++k)
+                    s.add_product(double(std::get<0>(a.leaves()).flat(k)), double(std::get<1>(a.leaves()).flat(k)));
+            else
+                for (std::size_t k = 0; k < n; ++k)
+                    s.add(double(x(k)));
+            return s.template rounded<T>();
+        }
+        else
+            return detail::mdarray::pairwise<T>(x, 0, x.size(), T{}, detail::mdarray::add_op{});
+    }
     template <detail::mdarray::reducible A>
     constexpr auto sum(A&& source)
     {
-        auto&& a = detail::mdarray::reduction_operand(std::forward<A>(source));
-        detail::mdarray::flat<std::remove_cvref_t<decltype(a)>> x(a);
-        using V = detail::mdarray::value_of<std::remove_cvref_t<decltype(a)>>;
-        using T = decltype(std::declval<V>() + std::declval<V>());
-        return detail::mdarray::pairwise<T>(x, 0, x.size(), T{}, detail::mdarray::add_op{});
+        return sum(std::forward<A>(source), default_algorithm{});
     }
 
-    template <detail::mdarray::reducible A>
-    constexpr auto prod(A&& source)
+    // Produit de tous les éléments, approché (pas de version exacte : refusée, et sous
+    // WSL_EXACT, prod(x, wsl::approximate) l'écrit en clair).
+    template <detail::mdarray::reducible A, mode M>
+    constexpr auto prod(A&& source, M)
     {
         auto&& a = detail::mdarray::reduction_operand(std::forward<A>(source));
         detail::mdarray::flat<std::remove_cvref_t<decltype(a)>> x(a);
         using V = detail::mdarray::value_of<std::remove_cvref_t<decltype(a)>>;
         using T = decltype(std::declval<V>() * std::declval<V>());
+        static_assert(!std::is_same_v<M, exact_t> || !std::is_floating_point_v<T>,
+                      "wsl::mdarray : prod n'a pas de version exacte ; wsl::approximate pour l'accepter "
+                      "(design/interfaces.md, décision 52)");
         return detail::mdarray::pairwise<T>(x, 0, x.size(), T{1}, detail::mdarray::multiply_op{});
+    }
+    template <detail::mdarray::reducible A>
+    constexpr auto prod(A&& source)
+    {
+        return prod(std::forward<A>(source), default_algorithm{});
     }
 
     // min, max d'un tableau entier (précondition : non vide), NaN propagé.

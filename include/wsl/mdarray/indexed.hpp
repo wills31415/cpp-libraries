@@ -491,6 +491,10 @@ namespace wsl::inline WSL_DEFAULTS
         struct sum_kind
         {
         };
+        // Somme exacte (décision 52) : produits de deux facteurs sans erreur, accumulateur long.
+        struct exact_sum_kind
+        {
+        };
         struct prod_kind
         {
         };
@@ -515,6 +519,11 @@ namespace wsl::inline WSL_DEFAULTS
         struct argmax_kind
         {
         };
+
+        template <class N>
+        inline constexpr bool is_product_node = false;
+        template <class C1, class C2>
+        inline constexpr bool is_product_node<indexed_node<multiply_op, C1, C2>> = true;
 
         template <class Kind, class Bound, class Child>
         struct indexed_reduction : indexed_base<indexed_reduction<Kind, Bound, Child>>
@@ -549,6 +558,30 @@ namespace wsl::inline WSL_DEFAULTS
                 {
                     using T = decltype(at(0) + at(0));
                     return pairwise<T>(at, 0, n, T{}, detail::mdarray::add_op{});
+                }
+                else if constexpr (std::is_same_v<Kind, exact_sum_kind>)
+                {
+                    using T = decltype(at(0) + at(0));
+                    if constexpr (std::is_floating_point_v<T>)
+                    {
+                        floating_point_arithmetic::detail::long_accumulator s;
+                        if constexpr (is_product_node<Child>)
+                        {
+                            auto const left = terms<Ctx, Bound, false>(std::get<0>(child.nodes), env, wheels);
+                            auto const right = terms<Ctx, Bound, false>(std::get<1>(child.nodes), env, wheels);
+                            for (std::size_t k = 0; k < n; ++k)
+                            {
+                                double const u = double(left(k));
+                                s.add_product(u, double(right(k)));
+                            }
+                        }
+                        else
+                            for (std::size_t k = 0; k < n; ++k)
+                                s.add(double(at(k)));
+                        return s.template rounded<T>();
+                    }
+                    else
+                        return pairwise<T>(at, 0, n, T{}, detail::mdarray::add_op{});
                 }
                 else if constexpr (std::is_same_v<Kind, prod_kind>)
                 {
@@ -1110,6 +1143,9 @@ namespace wsl::inline WSL_DEFAULTS
         {
             static_assert(!std::is_same_v<std::remove_cvref_t<T>, bool>,
                           "wsl::mdarray : somme de booléens (I10) ; écrire count(i)(…), any(i)(…) ou all(i)(…)");
+            static_assert(!std::is_same_v<default_algorithm, exact_t> || !std::is_floating_point_v<std::remove_cvref_t<T>>,
+                          "wsl::mdarray : sous WSL_EXACT, une contraction implicite n'a pas encore de version exacte ; "
+                          "écrire sum(j, wsl::exact)(…) ou sum(j, wsl::approximate)(…) (décision 52, #67)");
         }
 
         // Longueur statique d'un axe dans une liste de static_length, ou dynamic_extent.
@@ -2150,11 +2186,66 @@ namespace wsl::inline WSL_DEFAULTS
     {                                                                                                                  \
         return {};                                                                                                     \
     }
-    WSL_MDARRAY_REDUCER(sum, sum_kind)
-    WSL_MDARRAY_REDUCER(prod, prod_kind)
     WSL_MDARRAY_REDUCER(all, all_kind)
     WSL_MDARRAY_REDUCER(any, any_kind)
     WSL_MDARRAY_REDUCER(count, count_kind)
+
+    // sum(j)(…) suit le défaut du projet ; sum(j, wsl::exact)(…) est exacte (produits sans erreur,
+    // un seul arrondi), sum(j, wsl::approximate)(…) approchée (décision 52). prod(j)(…) est
+    // approché, et refusé sous WSL_EXACT sans wsl::approximate.
+    namespace detail::mdarray
+    {
+        template <class M>
+        using sum_kind_of = std::conditional_t<std::is_same_v<M, exact_t>, exact_sum_kind, sum_kind>;
+
+        template <class M, class... Dependent>
+        constexpr void check_prod_mode() noexcept
+        {
+            static_assert(!std::is_same_v<M, exact_t>, "wsl::mdarray : prod n'a pas de version exacte ; "
+                                                       "wsl::approximate pour l'accepter (décision 52)");
+        }
+    }
+    template <class... Ids>
+        requires(sizeof...(Ids) > 0)
+    constexpr reducer<detail::mdarray::sum_kind_of<default_algorithm>, Ids...> sum(mdaxis<Ids> const&...) noexcept
+    {
+        return {};
+    }
+    template <class... Ids>
+        requires(sizeof...(Ids) > 0)
+    constexpr reducer<detail::mdarray::prod_kind, Ids...> prod(mdaxis<Ids> const&...) noexcept
+    {
+        detail::mdarray::check_prod_mode<default_algorithm, Ids...>();   // dépendant : vérifié à l'appel
+        return {};
+    }
+#define WSL_MDARRAY_MODED_REDUCERS(...)                                                                                \
+    template <__VA_ARGS__, mode M>                                                                                     \
+    constexpr auto sum(WSL_MDARRAY_AXES, M) noexcept                                                                   \
+    {                                                                                                                  \
+        return reducer<detail::mdarray::sum_kind_of<M>, WSL_MDARRAY_IDS>{};                                            \
+    }                                                                                                                  \
+    template <__VA_ARGS__, mode M>                                                                                     \
+    constexpr auto prod(WSL_MDARRAY_AXES, M) noexcept                                                                  \
+    {                                                                                                                  \
+        detail::mdarray::check_prod_mode<M>();                                                                         \
+        return reducer<detail::mdarray::prod_kind, WSL_MDARRAY_IDS>{};                                                 \
+    }
+#define WSL_MDARRAY_AXES mdaxis<I1> const&
+#define WSL_MDARRAY_IDS I1
+    WSL_MDARRAY_MODED_REDUCERS(class I1)
+#undef WSL_MDARRAY_AXES
+#undef WSL_MDARRAY_IDS
+#define WSL_MDARRAY_AXES mdaxis<I1> const&, mdaxis<I2> const&
+#define WSL_MDARRAY_IDS I1, I2
+    WSL_MDARRAY_MODED_REDUCERS(class I1, class I2)
+#undef WSL_MDARRAY_AXES
+#undef WSL_MDARRAY_IDS
+#define WSL_MDARRAY_AXES mdaxis<I1> const&, mdaxis<I2> const&, mdaxis<I3> const&
+#define WSL_MDARRAY_IDS I1, I2, I3
+    WSL_MDARRAY_MODED_REDUCERS(class I1, class I2, class I3)
+#undef WSL_MDARRAY_AXES
+#undef WSL_MDARRAY_IDS
+#undef WSL_MDARRAY_MODED_REDUCERS
 #undef WSL_MDARRAY_REDUCER
 
     // min, max, argmin, argmax : un seul axe (deux axes : max(i, j) est élément par élément).
