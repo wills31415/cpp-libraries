@@ -172,9 +172,8 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
   référence typées et provisoires (décision 55). Constructions : `product`, `tensor_power`,
   `pushforward` (`affine`, `increasing`, `decreasing`), `weighted_sum`, `convolution` ; elles
   lisent les membres des composantes (dont le tirage de `proba` : `sample(g)`, `sampling`) sans
-  nommer de type de `proba`. Les identités des familles de lois (`affine_closure`,
-  `scale_closure`, `sum_closure`) sont des fonctions libres trouvées par ADL, dans
-  `<wsl/probability/closures>`. `proba::normalize`, et `proba::mixture` = `normalize ∘ weighted_sum`.
+  nommer de type de `proba`. Les identités des familles de lois : membre
+  `X.pushforward(f)` et fonction amie cachée `convolution(P, Q)` (décision 56, règle des opérateurs). `proba::normalize`, et `proba::mixture` = `normalize ∘ weighted_sum`.
 - Une loi déduit sa référence par `law_interface` (`pmf` : comptage, `pdf` sur un réel :
   Lebesgue) ; une loi à densité sur un autre espace la déclare (`reference_measure()`).
 - Les tests de `probability` n'importent pas `wsl::measure_theory` en bloc (`density` y serait

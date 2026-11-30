@@ -133,4 +133,32 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory::detail
         }
         constexpr double result() const noexcept { return infinite ? special : s.hi + s.lo; }
     };
+
+        // a x + b, arrondi une fois (x, a quelconques ; infinis et NaN propagés).
+        constexpr double linear(double a, double x, double b) noexcept
+        {
+            if (b == 0)
+                return rd::sd::unfused_mul(a, x);
+            if (a == 0 || x == 0)
+                return b;
+            if (!rd::is_finite(a) || !rd::is_finite(x))
+                return rd::sd::unfused_mul(a, x) + b;
+            bool const negative = (a < 0) != (x < 0);
+            return rd::affine_scaled(b, negative, rd::normalized(rd::magnitude(a), 0.0) * rd::normalized(rd::magnitude(x), 0.0));
+        }
+
+        // (y − b)/a, arrondi une fois.
+        constexpr double unshift(double y, double b, double a) noexcept
+        {
+            if (!rd::is_finite(y))
+                return y / a;
+            auto const [d, e] = rd::sd::two_sum(y, -b);
+            if (!rd::is_finite(d))                                          // y − b déborde
+                return y / a - b / a;
+            if (d == 0)
+                return 0.0;
+            bool const negative = (d < 0) != (a < 0);
+            double const r = rd::rounded(rd::normalized(rd::magnitude(d), d < 0 ? -e : e) / rd::magnitude(a));
+            return negative ? -r : r;
+        }
 }

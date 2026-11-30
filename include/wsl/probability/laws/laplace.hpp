@@ -144,6 +144,14 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return detail::round_lazy<T>(X.mu_, X.b_, 1.0, negative, v, g);
         }
 
+        // Identité de l'algèbre (décision 56) : a X + b est dans la famille ; position a·x₀ + b
+        // et échelle |a|·s arrondies une fois.
+        constexpr laplace pushforward(measure_theory::affine_map f) const
+        {
+            return laplace({.location = static_cast<T>(detail::linear(f.scale, double(location()), f.shift)),
+                         .scale = static_cast<T>(detail::sd::unfused_mul(detail::magnitude(f.scale), double(scale())))});
+        }
+
         friend constexpr bool operator==(laplace const&, laplace const&) = default;
 
     private:

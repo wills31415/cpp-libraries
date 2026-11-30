@@ -49,8 +49,10 @@
 // d'une même variable regroupés (Var(X + X) = 4 Var X ; variables de base distinctes
 // indépendantes).
 
-#include <wsl/probability/closures.hpp>
-#include <wsl/probability/closures.hpp>
+#include <wsl/measure_theory/convolution.hpp>
+#include <wsl/measure_theory/pushforward.hpp>
+#include <wsl/measure_theory/convolution.hpp>
+#include <wsl/measure_theory/pushforward.hpp>
 #include <wsl/probability/detail/lazy_sum.hpp>
 #include <wsl/random/engines.hpp>
 #include <wsl/probability/law.hpp>
@@ -1058,9 +1060,9 @@ namespace wsl::inline WSL_DEFAULTS::probability
         // Famille close : toute image affine et toute somme y restent (normale, Cauchy), ou
         // seulement l'échelle positive et les sommes de même paramètre (gamma).
         template <class L>
-        concept closed_family = affine_closed<L> && requires(L const& a) { { sum_closure(a, a) } -> std::same_as<L>; };
+        concept closed_family = affine_closed<L> && requires(L const& a) { { measure_theory::detail::identities::of(a, a) } -> std::same_as<L>; };
         template <class L>
-        concept scale_family = scale_closed<L> && requires(L const& a) { { sum_closure(a, a) } -> std::same_as<std::optional<L>>; };
+        concept scale_family = scale_closed<L> && requires(L const& a) { { measure_theory::detail::identities::of(a, a) } -> std::same_as<std::optional<L>>; };
 
         template <class N>
         using family_of_expression = typename common_leaf_law<N>::type;
@@ -1157,8 +1159,8 @@ namespace wsl::inline WSL_DEFAULTS::probability
                 std::optional<L> r;
                 for (std::size_t i = 0; i < terms.size(); ++i)
                 {
-                    L const image = affine_closure(terms[i].second, terms[i].first, i == 0 ? constant : 0.0);
-                    r = r ? sum_closure(*r, image) : image;
+                    L const image = terms[i].second.pushforward(measure_theory::affine_map{terms[i].first, i == 0 ? constant : 0.0});
+                    r = r ? measure_theory::detail::identities::of(*r, image) : image;
                 }
                 return r;
             }
@@ -1171,10 +1173,10 @@ namespace wsl::inline WSL_DEFAULTS::probability
                 {
                     if (!(a > 0))
                         return std::nullopt;
-                    auto const image = scale_closure(law, a);
+                    auto const image = law.pushforward(measure_theory::affine_map{a, 0.0});
                     if (!image)
                         return std::nullopt;
-                    r = r ? sum_closure(*r, *image) : image;
+                    r = r ? measure_theory::detail::identities::of(*r, *image) : image;
                     if (!r)
                         return std::nullopt;
                 }

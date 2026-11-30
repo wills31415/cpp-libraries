@@ -29,14 +29,14 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   capacités que `tensor_power`, tirage de chaque composante dans l'ordre (mêmes bits que l'ancien
   `proba::product_measure`).
 - Nouveauté : `meas::pushforward(μ, f)`, mesure image (`pushforward_measure<M, F>`) : application
-  quelconque (tirage seul), `meas::affine({.scale, .shift})` (familles fermées par
-  `affine_closure` et `scale_closure`, trouvées par ADL ; composition des images affines),
+  quelconque (tirage seul), `meas::affine({.scale, .shift})` (familles fermées par le
+  membre `X.pushforward(f)`, décision 56 ; composition des images affines),
   `meas::increasing(f, f⁻¹[, (f⁻¹)'])` et `meas::decreasing` ; mêmes calculs et mêmes tirages que
   les anciens `proba::affine` et `proba::pushforward`.
 - Nouveauté : `meas::weighted_sum(meas::weighted(w, μ)…)`, somme pondérée (`weighted_sum_measure`) :
   masse totale, densité, répartition et survie Σ wᵢ fᵢ (un arrondi), référence commune.
-- Nouveauté : `meas::convolution(μ, ν)`, convolution (`convolution_measure`) : identités par
-  `sum_closure` (ADL), cumulants, convolution exacte des mesures discrètes, tirage `X(g)` ; mêmes
+- Nouveauté : `meas::convolution(μ, ν)`, convolution (`convolution_measure`) : identités par la
+  fonction amie cachée `convolution(P, Q)` des lois (décision 56), cumulants, convolution exacte des mesures discrètes, tirage `X(g)` ; mêmes
   calculs et mêmes tirages que l'ancien `proba::convolution`.
 - Nouveauté : mesures de référence (provisoires, décision 55) `meas::dirac(x)`,
   `meas::sphere_surface<n>()` et `(n)`, `meas::simplex<n>()` et `(n)`,
@@ -55,9 +55,10 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   de Haar, sans densité, n'ont pas de mesure de référence.
 - Nouveauté : `total_mass()` (1) sur toutes les lois.
 - Rupture : `proba::convolution` → `meas::convolution`, `proba::convolution_law<A, B>` →
-  `meas::convolution_measure<A, B>` ; les identités `sum_closure` et les concepts
-  `has_sum_closure`, `sum_closed` passent dans `<wsl/probability/closures>` ;
-  `<wsl/probability/convolution>` disparaît.
+  `meas::convolution_measure<A, B>` ; `<wsl/probability/convolution>` disparaît ; les identités
+  `sum_closure(X, Y)` deviennent des fonctions amies cachées `convolution(X, Y)` des lois (normale,
+  Cauchy, Poisson, χ² ; sous condition : gamma, exponentielles, binomiales), et `has_sum_closure`,
+  `sum_closed` disparaissent.
 - Nouveauté : `proba::normalize(μ)` (`normalized_measure<M>`), mesure finie divisée par sa masse.
 - Rupture : `proba::mixture` devient un objet-fonction défini comme `normalize ∘ meas::weighted_sum` :
   `auto M = proba::mixture(meas::weighted(0.3, N), meas::weighted(0.7, G))` (au lieu de
@@ -69,8 +70,10 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   `proba::affine_image<L>` → `meas::pushforward_measure<L, meas::affine_map>` (accesseur `base()`
   au lieu de `law()`) ; `proba::pushforward`, `increasing`, `decreasing` → ceux de `meas` (membre
   statique `is_increasing`) ; `<wsl/probability/affine>` et `<wsl/probability/pushforward>`
-  disparaissent, les identités (`affine_closure`, `scale_closure`, `affine_closed`, `scale_closed`)
-  sont dans `<wsl/probability/closures>`. La marginale de `multivariate_student_t` est une
+  disparaissent ; les identités `affine_closure(X, a, b)` et `scale_closure(X, c)` fusionnent dans le
+  membre `X.pushforward(meas::affine_map)` des lois (décision 56 : une mesure, ou un
+  `std::optional` pour une identité sous condition) ; `affine_closed` et `scale_closed` sont dans
+  `law.hpp`. La marginale de `multivariate_student_t` est une
   `meas::pushforward_measure`.
 - Rupture : `proba::product_measure` disparaît au profit de `meas::product` (décision 53) ; les
   points d'un produit de lois de même type de valeurs sont un `std::array` (et non plus un

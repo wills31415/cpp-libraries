@@ -158,6 +158,14 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return X.clamp(detail::interpolate(X.low_, X.high_, random::uniform_real<double>(g, wsl::exact)));
         }
 
+        // Identité de l'algèbre (décision 56) : a U[l, u] + b = U[a l + b, a u + b] (bornes échangées
+        // si a < 0), chaque borne arrondie une fois.
+        constexpr uniform pushforward(measure_theory::affine_map f) const
+        {
+            auto const u = static_cast<T>(detail::linear(f.scale, double(lower()), f.shift)), v = static_cast<T>(detail::linear(f.scale, double(upper()), f.shift));
+            return f.scale > 0 ? uniform({.lower = u, .upper = v}) : uniform({.lower = v, .upper = u});
+        }
+
         friend constexpr bool operator==(uniform const&, uniform const&) = default;
 
     private:

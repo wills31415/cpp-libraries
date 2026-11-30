@@ -59,6 +59,12 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return detail::native_sample(X.g_, g);
         }
 
+        // Identité de l'algèbre (décision 56) : χ²(k₁) ∗ χ²(k₂) = χ²(k₁ + k₂).
+        friend constexpr chi_squared convolution(chi_squared const& X, chi_squared const& Y)
+        {
+            return chi_squared({.degrees_of_freedom = static_cast<T>(double(X.degrees_of_freedom()) + double(Y.degrees_of_freedom()))});
+        }
+
         friend constexpr bool operator==(chi_squared const& a, chi_squared const& b) noexcept { return a.k_ == b.k_; }
 
     private:

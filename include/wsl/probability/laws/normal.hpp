@@ -261,6 +261,19 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         // Égalité en loi : même moyenne, même variance exacte.
+        // Identités de l'algèbre (décision 56) : a N(μ, σ) + b = N(aμ + b, |a|σ) (variance a²v en
+        // double-double, un arrondi à 2^-106 au plus ; moyenne arrondie une fois) ;
+        // N(μ₁, σ₁) ∗ N(μ₂, σ₂) = N(μ₁ + μ₂, √(σ₁² + σ₂²)) (variances additionnées en double-double).
+        constexpr normal pushforward(measure_theory::affine_map f) const
+        {
+            detail::scaled const a2 = detail::normalized(detail::magnitude(f.scale), 0.0) * detail::normalized(detail::magnitude(f.scale), 0.0);
+            return normal(static_cast<T>(detail::linear(f.scale, double(mean()), f.shift)), a2 * exact_variance());
+        }
+        friend constexpr normal convolution(normal const& X, normal const& Y)
+        {
+            return normal(static_cast<T>(double(X.mean()) + double(Y.mean())), detail::add_scaled(X.exact_variance(), Y.exact_variance()));
+        }
+
         friend constexpr bool operator==(normal const& a, normal const& b) noexcept
         {
             return a.mean_ == b.mean_ && a.var_.hi == b.var_.hi && a.var_.lo == b.var_.lo && a.var_.e == b.var_.e;

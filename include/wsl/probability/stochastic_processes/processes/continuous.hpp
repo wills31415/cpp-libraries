@@ -37,7 +37,8 @@
 // Coût : une valeur coûte O(1) en moyenne (voie rapide) ; la mémoire croît avec la
 // longueur de la trajectoire (les accroissements restent raffinables).
 
-#include <wsl/probability/closures.hpp>
+#include <wsl/measure_theory/convolution.hpp>
+#include <wsl/measure_theory/pushforward.hpp>
 #include <wsl/probability/laws/categorical.hpp>
 #include <wsl/random/detail/arithmetic.hpp>
 #include <wsl/random/detail/lazy.hpp>

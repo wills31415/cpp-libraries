@@ -28,6 +28,7 @@
 
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <random>
 #include <stdexcept>
 
@@ -240,6 +241,14 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 }
             }
             return X.mirrored_ ? static_cast<I>(X.n_ - k) : k;
+        }
+
+        // Identité de l'algèbre (décision 56) : B(n₁, p) ∗ B(n₂, p) = B(n₁ + n₂, p) (même p) ; vide sinon.
+        friend constexpr std::optional<binomial> convolution(binomial const& X, binomial const& Y) noexcept
+        {
+            if (!(X.p() == Y.p()) || X.trials() > std::numeric_limits<I>::max() - Y.trials())
+                return std::nullopt;
+            return binomial({.trials = static_cast<I>(X.trials() + Y.trials()), .p = X.p()});
         }
 
         friend constexpr bool operator==(binomial const& a, binomial const& b) noexcept { return a.n_ == b.n_ && a.p_ == b.p_; }

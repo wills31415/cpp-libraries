@@ -175,6 +175,14 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(detail::affine(X.mu_, X.s_, l_hi, l_lo));
         }
 
+        // Identité de l'algèbre (décision 56) : a X + b est dans la famille ; position a·x₀ + b
+        // et échelle |a|·s arrondies une fois.
+        constexpr logistic pushforward(measure_theory::affine_map f) const
+        {
+            return logistic({.location = static_cast<T>(detail::linear(f.scale, double(location()), f.shift)),
+                         .scale = static_cast<T>(detail::sd::unfused_mul(detail::magnitude(f.scale), double(scale())))});
+        }
+
         friend constexpr bool operator==(logistic const&, logistic const&) = default;
 
     private:
