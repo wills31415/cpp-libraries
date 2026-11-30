@@ -27,7 +27,7 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
   (28), chemins, en-têtes sans extension, cibles, organisation du dépôt, paquet (29 à 33),
   identité du dépôt et sort des anciennes bibliothèques (34 à 36), découpage, barrières,
   mesures, processus, exactitude et lois (37 à 42), niveaux de garantie (50 : critère d'`exact`,
-  `WSL_EXACT` strict pour les preuves, `wsl::approximate` écrit en clair, `certified` à venir), retrait de l'axe de la reproductibilité (51 : reproductible à build égal), mode strict étendu aux lois et à mdarray, sommes exactes (52), algèbre des mesures dans `meas` (53), protocole des lois gardé dans `proba`, détecté par membres dans `meas` (54), mesures de référence (55, provisoire : à terme, coller le plus possible aux définitions mathématiques). Tout nouveau code la suit.
+  `WSL_EXACT` strict pour les preuves, `wsl::approximate` écrit en clair, `certified` à venir), retrait de l'axe de la reproductibilité (51 : reproductible à build égal), mode strict étendu aux lois et à mdarray, sommes exactes (52), algèbre des mesures dans `meas` (53), protocole des lois gardé dans `proba`, détecté par membres dans `meas` (54), mesures de référence (55, provisoire : à terme, coller le plus possible aux définitions mathématiques), révision de l'algèbre des mesures (56 : identités par la règle des opérateurs, domaines et contextes, Dirac, Haar, cibles `meas::haar(G)` et `proba::uniform(E)`). Tout nouveau code la suit.
 - **Priorités de conception** : simple pour l'utilisateur, compatibilités vérifiées à la
   compilation, options les plus rapides, reproductibilité.
 - Objets mathématiques (algèbre linéaire, tenseurs, analyse) : vision, méthode et feuille
@@ -165,6 +165,8 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
 
 ## measure_theory
 
+- **À réviser (décision 56)** : la description ci-dessous est l'état des PR #77 à #81 ; la décision 56
+  la change (identités, périmètre de `meas`, domaines et contextes, Dirac, lois uniformes sur les groupes) : #83.
 - Concept `meas::measure` (`value_type`, `reference_measure()`), objets-fonctions `meas::density`,
   `log_density`, `total_mass`, `reference_measure` (membres seuls, décision 54). Mesures de
   référence typées et provisoires (décision 55). Constructions : `product`, `tensor_power`,
