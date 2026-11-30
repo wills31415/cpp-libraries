@@ -2,6 +2,7 @@
 
 #include <wsl/modes.hpp>
 #include <wsl/probability/detail/base.hpp>
+#include <wsl/probability/detail/exact.hpp>
 
 // Loi de Poisson de moyenne μ > 0 : P(N = k) = e^{−μ} μ^k / k!, k >= 0.
 //
@@ -67,13 +68,13 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             requires mode_set<Mode...>
         constexpr interval<I> support(Mode...) const noexcept { return {I(0), std::numeric_limits<I>::max()}; }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr double mean(Mode...) const noexcept { return mu_; }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr double variance(Mode...) const noexcept { return mu_; }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr I mode(Mode...) const noexcept
         {
             return mu_ >= static_cast<double>(std::numeric_limits<I>::max()) ? std::numeric_limits<I>::max() : static_cast<I>(mu_);
@@ -82,7 +83,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             requires approximate_allowed<Mode...>
         constexpr double skewness(Mode...) const noexcept { return 1 / wsl::random::detail::pm::sqrt(mu_); }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr double excess_kurtosis(Mode...) const noexcept { return 1 / mu_; }
 
         template <class... Mode>

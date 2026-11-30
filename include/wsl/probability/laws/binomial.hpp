@@ -2,6 +2,7 @@
 
 #include <wsl/modes.hpp>
 #include <wsl/probability/detail/base.hpp>
+#include <wsl/probability/detail/exact.hpp>
 
 // Loi binomiale : nombre de succès en n épreuves de Bernoulli indépendantes de
 // paramètre p, P(X = k) = C(n, k) p^k (1 − p)^(n−k), 0 <= k <= n.
@@ -85,22 +86,26 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr interval<I> support(Mode...) const noexcept { return {I(0), n_}; }
 
         template <class... Mode>
-            requires approximate_allowed<Mode...>
-        constexpr double mean(Mode...) const noexcept { return detail::sd::unfused_mul(static_cast<double>(n_), p_); }
+            requires mode_set<Mode...>
+        constexpr double mean(Mode...) const noexcept { if constexpr (detail::exact_requested_v<Mode...>) return (detail::rational(n_) * detail::rational(p_)).template rounded<double>(); return detail::sd::unfused_mul(static_cast<double>(n_), p_); }
         // n p (1 − p).
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr double variance(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return (detail::rational(n_) * detail::rational(p_) * (detail::rational(1.0) - detail::rational(p_))).template rounded<double>();
             if (n_ == 0 || p_ == 0 || p_ == 1)
                 return 0;
             auto const [q, q_error] = detail::sd::two_sum(1.0, -p_);
             return detail::rounded(detail::normalized(static_cast<double>(n_), 0.0) * detail::normalized(p_, 0.0) * detail::normalized(q, q_error));
         }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr I mode(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return [&] { auto const m = ((detail::rational(n_) + detail::rational(1.0)) * detail::rational(p_)).floor_nonnegative(); return m > static_cast<std::uint64_t>(n_) ? n_ : static_cast<I>(m); }();
             double const m = detail::floor_nonnegative(detail::sd::unfused_mul(static_cast<double>(n_) + 1, p_));
             return m > static_cast<double>(n_) ? n_ : static_cast<I>(m);
         }
@@ -114,9 +119,11 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return (q - p_) / wsl::random::detail::pm::sqrt(detail::sd::unfused_mul(detail::sd::unfused_mul(static_cast<double>(n_), p_), q));
         }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr double excess_kurtosis(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return (n_ == 0 || p_ == 0 || p_ == 1) ? std::numeric_limits<double>::quiet_NaN() : [&] { auto const pq = detail::rational(p_) * (detail::rational(1.0) - detail::rational(p_)); return ((detail::rational(1.0) - detail::rational(6.0) * pq) / (detail::rational(n_) * pq)).template rounded<double>(); }();
             if (n_ == 0 || p_ == 0 || p_ == 1)
                 return std::numeric_limits<double>::quiet_NaN();
             double const pq = detail::sd::unfused_mul(p_, 1 - p_);

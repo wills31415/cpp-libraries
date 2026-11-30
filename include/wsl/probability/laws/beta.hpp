@@ -2,6 +2,7 @@
 
 #include <wsl/modes.hpp>
 #include <wsl/probability/detail/base.hpp>
+#include <wsl/probability/detail/exact.hpp>
 
 // Loi bêta de paramètres α > 0 et β > 0 : densité x^{α−1} (1 − x)^{β−1} / B(α, β)
 // sur [0, 1].
@@ -118,13 +119,15 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         // α/(α + β).
         template <class... Mode>
-            requires approximate_allowed<Mode...>
-        constexpr T mean(Mode...) const noexcept { return static_cast<T>(detail::rounded(detail::normalized(a_, 0.0) / total())); }
+            requires mode_set<Mode...>
+        constexpr T mean(Mode...) const noexcept { if constexpr (detail::exact_requested_v<Mode...>) return (detail::rational(a_) / (detail::rational(a_) + detail::rational(b_))).template rounded<T>(); return static_cast<T>(detail::rounded(detail::normalized(a_, 0.0) / total())); }
         // αβ / ((α + β)² (α + β + 1)).
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T variance(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return [&] { auto const s = detail::rational(a_) + detail::rational(b_); return (detail::rational(a_) * detail::rational(b_) / (s * s * (s + detail::rational(1.0)))).template rounded<T>(); }();
             detail::scaled const s = total();
             auto const [s_hi, s_lo] = detail::sd::two_sum(double(a_), double(b_));
             auto const [u_hi, u_lo] = detail::sum({s_hi, s_lo}, {1.0, 0.0});

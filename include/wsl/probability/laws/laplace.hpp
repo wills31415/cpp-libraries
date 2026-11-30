@@ -2,6 +2,7 @@
 
 #include <wsl/modes.hpp>
 #include <wsl/probability/detail/base.hpp>
+#include <wsl/probability/detail/exact.hpp>
 
 // Loi de Laplace (double exponentielle) de position μ et d'échelle b > 0 :
 // densité e^{−|x − μ|/b}/(2b).
@@ -59,22 +60,22 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return {-std::numeric_limits<T>::infinity(), std::numeric_limits<T>::infinity()};
         }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T mean(Mode...) const noexcept { return mu_; }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T median(Mode...) const noexcept { return mu_; }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T mode(Mode...) const noexcept { return mu_; }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
-        constexpr T variance(Mode...) const noexcept { return static_cast<T>(detail::sd::unfused_mul(2.0, detail::sd::unfused_mul(double(b_), double(b_)))); }
+            requires mode_set<Mode...>
+        constexpr T variance(Mode...) const noexcept { if constexpr (detail::exact_requested_v<Mode...>) return (detail::rational(2.0) * detail::rational(b_) * detail::rational(b_)).template rounded<T>(); return static_cast<T>(detail::sd::unfused_mul(2.0, detail::sd::unfused_mul(double(b_), double(b_)))); }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T skewness(Mode...) const noexcept { return 0; }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T excess_kurtosis(Mode...) const noexcept { return 3; }
         // 1 + log 2 + log b
         template <class... Mode>

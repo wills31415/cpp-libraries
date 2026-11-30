@@ -2,6 +2,7 @@
 
 #include <wsl/modes.hpp>
 #include <wsl/probability/detail/base.hpp>
+#include <wsl/probability/detail/exact.hpp>
 
 // Loi exponentielle de paramètre λ > 0 (rate) : densité λ e^{−λx} sur [0, +∞).
 //
@@ -71,15 +72,19 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr interval<T> support(Mode...) const noexcept { return {T(0), std::numeric_limits<T>::infinity()}; }
 
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T mean(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return (detail::rational(1.0) / detail::rational(lambda_)).template rounded<T>();
             return static_cast<T>(rate_ != 0 ? 1.0 / rate_ : detail::rounded(per_lambda(detail::normalized(1.0, 0.0))));
         }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T variance(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return (detail::rational(1.0) / (detail::rational(lambda_) * detail::rational(lambda_))).template rounded<T>();
             return static_cast<T>(detail::rounded(per_lambda(per_lambda(detail::normalized(1.0, 0.0)))));
         }
         template <class... Mode>
@@ -89,13 +94,13 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(detail::rounded(per_lambda(detail::normalized(detail::sd::ln2_hi, detail::sd::ln2_lo))));
         }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T mode(Mode...) const noexcept { return 0; }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T skewness(Mode...) const noexcept { return 2; }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T excess_kurtosis(Mode...) const noexcept { return 6; }
         // 1 − log λ.
         template <class... Mode>

@@ -407,7 +407,7 @@ namespace reference_data
     if(reference_generator AND random_tested)
         # Lois de wsl::random : même principe, une famille par module de tools/probability/references/
         # (seules les familles modifiées sont recalculées) ; l'en-tête commun les inclut toutes.
-        set(law_families base derived circular complement inverse_gaussian skew_normal stable discrete skellam zipf rice)
+        set(law_families base derived circular complement inverse_gaussian skew_normal stable discrete skellam zipf rice moments)
         set(law_sources ${PROJECT_SOURCE_DIR}/tools/probability/references)
         set(law_outputs "")
         set(law_includes "")

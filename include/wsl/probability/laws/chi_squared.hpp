@@ -2,6 +2,7 @@
 
 #include <wsl/modes.hpp>
 #include <wsl/probability/detail/base.hpp>
+#include <wsl/probability/detail/exact.hpp>
 
 // Loi du χ² à k > 0 degrés de liberté : la loi gamma de forme k/2 et d'échelle 2
 // (somme des carrés de k normales centrées réduites, pour k entier).
@@ -41,20 +42,20 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             requires mode_set<Mode...>
         constexpr interval<T> support(Mode...) const noexcept { return g_.support(); }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T mean(Mode...) const noexcept { return k_; }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
-        constexpr T variance(Mode...) const noexcept { return static_cast<T>(detail::sd::unfused_mul(2.0, double(k_))); }
+            requires mode_set<Mode...>
+        constexpr T variance(Mode...) const noexcept { if constexpr (detail::exact_requested_v<Mode...>) return (detail::rational(2.0) * detail::rational(k_)).template rounded<T>(); return static_cast<T>(detail::sd::unfused_mul(2.0, double(k_))); }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
-        constexpr T mode(Mode...) const noexcept { return g_.mode(wsl::approximate); }
+            requires mode_set<Mode...>
+        constexpr T mode(Mode...) const noexcept { if constexpr (detail::exact_requested_v<Mode...>) return k_ <= 2 ? T(0) : (detail::rational(k_) - detail::rational(2.0)).template rounded<T>(); return g_.mode(wsl::approximate); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
         constexpr T skewness(Mode...) const noexcept { return g_.skewness(wsl::approximate); }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
-        constexpr T excess_kurtosis(Mode...) const noexcept { return g_.excess_kurtosis(wsl::approximate); }
+            requires mode_set<Mode...>
+        constexpr T excess_kurtosis(Mode...) const noexcept { if constexpr (detail::exact_requested_v<Mode...>) return (detail::rational(12.0) / detail::rational(k_)).template rounded<T>(); return g_.excess_kurtosis(wsl::approximate); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
         constexpr T entropy(Mode...) const noexcept { return g_.entropy(wsl::approximate); }

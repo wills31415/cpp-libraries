@@ -2,6 +2,7 @@
 
 #include <wsl/modes.hpp>
 #include <wsl/probability/detail/base.hpp>
+#include <wsl/probability/detail/exact.hpp>
 
 // Loi normale (gaussienne) de moyenne μ et d'écart type σ > 0 :
 // densité e^{−z²/2} / (σ √(2π)), z = (x − μ)/σ.
@@ -142,22 +143,22 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T mean(Mode...) const noexcept { return mean_; }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T median(Mode...) const noexcept { return mean_; }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T mode(Mode...) const noexcept { return mean_; }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
-        constexpr T variance(Mode...) const noexcept { return static_cast<T>(detail::rounded(var_)); }
+            requires mode_set<Mode...>
+        constexpr T variance(Mode...) const noexcept { if constexpr (detail::exact_requested_v<Mode...>) return detail::rational(var_).template rounded<T>(); return static_cast<T>(detail::rounded(var_)); }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T skewness(Mode...) const noexcept { return 0; }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T excess_kurtosis(Mode...) const noexcept { return 0; }
         // log σ + (1 + log 2π)/2.
         template <class... Mode>
