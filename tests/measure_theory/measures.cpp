@@ -116,11 +116,42 @@ namespace
         static_assert(std::is_same_v<meas::reference_measure_t<decltype(P)>, meas::tensor_power_measure<meas::counting_measure<std::int64_t>, 2>>);
         assert(std::abs(proba::pmf(P, {1, 2}) / (P.base().pmf(1) * P.base().pmf(2)) - 1) < 1e-15);
     }
+
+    // Produit : points std::array (homogène) ou std::tuple ; référence ; capacités ; tirage.
+    void products()
+    {
+        laws::normal const N({.mean = 0.0, .stddev = 1.0});
+        laws::exponential const E({.rate = 2.0});
+        laws::poisson const P({.mean = 3.0});
+        auto const K = meas::product(N, E);
+        auto const J = meas::product(N, P);
+        static_assert(std::is_same_v<decltype(K)::value_type, std::array<double, 2>> && std::is_same_v<decltype(J)::value_type, std::tuple<double, std::int64_t>>);
+        // λ ⊗ λ est λ², la référence d'une normale de dimension 2 ; λ ⊗ comptage reste un produit.
+        static_assert(std::is_same_v<meas::reference_measure_t<decltype(K)>, meas::reference_measure_t<laws::multivariate_normal<double, 2>>>);
+        static_assert(std::is_same_v<meas::reference_measure_t<decltype(J)>, meas::product_measure<meas::lebesgue_measure<double>, meas::counting_measure<std::int64_t>>>);
+        static_assert(meas::measure<decltype(J)> && proba::probability_law<decltype(J)> && !proba::has_pdf<decltype(J)> && meas::has_density<decltype(J)>);
+        static_assert(!callable<decltype(meas::product(meas::lebesgue, meas::counting_measure<int>{}))>);
+        static_assert(decltype(K)::sampling == proba::exactness::exact && decltype(J)::sampling == laws::poisson<>::sampling);
+
+        assert(std::abs(meas::density(J, {0.5, 2}) / (N.pdf(0.5) * P.pmf(2)) - 1) < 1e-15);
+        assert(std::abs(meas::log_density(J, {0.5, 2}) - (N.log_pdf(0.5) + P.log_pmf(2))) < 1e-14);
+        assert(std::abs(K.cdf({0.0, 1.0}) / (0.5 * E.cdf(1.0)) - 1) < 1e-15 && K.mean()[1] == 0.5 && std::get<1>(J.mean()) == 3);
+        assert(K.pdf({0.5, -1.0}) == 0 && K.log_pdf({0.5, -1.0}) == -std::numeric_limits<double>::infinity());
+        assert(std::abs(K.entropy() - (N.entropy() + E.entropy())) < 1e-15 && K.support().lower[1] == 0);
+
+        wsl::random::engines::xoshiro256pp g(39), h(39);
+        auto const [x, k] = J(g);
+        assert(same(x, proba::sample(N, h)) && k == proba::sample(P, h));
+        auto const [u, v] = K(g, wsl::exact);
+        assert(same(u, proba::sample(N, h, wsl::exact)) && same(v, proba::sample(E, h, wsl::exact)));
+        assert(meas::product(N, E) == K && K.component<1>() == E && decltype(K)::size() == 2);
+    }
 }
 
 int main()
 {
     references_at_run_time();
     tensor_power_of_laws();
+    products();
     std::puts("measure_theory.measures : OK");
 }

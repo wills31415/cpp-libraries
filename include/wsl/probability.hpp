@@ -56,7 +56,6 @@
 #include <wsl/probability/laws/zipf.hpp>
 #include <wsl/probability/mixture.hpp>
 #include <wsl/probability/multivariate.hpp>
-#include <wsl/probability/product_measure.hpp>
 #include <wsl/probability/pushforward.hpp>
 #include <wsl/probability/truncated.hpp>
 #include <wsl/probability/variable.hpp>

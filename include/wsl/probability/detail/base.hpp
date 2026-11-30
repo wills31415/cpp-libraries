@@ -5,6 +5,7 @@
 // outils internes de probability à ceux de random. Rien ici n'est une interface.
 
 #include <wsl/measure_theory/measure.hpp>
+#include <wsl/measure_theory/product.hpp>
 #include <wsl/measure_theory/reference_measures.hpp>
 #include <wsl/measure_theory/tensor_power.hpp>
 #include <wsl/modes.hpp>

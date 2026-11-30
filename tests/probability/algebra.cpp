@@ -18,6 +18,8 @@
 
 // Les noms de l'ancien wsl::random, réunis (refonte, étape 5a) : moteurs, primitives, lois,
 // processus, mesures de référence.
+namespace meas = wsl::measure_theory;
+
 namespace wr
 {
     using namespace wsl::random;
@@ -394,10 +396,10 @@ int main()
         namespace sp = wsl::special_functions::detail::pinned_approximate;   // fonctions figées en mode approché
         wr::normal const N({.mean = 0.0, .stddev = 1.0});
         wr::exponential const E({.rate = 2.0});
-        wr::product_measure const J(N, E, wr::poisson({.mean = 3.0}));
+        auto const J = meas::product(N, E, wr::poisson({.mean = 3.0}));
         static_assert(std::is_same_v<decltype(J)::value_type, std::tuple<double, double, std::int64_t>>);
         static_assert(decltype(J)::sampling == wr::exactness::approximate && !wr::has_pdf<decltype(J)>);
-        wr::product_measure const K(N, E);
+        auto const K = meas::product(N, E);
         static_assert(decltype(K)::sampling == wr::exactness::exact);
         assert(close(wr::pdf(K, {0.5, 1.0}), wr::pdf(N, 0.5) * wr::pdf(E, 1.0), 1e-15) && close(wr::cdf(K, {0.0, 1.0}), 0.5 * wr::cdf(E, 1.0), 1e-15));
         assert(close(wr::log_pdf(K, {0.5, 1.0}), wr::log_pdf(N, 0.5) + wr::log_pdf(E, 1.0), 1e-15) && close(K.entropy(), N.entropy() + E.entropy(), 1e-15));
@@ -449,7 +451,7 @@ int main()
         ok &= check("mixture discrète", fingerprint([&] { return static_cast<std::uint64_t>(D(x)); }), 0x2c54e55c5ac36aab);
         auto const PB = wr::convolution(wr::poisson({.mean = 3.5}), wr::binomial({.trials = 20, .p = 0.3}));
         auto const ST = wr::convolution(wr::student_t({.degrees_of_freedom = 3.0}), wr::uniform({.lower = 0.0, .upper = 1.0}));
-        wr::product_measure const J(wr::normal({.mean = 0.0, .stddev = 1.0}), wr::gamma({.rate = 1.0, .shape = 2.0}));
+        auto const J = meas::product(wr::normal({.mean = 0.0, .stddev = 1.0}), wr::gamma({.rate = 1.0, .shape = 2.0}));
         auto const LP = wr::pushforward(wr::normal({.mean = 0.0, .stddev = 1.0}), wr::increasing([](double t) { return wsl::special_functions::detail::pinned_approximate::exp(t); }, [](double t) { return wsl::special_functions::detail::pinned_approximate::log(t); }));
         ok &= check("sum (discrète)", fingerprint([&] { return static_cast<std::uint64_t>(wr::native(PB, x)); }), 0xb95ba5ee227f675e, exact_draws(PB));
         ok &= check("sum (continue)", fingerprint([&] { return bits(wr::native(ST, x)); }), 0xa5686f02baa4b6f2, exact_draws(ST));
