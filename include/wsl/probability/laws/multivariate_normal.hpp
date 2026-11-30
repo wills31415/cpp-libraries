@@ -62,6 +62,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         constexpr std::size_t dimension() const noexcept { return mu_.size(); }
+        // Densité par rapport à λⁿ (design/interfaces.md, décision 55).
+        constexpr auto reference_measure() const noexcept { return detail::lebesgue_power<T, N>(dimension()); }
         constexpr value_type const& mean() const noexcept { return mu_; }
         constexpr square_matrix<T, N> const& covariance() const noexcept { return sigma_; }
         constexpr square_matrix<double, N> const& cholesky_factor() const noexcept { return l_; }   // L, Σ = L Lᵀ

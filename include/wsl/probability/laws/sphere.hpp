@@ -108,6 +108,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         constexpr std::size_t dimension() const noexcept { return n_; }
+        // Densité par rapport à la surface de Sⁿ⁻¹ (décision 55).
+        constexpr auto reference_measure() const noexcept { return detail::dimensioned<measure_theory::sphere_surface_measure<T, N>, N>(dimension()); }
         constexpr interval<value_type> support() const noexcept
         {
             return {detail::make_vector<T, N>(n_, T(-1)), detail::make_vector<T, N>(n_, T(1))};
@@ -190,6 +192,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         constexpr std::size_t dimension() const noexcept { return n_; }
+        // Densité par rapport à λⁿ (design/interfaces.md, décision 55).
+        constexpr auto reference_measure() const noexcept { return detail::lebesgue_power<T, N>(dimension()); }
         constexpr interval<value_type> support() const noexcept
         {
             return {detail::make_vector<T, N>(n_, T(-1)), detail::make_vector<T, N>(n_, T(1))};

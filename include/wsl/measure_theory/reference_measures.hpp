@@ -1,24 +1,184 @@
 #pragma once
 
-// Mesures de référence (design/interfaces.md, décision 23) : la densité d'une loi est sa
-// dérivée de Radon-Nikodym par rapport à l'une d'elles. Pour l'instant de simples étiquettes ;
-// la théorie de la mesure (intégrale, mesures à densité, produits, images : décision 39) reste
-// à concevoir.
+// Mesures de référence (design/interfaces.md, décision 55, provisoire) : la densité d'une
+// mesure est sa dérivée de Radon–Nikodym par rapport à l'une d'elles. Chacune est un objet,
+// de type suffixé _measure ; une mesure de référence est sa propre référence.
+//
+//   meas::lebesgue                          // lebesgue_measure<double>{} : λ sur ℝ
+//   meas::lebesgue_measure<float>{}         // λ sur float
+//   meas::counting_measure<int>{}           // comptage (entiers, permutations, graphes…)
+//   meas::dirac(2.5)                        // dirac_measure<double> : δ₂,₅
+//   meas::tensor_power<3>(meas::lebesgue)   // λ³ (<wsl/measure_theory/tensor_power>)
+//   meas::sphere_surface<3>()               // σ sur S², points std::array<double, 3>
+//   meas::sphere_surface(n)                 // σ sur Sⁿ⁻¹, points std::vector<double>
+//   meas::simplex<3>()                      // mesure du simplexe de ℝ³ (convention ci-dessous)
+//
+// Dimension (décision 55, point 3) : fixée, dans le type (rien n'est stocké) ; lue à
+// l'exécution, portée par l'objet, comme std::span.
+//
+// Provisoire : à terme, la surface de la sphère sera la mesure de Hausdorff de dimension n − 1
+// restreinte à Sⁿ⁻¹, et le simplexe et les espaces de matrices des images de mesures de
+// Lebesgue par des cartes, quand les domaines des ensembles et de la géométrie existeront ;
+// leur redéfinition ne changera pas les valeurs.
 
+#include <wsl/measure_theory/detail/points.hpp>
 #include <wsl/modes.hpp>
+
+#include <cstddef>
+#include <limits>
+#include <span>
+#include <type_traits>
+#include <utility>
 
 namespace wsl::inline WSL_DEFAULTS::measure_theory
 {
-    // Mesure de Lebesgue (longueur, aire, volume).
-    struct lebesgue
+    // Mesure de Lebesgue sur la droite réelle (T : float, double, long double). Pour ℝⁿ :
+    // tensor_power<n>(lebesgue).
+    template <class T>
+        requires std::is_floating_point_v<T>
+    struct lebesgue_measure
     {
+        using value_type = T;
+        constexpr lebesgue_measure reference_measure() const noexcept { return *this; }
+        constexpr double total_mass() const noexcept { return std::numeric_limits<double>::infinity(); }
+        friend constexpr bool operator==(lebesgue_measure, lebesgue_measure) noexcept = default;
     };
-    // Mesure de comptage.
-    struct counting
+    inline constexpr lebesgue_measure<double> lebesgue{};
+
+    // Mesure de comptage sur T : la masse d'un ensemble est son nombre de points.
+    template <class T>
+    struct counting_measure
     {
+        using value_type = T;
+        constexpr counting_measure reference_measure() const noexcept { return *this; }
+        friend constexpr bool operator==(counting_measure, counting_measure) noexcept = default;
     };
-    // Mesure de surface (de Hausdorff) d'une sphère.
-    struct surface
+
+    // Mesure de Dirac δₓ : masse 1 en x ; densité 1{y = x} par rapport au comptage.
+    template <class T>
+    class dirac_measure
     {
+    public:
+        using value_type = T;
+
+        constexpr explicit dirac_measure(T const& x) : x_(x) {}
+
+        constexpr T const& point() const noexcept { return x_; }
+        constexpr counting_measure<T> reference_measure() const noexcept { return {}; }
+        constexpr double total_mass() const noexcept { return 1; }
+        constexpr double density(T const& y) const { return y == x_ ? 1.0 : 0.0; }
+        constexpr double log_density(T const& y) const { return y == x_ ? 0.0 : -std::numeric_limits<double>::infinity(); }
+
+        friend constexpr bool operator==(dirac_measure const&, dirac_measure const&) = default;
+
+    private:
+        T x_;
     };
+
+    namespace detail::cpo
+    {
+        struct dirac_fn
+        {
+            template <class T>
+            constexpr dirac_measure<std::remove_cvref_t<T>> operator()(T&& x) const
+            {
+                return dirac_measure<std::remove_cvref_t<T>>(std::forward<T>(x));
+            }
+        };
+    }
+    inline namespace operations
+    {
+        inline constexpr detail::cpo::dirac_fn dirac{};
+    }
+
+    // Mesure de surface σ de la sphère unité Sⁿ⁻¹ ⊂ ℝⁿ (mesure de Hausdorff de dimension n − 1) ;
+    // points : ceux de ℝⁿ ; σ(Sⁿ⁻¹) = 2π^{n/2}/Γ(n/2).
+    template <class T, std::size_t N = std::dynamic_extent>
+        requires std::is_floating_point_v<T>
+    class sphere_surface_measure : public detail::extent<N>
+    {
+    public:
+        using value_type = detail::vector_of<T, N>;
+
+        constexpr sphere_surface_measure() noexcept requires(N != std::dynamic_extent) = default;
+        constexpr explicit sphere_surface_measure(std::size_t n) noexcept requires(N == std::dynamic_extent) : detail::extent<N>(n) {}
+
+        constexpr sphere_surface_measure reference_measure() const noexcept { return *this; }
+        friend constexpr bool operator==(sphere_surface_measure const&, sphere_surface_measure const&) noexcept = default;
+    };
+
+    // Mesure du simplexe {x ∈ ℝⁿ : xᵢ >= 0, Σ xᵢ = 1} : par convention (celle de la loi de
+    // Dirichlet), image de λⁿ⁻¹ par (x₁, …, xₙ₋₁) ↦ (x₁, …, xₙ₋₁, 1 − Σ xᵢ) ; elle vaut 1/√n fois
+    // la mesure de Hausdorff de dimension n − 1 du simplexe. Masse 1/(n − 1)!.
+    template <class T, std::size_t N = std::dynamic_extent>
+        requires std::is_floating_point_v<T>
+    class simplex_measure : public detail::extent<N>
+    {
+    public:
+        using value_type = detail::vector_of<T, N>;
+
+        constexpr simplex_measure() noexcept requires(N != std::dynamic_extent) = default;
+        constexpr explicit simplex_measure(std::size_t n) noexcept requires(N == std::dynamic_extent) : detail::extent<N>(n) {}
+
+        constexpr simplex_measure reference_measure() const noexcept { return *this; }
+        friend constexpr bool operator==(simplex_measure const&, simplex_measure const&) noexcept = default;
+    };
+
+    // Mesure de Lebesgue sur les matrices réelles symétriques n × n, par convention (Muirhead,
+    // Aspects of Multivariate Statistical Theory, 1982, §2.1) Π_{i<=j} dXᵢⱼ sur les coefficients
+    // du triangle supérieur. V : le type des matrices (pas encore de type de matrices dans
+    // meas : design/algebra.md).
+    template <class V, std::size_t N = std::dynamic_extent>
+    class symmetric_matrices_measure : public detail::extent<N>
+    {
+    public:
+        using value_type = V;
+
+        constexpr symmetric_matrices_measure() noexcept requires(N != std::dynamic_extent) = default;
+        constexpr explicit symmetric_matrices_measure(std::size_t n) noexcept requires(N == std::dynamic_extent) : detail::extent<N>(n) {}
+
+        constexpr symmetric_matrices_measure reference_measure() const noexcept { return *this; }
+        friend constexpr bool operator==(symmetric_matrices_measure const&, symmetric_matrices_measure const&) noexcept = default;
+    };
+
+    // Mesure de Lebesgue sur les matrices hermitiennes n × n, par convention
+    // Π dXᵢᵢ Π_{i<j} d Re Xᵢⱼ d Im Xᵢⱼ.
+    template <class V, std::size_t N = std::dynamic_extent>
+    class hermitian_matrices_measure : public detail::extent<N>
+    {
+    public:
+        using value_type = V;
+
+        constexpr hermitian_matrices_measure() noexcept requires(N != std::dynamic_extent) = default;
+        constexpr explicit hermitian_matrices_measure(std::size_t n) noexcept requires(N == std::dynamic_extent) : detail::extent<N>(n) {}
+
+        constexpr hermitian_matrices_measure reference_measure() const noexcept { return *this; }
+        friend constexpr bool operator==(hermitian_matrices_measure const&, hermitian_matrices_measure const&) noexcept = default;
+    };
+
+    // σ sur Sᴺ⁻¹ (dimension fixée) ou Sⁿ⁻¹ (lue à l'exécution).
+    template <std::size_t N, class T = double>
+        requires(N != std::dynamic_extent)
+    constexpr sphere_surface_measure<T, N> sphere_surface() noexcept
+    {
+        return {};
+    }
+    template <class T = double>
+    constexpr sphere_surface_measure<T> sphere_surface(std::size_t n) noexcept
+    {
+        return sphere_surface_measure<T>(n);
+    }
+
+    // Mesure du simplexe de ℝᴺ ou de ℝⁿ.
+    template <std::size_t N, class T = double>
+        requires(N != std::dynamic_extent)
+    constexpr simplex_measure<T, N> simplex() noexcept
+    {
+        return {};
+    }
+    template <class T = double>
+    constexpr simplex_measure<T> simplex(std::size_t n) noexcept
+    {
+        return simplex_measure<T>(n);
+    }
 }

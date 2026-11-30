@@ -27,7 +27,6 @@ namespace wr
     using namespace wsl::probability::laws;
     using namespace wsl::probability::stochastic_processes;
     using namespace wsl::probability::stochastic_processes::processes;
-    using namespace wsl::measure_theory;
     namespace detail = wsl::probability::detail;
 }
 

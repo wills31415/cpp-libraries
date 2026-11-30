@@ -145,6 +145,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr wishart(parameters p) : b_(p.degrees_of_freedom, p.scale, "wsl::probability::laws::wishart : dimension nulle") {}
 
         constexpr std::size_t dimension() const noexcept { return b_.dimension(); }
+        // Densité par rapport à Π_{i<=j} dXᵢⱼ sur les matrices symétriques (décision 55).
+        constexpr auto reference_measure() const noexcept { return detail::dimensioned<measure_theory::symmetric_matrices_measure<value_type, N>, N>(dimension()); }
         constexpr T degrees_of_freedom() const noexcept { return b_.n; }
         constexpr square_matrix<T, N> const& scale() const noexcept { return b_.v; }
         constexpr interval<value_type> support() const { return b_.matrix_support(); }
@@ -249,6 +251,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr inverse_wishart(parameters p) : b_(p.degrees_of_freedom, p.scale, "wsl::probability::laws::inverse_wishart : dimension nulle") {}
 
         constexpr std::size_t dimension() const noexcept { return b_.dimension(); }
+        // Densité par rapport à Π_{i<=j} dXᵢⱼ sur les matrices symétriques (décision 55).
+        constexpr auto reference_measure() const noexcept { return detail::dimensioned<measure_theory::symmetric_matrices_measure<value_type, N>, N>(dimension()); }
         constexpr T degrees_of_freedom() const noexcept { return b_.n; }
         constexpr square_matrix<T, N> const& scale() const noexcept { return b_.v; }
         constexpr interval<value_type> support() const { return b_.matrix_support(); }
