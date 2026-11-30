@@ -41,6 +41,9 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         using value_type = T;
         constexpr lebesgue_measure reference_measure() const noexcept { return *this; }
         constexpr double total_mass() const noexcept { return std::numeric_limits<double>::infinity(); }
+        // dλ/dλ = 1.
+        constexpr double density(T) const noexcept { return 1; }
+        constexpr double log_density(T) const noexcept { return 0; }
         friend constexpr bool operator==(lebesgue_measure, lebesgue_measure) noexcept = default;
     };
     inline constexpr lebesgue_measure<double> lebesgue{};
@@ -51,6 +54,9 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
     {
         using value_type = T;
         constexpr counting_measure reference_measure() const noexcept { return *this; }
+        // dc/dc = 1.
+        constexpr double density(T const&) const noexcept { return 1; }
+        constexpr double log_density(T const&) const noexcept { return 0; }
         friend constexpr bool operator==(counting_measure, counting_measure) noexcept = default;
     };
 

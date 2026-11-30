@@ -39,7 +39,11 @@ namespace
     static_assert(meas::tensor_power(meas::lebesgue, 4).dimension() == 4 && meas::tensor_power(meas::lebesgue, 4) != meas::tensor_power(meas::lebesgue, 3));
     template <class M>
     concept callable = requires(M const& m, wsl::random::engines::xoshiro256pp g) { m(g); };
-    static_assert(!callable<decltype(L3)> && !meas::detail::has_sampling<decltype(L3)> && callable<meas::tensor_power_measure<laws::normal<>, 3>>);
+    template <class M>
+    concept has_sampling = requires { M::sampling; };
+    template <class M>
+    concept has_cdf = requires(M const& m, typename M::value_type x) { m.cdf(x); };
+    static_assert(!callable<decltype(L3)> && !has_sampling<decltype(L3)> && callable<meas::tensor_power_measure<laws::normal<>, 3>>);
     static_assert(!proba::probability_law<decltype(L3)>);
 
     // Références des lois (décision 55) : déduites, ou déclarées par les lois multivariées continues.
@@ -145,6 +149,10 @@ namespace
         auto const [u, v] = K(g, wsl::exact);
         assert(same(u, proba::sample(N, h, wsl::exact)) && same(v, proba::sample(E, h, wsl::exact)));
         assert(meas::product(N, E) == K && K.component<1>() == E && decltype(K)::size() == 2);
+        // Domaine commun (décision 56) : N ⊗ λ n'est pas une loi ; théorie de la mesure seulement.
+        auto const NL = meas::product(N, meas::lebesgue);
+        static_assert(meas::has_density<decltype(NL)> && !has_cdf<decltype(NL)> && !callable<decltype(NL)> && !has_sampling<decltype(NL)>);
+        assert(meas::density(NL, {0.5, 3.0}) == N.pdf(0.5));
     }
 
     // Image : références et capacités selon l'application déclarée.
@@ -179,7 +187,7 @@ namespace
         auto const S = meas::weighted_sum(meas::weighted(2.0, N), meas::weighted(3.0, G));
         static_assert(std::is_same_v<meas::reference_measure_t<decltype(S)>, meas::lebesgue_measure<double>> && !proba::probability_law<decltype(S)>);
         assert(meas::total_mass(S) == 5 && std::abs(meas::density(S, 0.5) / (2 * N.pdf(0.5) + 3 * G.pdf(0.5)) - 1) < 1e-15);
-        assert(std::abs(S.cdf(1.0) / (2 * N.cdf(1.0) + 3 * G.cdf(1.0)) - 1) < 1e-15);
+        static_assert(!has_cdf<decltype(S)> && !callable<decltype(S)>);   // pas une loi : ni répartition ni tirage
         // Références différentes : la somme est sa propre référence, sans densité.
         auto const D = meas::weighted_sum(meas::weighted(1.0, meas::lebesgue), meas::weighted(1.0, meas::counting_measure<double>{}));
         static_assert(std::is_same_v<meas::reference_measure_t<decltype(D)>, meas::weighted_sum_measure<meas::lebesgue_measure<double>, meas::counting_measure<double>>>

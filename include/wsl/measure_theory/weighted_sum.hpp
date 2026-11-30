@@ -10,9 +10,8 @@
 //
 // Composantes de même type de points, poids finis >= 0. Mesure de référence : celle des
 // composantes quand elles ont toutes la même (même type, sans état) ; sinon Σ νᵢ, sans densité
-// (somme de références différentes, décisions 53, point 6, et 56). Densité
-// Σ wᵢ fᵢ (pdf, pmf de même), répartition et survie Σ wᵢ Fᵢ (masses de ]−∞, x] et ]x, +∞[) :
-// produits sans erreur, somme en double-double, un arrondi final. Pas de tirage : une somme
+// (somme de références différentes, décisions 53, point 6, et 56). Densité Σ wᵢ fᵢ : produits
+// sans erreur, somme en double-double, un arrondi final. Pas de tirage : une somme
 // pondérée n'est pas une loi ; proba::normalize en fait une.
 
 #include <wsl/measure_theory/detail/construction.hpp>
@@ -86,28 +85,6 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         {
             return weighted_total([&x](auto const& m) { return double(measure_theory::density(m, x)); });
         }
-        constexpr double pdf(value_type const& x) const
-            requires requires(M0 const& m, value_type const& v) { m.pdf(v); } && (requires(M const& m, value_type const& v) { m.pdf(v); } && ...)
-        {
-            return weighted_total([&x](auto const& m) { return double(m.pdf(x)); });
-        }
-        constexpr double pmf(value_type const& x) const
-            requires requires(M0 const& m, value_type const& v) { m.pmf(v); } && (requires(M const& m, value_type const& v) { m.pmf(v); } && ...)
-        {
-            return weighted_total([&x](auto const& m) { return double(m.pmf(x)); });
-        }
-        // Σ wᵢ μᵢ(]−∞, x]) et Σ wᵢ μᵢ(]x, +∞[).
-        constexpr double cdf(value_type const& x) const
-            requires requires(M0 const& m, value_type const& v) { m.cdf(v); } && (requires(M const& m, value_type const& v) { m.cdf(v); } && ...)
-        {
-            return weighted_total([&x](auto const& m) { return double(m.cdf(x)); });
-        }
-        constexpr double ccdf(value_type const& x) const
-            requires requires(M0 const& m, value_type const& v) { m.ccdf(v); } && (requires(M const& m, value_type const& v) { m.ccdf(v); } && ...)
-        {
-            return weighted_total([&x](auto const& m) { return double(m.ccdf(x)); });
-        }
-
         friend constexpr bool operator==(weighted_sum_measure const&, weighted_sum_measure const&) = default;
 
     private:

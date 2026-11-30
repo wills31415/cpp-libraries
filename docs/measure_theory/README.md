@@ -9,8 +9,14 @@
 Une **mesure** (`meas::measure<M>`) a un espace de points (`value_type`) et une **mesure de
 référence**, `meas::reference_measure(μ)`, par rapport à laquelle sa densité
 `meas::density(μ, x)` est la dérivée de Radon–Nikodym dμ/dν. Tout le reste est une capacité,
-détectée sur les membres : `meas::log_density`, `meas::total_mass`, et, pour une loi de
-probabilité, le tirage de `probability`.
+détectée sur les membres : `meas::log_density`, `meas::total_mass`, le support.
+
+**Domaines** (décision 56). `meas` ne contient que la théorie de la mesure. Une mesure peut
+appartenir à un domaine plus riche (les lois : les probabilités) ; une construction dont toutes
+les composantes partagent un domaine (produit, puissance tensorielle, image, convolution, mais
+pas la somme pondérée, qui ne garde pas la masse 1) en reçoit les membres. Ainsi
+`meas::product(N, E)` a `J(g)`, `J.cdf(x)`, `J.mean()` (écrits dans `probability`), et
+`meas::product(N, meas::lebesgue)` seulement sa densité.
 
 ```cpp
 namespace meas = wsl::measure_theory;

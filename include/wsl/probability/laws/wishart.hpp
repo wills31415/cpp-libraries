@@ -184,13 +184,13 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr double log_pdf(value_type const& x) const
         {
             auto const& W = *this;
-            auto const l = W.log_density(x);
+            auto const l = W.log_density_dd(x);
             return l.hi + l.lo;
         }
         constexpr double pdf(value_type const& x) const
         {
             auto const& W = *this;
-            auto const l = W.log_density(x);
+            auto const l = W.log_density_dd(x);
             if (!(l.hi > -1500))
                 return 0;
             if (l.hi > 1400)
@@ -209,7 +209,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         friend constexpr bool operator==(wishart const& a, wishart const& b) noexcept { return a.b_.n == b.b_.n && a.b_.v == b.b_.v; }
 
     private:
-        constexpr detail::sd::double_double log_density(value_type const& x) const
+        constexpr detail::sd::double_double log_density_dd(value_type const& x) const
         {
             namespace fp = detail::sd;
             constexpr detail::sd::double_double none{-std::numeric_limits<double>::infinity(), 0.0};
@@ -285,13 +285,13 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr double log_pdf(value_type const& x) const
         {
             auto const& W = *this;
-            auto const l = W.log_density(x);
+            auto const l = W.log_density_dd(x);
             return l.hi + l.lo;
         }
         constexpr double pdf(value_type const& x) const
         {
             auto const& W = *this;
-            auto const l = W.log_density(x);
+            auto const l = W.log_density_dd(x);
             if (!(l.hi > -1500))
                 return 0;
             if (l.hi > 1400)
@@ -318,7 +318,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
     private:
         constexpr double multivariate_digamma_half() const noexcept { return detail::multivariate_digamma(dimension(), detail::sd::unfused_mul(double(b_.n), 0.5)); }
 
-        constexpr detail::sd::double_double log_density(value_type const& x) const
+        constexpr detail::sd::double_double log_density_dd(value_type const& x) const
         {
             namespace fp = detail::sd;
             constexpr detail::sd::double_double none{-std::numeric_limits<double>::infinity(), 0.0};

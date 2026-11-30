@@ -291,6 +291,15 @@ namespace wsl::inline WSL_DEFAULTS::probability
     // Mesure de référence : meas::reference_measure(X), meas::reference_measure_t<L>
     // (design/interfaces.md, décision 55) ; déduite par law_interface, sinon déclarée par la loi.
 
+    // Domaine des probabilités (décision 56) : les lois le déclarent (law_interface), et les
+    // constructions de measure_theory dont toutes les composantes sont des lois en héritent
+    // l'extension (membres d'une loi : <wsl/probability/constructions>).
+    struct domain
+    {
+        template <class Self>
+        struct extension;
+    };
+
     // -----------------------------------------------------------------------
     // Base commune des lois (paramètre this explicite) : X(g, étiquettes…), X(n, g, étiquettes…) et X.density(x), X.log_density(x), à partir de X.sample(g) et de
     // X.pdf / X.pmf. X(n, g) rend exactement les n valeurs, et consomme exactement les
@@ -348,6 +357,8 @@ namespace wsl::inline WSL_DEFAULTS::probability
             else
                 return measure_theory::lebesgue_measure<V>{};
         }
+        // Domaine des probabilités (décision 56).
+        friend constexpr domain measure_domain(law_interface const&) noexcept { return {}; }
         // Une loi de probabilité est de masse 1.
         static constexpr double total_mass() noexcept { return 1; }
         friend constexpr bool operator==(law_interface const&, law_interface const&) noexcept = default;
@@ -408,3 +419,6 @@ namespace wsl::inline WSL_DEFAULTS::probability
         return distribution<L>(law);
     }
 }
+
+// Les constructions de measure_theory vues par les probabilités : règles et extension du domaine.
+#include <wsl/probability/constructions.hpp>

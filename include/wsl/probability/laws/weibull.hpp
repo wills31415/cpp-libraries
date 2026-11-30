@@ -117,7 +117,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return 0;
             if (v == 0)
                 return double(X.k_) < 1 ? std::numeric_limits<T>::infinity() : double(X.k_) == 1 ? static_cast<T>(1.0 / double(X.lambda_)) : T(0);
-            auto const l = X.log_density(v);
+            auto const l = X.log_density_dd(v);
             if (l.hi < -1500)
                 return 0;
             if (l.hi > 1400)
@@ -133,7 +133,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             if (!(v > 0) || v == std::numeric_limits<double>::infinity())
                 return v == 0 && double(X.k_) <= 1 ? static_cast<T>(double(X.k_) < 1 ? std::numeric_limits<double>::infinity() : -wsl::random::detail::pm::log(double(X.lambda_)))
                                                    : -std::numeric_limits<T>::infinity();
-            auto const l = X.log_density(v);
+            auto const l = X.log_density_dd(v);
             return static_cast<T>(l.hi + l.lo);
         }
 
@@ -234,7 +234,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         // log f = log k + y − t − log x.
-        constexpr detail::sd::double_double log_density(double x) const noexcept
+        constexpr detail::sd::double_double log_density_dd(double x) const noexcept
         {
             auto const y = log_t(x);
             if (y.hi > 710)

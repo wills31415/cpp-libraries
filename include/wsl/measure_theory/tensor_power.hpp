@@ -10,14 +10,12 @@
 //   X(g); meas::density(X, {0.1, 0.2, 0.3}); X.mean();     // tirés dans l'ordre des coordonnées
 //
 // Dimension fixée dans le type (rien n'est stocké), ou lue à l'exécution et portée par l'objet,
-// comme std::span (décision 55). Les capacités de μ se propagent (décision 54, par ses membres) :
-// mesure de référence ν^⊗n ; densité Π et log-densité Σ (pdf, pmf et leurs logarithmes
-// de même) ; répartition jointe P(X₁ <= x₁, …) et survie jointe P(X₁ > x₁, …) : produits ;
-// moyenne, variance : vecteurs ; entropie n·H ; support : le pavé des supports ; tirage : n
-// tirages de μ dans l'ordre, exact si celui de μ l'est. Produits arrondis une fois (à
+// comme std::span (décision 55). Théorie de la mesure (décision 56) : mesure de référence ν^⊗n ;
+// densité Π et log-densité Σ ; support : le pavé des supports. Produits arrondis une fois (à
 // l'échelle : ni débordement ni sous-normal intermédiaire), sommes en double-double. Un point
 // d'une autre dimension (dimension lue à l'exécution) est hors de l'espace : densité 0,
-// log-densité −∞, répartition et survie NaN.
+// log-densité −∞. Pour une loi, la répartition jointe, les moments, l'entropie et le tirage (n
+// tirages dans l'ordre) viennent de wsl::probability, par l'extension de son domaine.
 
 #include <wsl/measure_theory/detail/construction.hpp>
 #include <wsl/measure_theory/detail/points.hpp>
@@ -26,14 +24,13 @@
 
 #include <cstddef>
 #include <limits>
-#include <random>
 #include <span>
 #include <type_traits>
 
 namespace wsl::inline WSL_DEFAULTS::measure_theory
 {
     template <measure M, std::size_t N = std::dynamic_extent>
-    class tensor_power_measure : public detail::sampling_base<M>, public detail::sampling_interface, public detail::extent<N>
+    class tensor_power_measure : public detail::domain_extension<tensor_power_measure<M, N>, M>, public detail::extent<N>
     {
         using V = typename M::value_type;
 
@@ -62,68 +59,11 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         {
             return total(x, [](M const& m, V const& v) { return double(measure_theory::log_density(m, v)); });
         }
-        constexpr double pdf(value_type const& x) const requires requires(M const& m, V const& v) { m.pdf(v); }
-        {
-            return product(x, [](M const& m, V const& v) { return double(m.pdf(v)); });
-        }
-        constexpr double log_pdf(value_type const& x) const requires requires(M const& m, V const& v) { m.log_pdf(v); }
-        {
-            return total(x, [](M const& m, V const& v) { return double(m.log_pdf(v)); });
-        }
-        constexpr double pmf(value_type const& x) const requires requires(M const& m, V const& v) { m.pmf(v); }
-        {
-            return product(x, [](M const& m, V const& v) { return double(m.pmf(v)); });
-        }
-        constexpr double log_pmf(value_type const& x) const requires requires(M const& m, V const& v) { m.log_pmf(v); }
-        {
-            return total(x, [](M const& m, V const& v) { return double(m.log_pmf(v)); });
-        }
-        // P(X₁ <= x₁, …, Xₙ <= xₙ)
-        constexpr double cdf(value_type const& x) const requires requires(M const& m, V const& v) { m.cdf(v); }
-        {
-            return x.size() != dimension() ? std::numeric_limits<double>::quiet_NaN()
-                                           : product(x, [](M const& m, V const& v) { return double(m.cdf(v)); });
-        }
-        // P(X₁ > x₁, …, Xₙ > xₙ)
-        constexpr double ccdf(value_type const& x) const requires requires(M const& m, V const& v) { m.ccdf(v); }
-        {
-            return x.size() != dimension() ? std::numeric_limits<double>::quiet_NaN()
-                                           : product(x, [](M const& m, V const& v) { return double(m.ccdf(v)); });
-        }
-
-        constexpr auto mean() const requires requires(M const& m) { m.mean(); } { return repeated(m_.mean()); }
-        constexpr auto variance() const requires requires(M const& m) { m.variance(); } { return repeated(m_.variance()); }
-        // n·H, arrondi une fois.
-        constexpr auto entropy() const requires requires(M const& m) { m.entropy(); }
-        {
-            using R = decltype(m_.entropy());
-            return static_cast<R>(double(dimension()) * double(m_.entropy()));
-        }
         // Le pavé des supports.
         constexpr auto support() const requires requires(M const& m) { m.support().lower; m.support().upper; }
         {
             auto const s = m_.support();
             return detail::rebind_interval_t<std::remove_cvref_t<decltype(s)>, value_type>{repeated(s.lower), repeated(s.upper)};
-        }
-
-        // n tirages de μ, dans l'ordre des coordonnées.
-        template <std::uniform_random_bit_generator G>
-            requires detail::samplable<M, G>
-        constexpr value_type sample(G& g) const
-        {
-            auto x = detail::make_vector<V, N>(dimension());
-            for (auto& v : x)
-                v = m_.sample(g);
-            return x;
-        }
-        template <std::uniform_random_bit_generator G>
-            requires detail::samplable<M, G>
-        constexpr value_type sample(G& g, approximate_t) const
-        {
-            auto x = detail::make_vector<V, N>(dimension());
-            for (auto& v : x)
-                v = detail::approximate_sample(m_, g);
-            return x;
         }
 
         friend constexpr bool operator==(tensor_power_measure const&, tensor_power_measure const&) = default;
