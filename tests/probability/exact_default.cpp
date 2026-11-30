@@ -162,5 +162,9 @@ int main()
     assert(G.mean() == 1.5 && G.variance() == 0.75 && laws::exponential({.rate = 3.0}).mean() == 1.0 / 3);
     assert(laws::binomial({.trials = 10, .p = 0.1}).variance() == 0.9 && laws::uniform({.lower = 0.0, .upper = 1.0}).variance() == 1.0 / 12);
     assert(laws::geometric({.p = 0.25}).variance() == 12 && laws::binomial({.trials = 9, .p = 0.5}).mode() == 5);
+    // Composées structurelles (décision 57) : exactes si les composantes le sont ; calculées : refusées.
+    auto const J = meas::product(N, G);
+    static_assert(mean_by_default<decltype(J)> && !mean_by_default<decltype(meas::product(N, laws::lognormal({.log_mean = 0.0, .log_stddev = 0.5})))> && !cdf_by_default<decltype(J)>);
+    assert(J.mean()[0] == 1.0 && J.mean()[1] == 1.5 && meas::tensor_power<2>(G).variance()[1] == 0.75 && J.support(wsl::exact).lower[1] == 0);
     std::printf("probability.exact_default : OK (%d lois)\n", count);
 }

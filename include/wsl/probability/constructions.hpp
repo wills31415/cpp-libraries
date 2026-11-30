@@ -177,17 +177,19 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
         return multiply(s, x, [](auto const& c, auto const& v) { return double(wsl::probability::ccdf(c, v, wsl::approximate)); });
     }
 
-    template <class... M>
-        requires(has_mean<M> && ...)
-    constexpr auto mean(mt::product_measure<M...> const& s)
+    // Structurelles (décision 57) : recopie des moyennes et variances des composantes, dans le
+    // mode demandé ; exactes si celles de chaque composante le sont.
+    template <class... M, class... Mode>
+        requires mode_set<Mode...> && (requires(M const& c) { wsl::probability::mean(c, Mode{}...); } && ...)
+    constexpr auto mean(mt::product_measure<M...> const& s, Mode... m)
     {
-        return std::apply([](auto const&... c) { return mt::detail::make_point(wsl::probability::mean(c, wsl::approximate)...); }, s.components());
+        return std::apply([&](auto const&... c) { return mt::detail::make_point(wsl::probability::mean(c, m...)...); }, s.components());
     }
-    template <class... M>
-        requires(has_variance<M> && ...)
-    constexpr auto variance(mt::product_measure<M...> const& s)
+    template <class... M, class... Mode>
+        requires mode_set<Mode...> && (requires(M const& c) { wsl::probability::variance(c, Mode{}...); } && ...)
+    constexpr auto variance(mt::product_measure<M...> const& s, Mode... m)
     {
-        return std::apply([](auto const&... c) { return mt::detail::make_point(wsl::probability::variance(c, wsl::approximate)...); }, s.components());
+        return std::apply([&](auto const&... c) { return mt::detail::make_point(wsl::probability::variance(c, m...)...); }, s.components());
     }
     // Σ H(μᵢ), en double-double ; type commun des entropies des composantes.
     template <class... M>
@@ -208,12 +210,12 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
             c = v;
         return x;
     }
-    template <class M, std::size_t N>
-        requires has_mean<M>
-    constexpr auto mean(mt::tensor_power_measure<M, N> const& s) { return repeated(s, wsl::probability::mean(s.base(), wsl::approximate)); }
-    template <class M, std::size_t N>
-        requires has_variance<M>
-    constexpr auto variance(mt::tensor_power_measure<M, N> const& s) { return repeated(s, wsl::probability::variance(s.base(), wsl::approximate)); }
+    template <class M, std::size_t N, class... Mode>
+        requires mode_set<Mode...> && requires(M const& c) { wsl::probability::mean(c, Mode{}...); }
+    constexpr auto mean(mt::tensor_power_measure<M, N> const& s, Mode... m) { return repeated(s, wsl::probability::mean(s.base(), m...)); }
+    template <class M, std::size_t N, class... Mode>
+        requires mode_set<Mode...> && requires(M const& c) { wsl::probability::variance(c, Mode{}...); }
+    constexpr auto variance(mt::tensor_power_measure<M, N> const& s, Mode... m) { return repeated(s, wsl::probability::variance(s.base(), m...)); }
     // n·H, arrondi une fois.
     template <class M, std::size_t N>
         requires has_entropy<M>
@@ -597,8 +599,9 @@ namespace wsl::inline WSL_DEFAULTS::probability
         constexpr auto log_pmf(this S const& s, typename S::value_type const& x, Mode... m) { return measure_theory::log_density(s, x, m...); }
 
 // Une opération de la loi : la règle de la feuille (leaf<S>, qui reçoit les étiquettes et dit
-// ce qu'elle a d'exact) ou de la construction (approchée : l'arrondi correct ne se compose pas,
-// décision 57).
+// ce qu'elle a d'exact), la règle structurelle de la construction (qui reçoit les étiquettes :
+// recopie de résultats exacts), ou sa règle calculée (approchée : l'arrondi correct ne se compose
+// pas, décision 57).
 #define WSL_PROBA_RULE_POINT(name, argument)                                                         \
         template <class S, class... Mode>                                                            \
             requires mode_set<Mode...>                                                               \
@@ -615,11 +618,14 @@ namespace wsl::inline WSL_DEFAULTS::probability
         template <class S, class... Mode>                                                            \
             requires mode_set<Mode...>                                                               \
                      && (requires(S const& s) { detail::rules::leaf<S>::name(s, Mode{}...); }        \
+                         || requires(S const& s) { detail::rules::name(s, Mode{}...); }              \
                          || (approximate_allowed<Mode...> && requires(S const& s) { detail::rules::name(s); })) \
         constexpr auto name(this S const& s, Mode... m)                                              \
         {                                                                                            \
             if constexpr (requires { detail::rules::leaf<S>::name(s, m...); })                       \
                 return detail::rules::leaf<S>::name(s, m...);                                        \
+            else if constexpr (requires { detail::rules::name(s, m...); })                           \
+                return detail::rules::name(s, m...);                                                 \
             else                                                                                     \
                 return detail::rules::name(s);                                                       \
         }

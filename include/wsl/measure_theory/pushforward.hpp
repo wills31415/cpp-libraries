@@ -146,7 +146,9 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         constexpr auto reference_measure() const { return pushforward_measure<reference_measure_t<M>, F>(measure_theory::reference_measure(m_), f_); }
 
         // Tout le type (valeurs arithmétiques, μ munie d'un support).
-        constexpr auto support() const noexcept
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr auto support(Mode...) const noexcept
             requires std::is_arithmetic_v<value_type> && requires(M const& m) { m.support().lower; }
         {
             auto const [lo, up] = detail::whole_type<value_type>();
@@ -189,7 +191,11 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
 
         constexpr auto reference_measure() const { return detail::image_reference<value_type>(m_, affine_map{a_, b_}); }
 
-        constexpr auto support() const noexcept requires requires(M const& m) { m.support().lower; m.support().upper; }
+        template <class... Mode>
+
+            requires mode_set<Mode...>
+
+        constexpr auto support(Mode...) const noexcept requires requires(M const& m) { m.support().lower; m.support().upper; }
         {
             auto const s = m_.support();
             auto const u = image(s.lower), v = image(s.upper);
@@ -257,7 +263,11 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
 
         constexpr auto reference_measure() const { return detail::image_reference<value_type>(m_, f_); }
 
-        constexpr auto support() const noexcept requires requires(M const& m) { m.support().lower; m.support().upper; }
+        template <class... Mode>
+
+            requires mode_set<Mode...>
+
+        constexpr auto support(Mode...) const noexcept requires requires(M const& m) { m.support().lower; m.support().upper; }
         {
             auto const s = m_.support();
             value_type const a = image(s.lower), b = image(s.upper);
