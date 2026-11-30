@@ -41,6 +41,10 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 - Nouveauté : mesures de référence (provisoires, décision 55) `meas::dirac(x)`,
   `meas::sphere_surface<n>()` et `(n)`, `meas::simplex<n>()` et `(n)`,
   `meas::symmetric_matrices_measure`, `meas::hermitian_matrices_measure`.
+- Nouveauté : la référence d'une construction est la même construction appliquée aux références
+  (décision 56), simplifiée quand une forme est connue : f#ν pour une image (Lebesgue ou comptage
+  pour une image affine ou monotone de l'un d'eux), Σ νᵢ pour une somme pondérée de références
+  différentes (λ + δ₀), ν₁ ∗ ν₂ pour une convolution ; δₓ est sa propre référence.
 - Rupture : les mesures de référence sont des objets typés : `meas::lebesgue` est
   `lebesgue_measure<double>{}` ; les étiquettes `counting` et `surface` deviennent
   `counting_measure<T>` et `sphere_surface_measure<T, N>`. La bibliothèque dépend désormais de

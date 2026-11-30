@@ -9,8 +9,8 @@
 //   meas::total_mass(S);     // 5
 //
 // Composantes de même type de points, poids finis >= 0. Mesure de référence : celle des
-// composantes quand elles ont toutes la même (même type) ; sinon la somme est sa propre
-// référence, sans densité (somme de références différentes, décision 53, point 6). Densité
+// composantes quand elles ont toutes la même (même type, sans état) ; sinon Σ νᵢ, sans densité
+// (somme de références différentes, décisions 53, point 6, et 56). Densité
 // Σ wᵢ fᵢ (pdf, pmf de même), répartition et survie Σ wᵢ Fᵢ (masses de ]−∞, x] et ]x, +∞[) :
 // produits sans erreur, somme en double-double, un arrondi final. Pas de tirage : une somme
 // pondérée n'est pas une loi ; proba::normalize en fait une.
@@ -45,7 +45,9 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
     class weighted_sum_measure
     {
         static constexpr std::size_t n = 1 + sizeof...(M);
-        static constexpr bool same_reference = (std::same_as<reference_measure_t<M0>, reference_measure_t<M>> && ...);
+        // La même référence, sans état (donc la même mesure) : sinon, rien ne prouve à la compilation
+        // que deux références de même type sont égales.
+        static constexpr bool same_reference = (std::same_as<reference_measure_t<M0>, reference_measure_t<M>> && ...) && std::is_empty_v<reference_measure_t<M0>>;
 
     public:
         using value_type = typename M0::value_type;
@@ -64,13 +66,16 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         constexpr std::tuple<M0, M...> const& components() const noexcept { return ms_; }
         constexpr std::array<double, n> const& weights() const noexcept { return w_; }
 
-        // La référence commune des composantes ; la somme elle-même si elles en ont de différentes.
+        // La référence commune des composantes ; sinon Σ νᵢ, à poids 1 (décision 56 : μᵢ ≪ νᵢ ⇒
+        // Σ wᵢμᵢ ≪ Σ νᵢ), sans densité pour l'instant.
         constexpr auto reference_measure() const
         {
             if constexpr (same_reference)
                 return measure_theory::reference_measure(std::get<0>(ms_));
             else
-                return *this;
+                return std::apply([](auto const&... m) {
+                    return weighted_sum_measure<reference_measure_t<M0>, reference_measure_t<M>...>(weighted(1.0, measure_theory::reference_measure(m))...);
+                }, ms_);
         }
 
         constexpr double total_mass() const noexcept requires(has_total_mass<M0> && (has_total_mass<M> && ...))

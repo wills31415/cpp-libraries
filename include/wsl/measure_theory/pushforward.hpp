@@ -8,7 +8,7 @@
 //   meas::pushforward(N, meas::increasing(exp, log, [](double y) { return 1 / y; }))   // la log-normale
 //   meas::pushforward(N, [](double x) { return x * x; })            // tirage seul
 //
-// - Application quelconque : tirage f(x) seul ; la mesure image est sa propre référence.
+// - Application quelconque : tirage f(x) seul ; référence f#ν, sans densité.
 // - Identités (décision 56) : une famille fermée le déclare par le membre μ.pushforward(f), qui
 //   rend une mesure (toujours vraie : a·N + b est une normale, paramètres arrondis une fois ;
 //   Cauchy, Laplace, logistique, uniforme) ou std::optional<M> (vraie sous condition : c X, c > 0,
@@ -24,9 +24,9 @@
 //   médiane, support f(support) ; densité f_X(f⁻¹(y)) |(f⁻¹)'(y)| si la dérivée est donnée. La
 //   précision dépend de celle de f (special_functions la garantit, <cmath> non).
 //
-// Mesure de référence de l'image affine ou monotone : Lebesgue (ou le comptage) sur les
-// nouveaux points si μ est à densité par rapport à Lebesgue (au comptage) ; la mesure image
-// elle-même sinon. Tirage : f(x), x tiré selon μ ; approché (arrondi de f).
+// Mesure de référence (décision 56) : l'image de la référence de μ, f#ν (μ ≪ ν ⇒ f#μ ≪ f#ν) ;
+// Lebesgue (ou le comptage) sur les nouveaux points si ν en est un, pour une image affine ou
+// monotone. Tirage : f(x), x tiré selon μ ; approché (arrondi de f).
 
 #include <wsl/measure_theory/detail/construction.hpp>
 #include <wsl/measure_theory/measure.hpp>
@@ -109,20 +109,11 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         template <class T>
         inline constexpr bool is_counting<counting_measure<T>> = true;
 
-        // Référence d'une image affine ou monotone de μ, sur les points V : Lebesgue ou le
-        // comptage si μ en a, l'image elle-même sinon.
-        template <class V, class M, class Self>
-        constexpr auto image_reference(M const& m, Self const& self)
-        {
-            using R = reference_measure_t<M>;
-            (void)m;
-            if constexpr (is_lebesgue<R>)
-                return lebesgue_measure<V>{};
-            else if constexpr (is_counting<R>)
-                return counting_measure<V>{};
-            else
-                return self;
-        }
+        // Référence d'une image affine ou monotone de μ, sur les points V (décision 56) : l'image
+        // de la référence ν de μ (μ ≪ ν ⇒ f#μ ≪ f#ν), simplifiée en Lebesgue ou en comptage quand ν
+        // en est un (images invariantes à un facteur près).
+        template <class V, class M, class F>
+        constexpr auto image_reference(M const& m, F const& f);
 
         // Une image n'a qu'un tirage approché (arrondi de f).
         template <class M>
@@ -163,7 +154,8 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
 
         constexpr M const& base() const noexcept { return m_; }
         constexpr F const& map() const noexcept { return f_; }
-        constexpr pushforward_measure reference_measure() const { return *this; }
+        // f#ν, ν la référence de μ (décision 56).
+        constexpr auto reference_measure() const { return pushforward_measure<reference_measure_t<M>, F>(measure_theory::reference_measure(m_), f_); }
 
         // Tout le type (valeurs arithmétiques, μ munie d'un support).
         constexpr auto support() const noexcept
@@ -215,7 +207,7 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         constexpr double scale() const noexcept { return a_; }
         constexpr double shift() const noexcept { return b_; }
 
-        constexpr auto reference_measure() const { return detail::image_reference<value_type>(m_, *this); }
+        constexpr auto reference_measure() const { return detail::image_reference<value_type>(m_, affine_map{a_, b_}); }
 
         constexpr auto support() const noexcept requires requires(M const& m) { m.support().lower; m.support().upper; }
         {
@@ -373,7 +365,7 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         constexpr M const& base() const noexcept { return m_; }
         constexpr Map const& map() const noexcept { return f_; }
 
-        constexpr auto reference_measure() const { return detail::image_reference<value_type>(m_, *this); }
+        constexpr auto reference_measure() const { return detail::image_reference<value_type>(m_, f_); }
 
         constexpr auto support() const noexcept requires requires(M const& m) { m.support().lower; m.support().upper; }
         {
@@ -442,6 +434,21 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         M m_;
         Map f_;
     };
+
+    namespace detail
+    {
+        template <class V, class M, class F>
+        constexpr auto image_reference(M const& m, F const& f)
+        {
+            using R = reference_measure_t<M>;
+            if constexpr (is_lebesgue<R>)
+                return lebesgue_measure<V>{};
+            else if constexpr (is_counting<R>)
+                return counting_measure<V>{};
+            else
+                return pushforward_measure<R, F>(measure_theory::reference_measure(m), f);
+        }
+    }
 
     namespace detail::cpo
     {

@@ -54,7 +54,9 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         friend constexpr bool operator==(counting_measure, counting_measure) noexcept = default;
     };
 
-    // Mesure de Dirac δₓ : masse 1 en x ; densité 1{y = x} par rapport au comptage.
+    // Mesure de Dirac δₓ : masse 1 en x. Sa propre référence (décision 56 : elle n'est pas le
+    // comptage, c = Σ δ_y), de densité 1{y = x} ; une loi à atome en a a pour référence λ + δₐ,
+    // σ-finie (le comptage sur ℝ ne l'est pas).
     template <class T>
     class dirac_measure
     {
@@ -64,7 +66,7 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         constexpr explicit dirac_measure(T const& x) : x_(x) {}
 
         constexpr T const& point() const noexcept { return x_; }
-        constexpr counting_measure<T> reference_measure() const noexcept { return {}; }
+        constexpr dirac_measure reference_measure() const { return *this; }
         constexpr double total_mass() const noexcept { return 1; }
         constexpr double density(T const& y) const { return y == x_ ? 1.0 : 0.0; }
         constexpr double log_density(T const& y) const { return y == x_ ? 0.0 : -std::numeric_limits<double>::infinity(); }

@@ -28,7 +28,7 @@ namespace
     static_assert(meas::reference_measure(meas::lebesgue) == meas::lebesgue && meas::total_mass(meas::lebesgue) == std::numeric_limits<double>::infinity());
     static_assert(std::is_same_v<decltype(meas::dirac(2.5)), meas::dirac_measure<double>>);
     static_assert(meas::density(meas::dirac(2.5), 2.5) == 1 && meas::density(meas::dirac(2.5), 2.0) == 0 && meas::total_mass(meas::dirac(1)) == 1);
-    static_assert(std::is_same_v<meas::reference_measure_t<meas::dirac_measure<int>>, meas::counting_measure<int>>);
+    static_assert(meas::reference_measure(meas::dirac(3)) == meas::dirac(3));   // sa propre référence (décision 56)
     static_assert(meas::sphere_surface<3>().dimension() == 3 && meas::sphere_surface(5).dimension() == 5 && meas::simplex(4) == meas::simplex(4) && !(meas::simplex(4) == meas::simplex(3)));
     static_assert(std::is_same_v<meas::sphere_surface_measure<double, 3>::value_type, std::array<double, 3>> && std::is_same_v<decltype(meas::sphere_surface<float>(2))::value_type, std::vector<float>>);
     static_assert(std::is_empty_v<meas::simplex_measure<double, 3>> && std::is_empty_v<meas::lebesgue_measure<double>>);
@@ -161,7 +161,8 @@ namespace
         assert(L.cdf(2.0) == N.cdf(1.0) && L.density(2.0) == N.pdf(1.0) * 0.5);
         // Application quelconque : tirage seul, la mesure image est sa propre référence.
         auto const Q = meas::pushforward(N, [](double x) { return x * x; });
-        static_assert(std::is_same_v<meas::reference_measure_t<decltype(Q)>, std::remove_const_t<decltype(Q)>> && !meas::has_density<decltype(Q)>);
+        static_assert(std::is_same_v<meas::reference_measure_t<decltype(Q)>, meas::pushforward_measure<meas::lebesgue_measure<double>, std::remove_cvref_t<decltype(Q.map())>>>
+                      && !meas::has_density<decltype(Q)>);   // f#λ
         static_assert(proba::probability_law<decltype(Q)> && decltype(Q)::sampling == proba::exactness::approximate);
         wsl::random::engines::xoshiro256pp g(21), h(21);
         double const x = N.sample(h);
@@ -181,11 +182,15 @@ namespace
         assert(std::abs(S.cdf(1.0) / (2 * N.cdf(1.0) + 3 * G.cdf(1.0)) - 1) < 1e-15);
         // Références différentes : la somme est sa propre référence, sans densité.
         auto const D = meas::weighted_sum(meas::weighted(1.0, meas::lebesgue), meas::weighted(1.0, meas::counting_measure<double>{}));
-        static_assert(std::is_same_v<meas::reference_measure_t<decltype(D)>, std::remove_const_t<decltype(D)>> && !meas::has_density<decltype(D)>);
-        // Normalisation d'une mesure finie quelconque.
+        static_assert(std::is_same_v<meas::reference_measure_t<decltype(D)>, meas::weighted_sum_measure<meas::lebesgue_measure<double>, meas::counting_measure<double>>>
+                      && !meas::has_density<decltype(D)>);   // Σ νᵢ
+        // Normalisation d'une mesure finie quelconque : δ₁ et δ₂, références distinctes (avec état) :
+        // Σ δ, sans densité ; la gamma gonflée en zéro aura λ + δ₀ (décision 56).
         auto const P = proba::normalize(meas::weighted_sum(meas::weighted(1.0, meas::dirac(1.0)), meas::weighted(3.0, meas::dirac(2.0))));
-        assert(meas::density(P, 2.0) == 0.75 && meas::total_mass(P) == 1 && meas::density(P, 5.0) == 0);
-        static_assert(std::is_same_v<meas::reference_measure_t<decltype(P)>, meas::counting_measure<double>>);
+        static_assert(std::is_same_v<meas::reference_measure_t<decltype(P)>, meas::weighted_sum_measure<meas::dirac_measure<double>, meas::dirac_measure<double>>>);
+        assert(meas::total_mass(P) == 1 && meas::total_mass(P.base()) == 4 && !meas::has_density<decltype(P)>);
+        auto const Z = meas::weighted_sum(meas::weighted(0.5, meas::lebesgue), meas::weighted(0.5, meas::dirac(0.0)));
+        assert(meas::reference_measure(Z).component<1>() == meas::dirac(0.0) && meas::reference_measure(Z).weight(1) == 1);
         // Mélange : le même type que normalize(weighted_sum(…)).
         auto const M = proba::mixture(meas::weighted(2.0, N), meas::weighted(3.0, G));
         static_assert(std::is_same_v<std::remove_const_t<decltype(M)>, decltype(proba::normalize(S))> && proba::probability_law<std::remove_const_t<decltype(M)>>);

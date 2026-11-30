@@ -24,7 +24,7 @@
 // continue sans identité n'a ni densité ni répartition (pas de convolution numérique) : ses
 // fonctions rendent NaN, et quantile lève std::domain_error, quand la condition d'une identité
 // échoue. Mesure de référence : le comptage (deux mesures discrètes), Lebesgue (une composante
-// à densité par rapport à Lebesgue), la convolution elle-même sinon.
+// à densité par rapport à Lebesgue), ν₁ ∗ ν₂ sinon (décision 56).
 //
 // Tirage : x + y, x et y tirés dans cet ordre (exact pour des lois discrètes exactes ;
 // arrondi une fois pour des réels).
@@ -167,7 +167,7 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
             else if constexpr (continuous && (std::same_as<R1, lebesgue_measure<value_type>> || std::same_as<R2, lebesgue_measure<value_type>>))
                 return lebesgue_measure<value_type>{};
             else
-                return *this;
+                return convolution_measure<R1, R2>(measure_theory::reference_measure(x_), measure_theory::reference_measure(y_));   // ν₁ ∗ ν₂ (décision 56)
         }
 
         constexpr auto support() const noexcept requires has_support<M1> && has_support<M2>
