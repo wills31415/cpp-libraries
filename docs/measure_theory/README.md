@@ -36,6 +36,7 @@ mesure dite.
 | `meas::lebesgue` | `lebesgue_measure<T>` | λ sur la droite réelle |
 | — | `counting_measure<T>` | comptage (entiers, permutations, graphes…) |
 | `meas::dirac(x)` | `dirac_measure<T>` | δₓ (sa propre référence ; ce n'est pas le comptage) |
+| — | `orthogonal_group_haar_measure<V, N>`, `unitary_group_haar_measure<V, N>` | mesure de Haar normalisée de O(n), U(n) |
 | `meas::sphere_surface<n>()`, `(n)` | `sphere_surface_measure<T, N>` | surface de Sⁿ⁻¹ |
 | `meas::simplex<n>()`, `(n)` | `simplex_measure<T, N>` | λⁿ⁻¹ sur les n − 1 premières coordonnées du simplexe |
 | — | `symmetric_matrices_measure<V, N>` | Π_{i<=j} dXᵢⱼ |
@@ -86,3 +87,12 @@ X et Y indépendantes). Familles reconnues par la fonction amie cachée `convolu
 opérateurs ; normale, Cauchy, Poisson, χ² ; sous condition : gamma, exponentielles, binomiales),
 essayée dans les deux ordres ; sinon `convolution_measure` : cumulants,
 convolution exacte des mesures discrètes (masse, répartition, quantile), tirage x + y.
+
+## Contextes
+
+Une mesure de `meas` qui est aussi une loi reçoit son domaine en paramètre (décision 56) :
+`meas::dirac_measure<T>` est la mesure de Dirac, `meas::dirac_measure<T, proba::domain>`
+(`proba::laws::dirac<T>`) la loi de Dirac, avec les membres d'une loi ; une seule définition, égales
+et convertibles entre contextes, la référence étant la mesure. De même, les mesures de Haar
+normalisées de O(n) et U(n) sont, lues dans le contexte des probabilités, les lois uniformes
+`laws::uniform_orthogonal_group` et `laws::uniform_unitary_group`.

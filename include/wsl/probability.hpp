@@ -7,6 +7,7 @@
 // sous-domaine wsl::probability::stochastic_processes.
 
 #include <wsl/probability/law.hpp>
+#include <wsl/probability/constructions.hpp>
 #include <wsl/probability/laws/arcsine.hpp>
 #include <wsl/probability/laws/basic.hpp>
 #include <wsl/probability/laws/beta.hpp>
@@ -14,6 +15,7 @@
 #include <wsl/probability/laws/binomial.hpp>
 #include <wsl/probability/laws/categorical.hpp>
 #include <wsl/probability/laws/cauchy.hpp>
+#include <wsl/probability/laws/dirac.hpp>
 #include <wsl/probability/laws/chi_squared.hpp>
 #include <wsl/probability/laws/dirichlet.hpp>
 #include <wsl/probability/laws/discrete_gaussian.hpp>

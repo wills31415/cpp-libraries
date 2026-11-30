@@ -7,7 +7,7 @@
 //   meas::lebesgue                          // lebesgue_measure<double>{} : λ sur ℝ
 //   meas::lebesgue_measure<float>{}         // λ sur float
 //   meas::counting_measure<int>{}           // comptage (entiers, permutations, graphes…)
-//   meas::dirac(2.5)                        // dirac_measure<double> : δ₂,₅
+//   meas::dirac(2.5)                        // dirac_measure<double> : δ₂,₅ (sa propre référence)
 //   meas::tensor_power<3>(meas::lebesgue)   // λ³ (<wsl/measure_theory/tensor_power>)
 //   meas::sphere_surface<3>()               // σ sur S², points std::array<double, 3>
 //   meas::sphere_surface(n)                 // σ sur Sⁿ⁻¹, points std::vector<double>
@@ -21,11 +21,14 @@
 // Lebesgue par des cartes, quand les domaines des ensembles et de la géométrie existeront ;
 // leur redéfinition ne changera pas les valeurs.
 
+#include <wsl/measure_theory/detail/construction.hpp>
 #include <wsl/measure_theory/detail/points.hpp>
 #include <wsl/modes.hpp>
 
 #include <cstddef>
+#include <concepts>
 #include <limits>
+#include <stdexcept>
 #include <span>
 #include <type_traits>
 #include <utility>
@@ -63,21 +66,35 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
     // Mesure de Dirac δₓ : masse 1 en x. Sa propre référence (décision 56 : elle n'est pas le
     // comptage, c = Σ δ_y), de densité 1{y = x} ; une loi à atome en a a pour référence λ + δₐ,
     // σ-finie (le comptage sur ℝ ne l'est pas).
-    template <class T>
-    class dirac_measure
+    //
+    // Contexte (décision 56) : une même mesure lue dans une autre théorie. dirac_measure<T> est la
+    // mesure de Dirac ; dirac_measure<T, proba::domain> (proba::laws::dirac) la loi de Dirac,
+    // avec les membres d'une loi. Une définition, un nom ; égalité et conversions entre contextes ;
+    // la référence est toujours la mesure.
+    template <class T, class Context = void>
+    class dirac_measure : public detail::extension_of<Context, dirac_measure<T, Context>>::type
     {
     public:
         using value_type = T;
+        struct parameters
+        {
+            T point;
+        };
 
         constexpr explicit dirac_measure(T const& x) : x_(x) {}
+        constexpr dirac_measure(parameters p) : x_(p.point) {}
+        template <class C>
+            requires(!std::same_as<C, Context>)
+        constexpr dirac_measure(dirac_measure<T, C> const& m) : x_(m.point()) {}
 
         constexpr T const& point() const noexcept { return x_; }
-        constexpr dirac_measure reference_measure() const { return *this; }
+        constexpr dirac_measure<T> reference_measure() const { return dirac_measure<T>(x_); }
         constexpr double total_mass() const noexcept { return 1; }
         constexpr double density(T const& y) const { return y == x_ ? 1.0 : 0.0; }
         constexpr double log_density(T const& y) const { return y == x_ ? 0.0 : -std::numeric_limits<double>::infinity(); }
 
-        friend constexpr bool operator==(dirac_measure const&, dirac_measure const&) = default;
+        template <class C>
+        constexpr bool operator==(dirac_measure<T, C> const& m) const { return x_ == m.point(); }
 
     private:
         T x_;
@@ -162,6 +179,79 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
 
         constexpr hermitian_matrices_measure reference_measure() const noexcept { return *this; }
         friend constexpr bool operator==(hermitian_matrices_measure const&, hermitian_matrices_measure const&) noexcept = default;
+    };
+
+    namespace detail
+    {
+        template <std::size_t N>
+        constexpr std::size_t checked_dimension(std::size_t n)
+        {
+            if (n == 0 || (N != std::dynamic_extent && n != N))
+                throw std::domain_error("wsl::measure_theory : dimension invalide");
+            return n;
+        }
+    }
+
+    // Mesure de Haar normalisée (masse 1) du groupe orthogonal O(n) : sur un groupe compact, la
+    // mesure de Haar n'est unique qu'à un facteur près, et la normalisée est l'unique probabilité
+    // invariante (décision 56). V : le type des matrices (pas encore de groupes ni de matrices dans
+    // meas). Provisoire : à terme meas::haar(G). Contexte : proba::laws::uniform_orthogonal_group.
+    template <class V, std::size_t N = std::dynamic_extent, class Context = void>
+    class orthogonal_group_haar_measure : public detail::extension_of<Context, orthogonal_group_haar_measure<V, N, Context>>::type,
+                                          public detail::extent<N>
+    {
+    public:
+        using value_type = V;
+        struct parameters
+        {
+            std::size_t dimension;
+        };
+
+        constexpr orthogonal_group_haar_measure() noexcept requires(N != std::dynamic_extent) = default;
+        constexpr explicit orthogonal_group_haar_measure(std::size_t n) requires(N == std::dynamic_extent) : detail::extent<N>(detail::checked_dimension<N>(n)) {}
+        constexpr orthogonal_group_haar_measure(parameters p) : detail::extent<N>(detail::checked_dimension<N>(p.dimension)) {}
+        template <class C>
+            requires(!std::same_as<C, Context>)
+        constexpr orthogonal_group_haar_measure(orthogonal_group_haar_measure<V, N, C> const& m) : detail::extent<N>(m.dimension()) {}
+
+        using detail::extent<N>::dimension;
+        constexpr orthogonal_group_haar_measure<V, N> reference_measure() const { return orthogonal_group_haar_measure<V, N>(typename orthogonal_group_haar_measure<V, N>::parameters{dimension()}); }
+        constexpr double total_mass() const noexcept { return 1; }
+        // Par rapport à elle-même.
+        constexpr double density(V const&) const noexcept { return 1; }
+        constexpr double log_density(V const&) const noexcept { return 0; }
+
+        template <class C>
+        constexpr bool operator==(orthogonal_group_haar_measure<V, N, C> const& m) const noexcept { return dimension() == m.dimension(); }
+    };
+
+    // Mesure de Haar normalisée du groupe unitaire U(n) ; mêmes conventions.
+    template <class V, std::size_t N = std::dynamic_extent, class Context = void>
+    class unitary_group_haar_measure : public detail::extension_of<Context, unitary_group_haar_measure<V, N, Context>>::type,
+                                       public detail::extent<N>
+    {
+    public:
+        using value_type = V;
+        struct parameters
+        {
+            std::size_t dimension;
+        };
+
+        constexpr unitary_group_haar_measure() noexcept requires(N != std::dynamic_extent) = default;
+        constexpr explicit unitary_group_haar_measure(std::size_t n) requires(N == std::dynamic_extent) : detail::extent<N>(detail::checked_dimension<N>(n)) {}
+        constexpr unitary_group_haar_measure(parameters p) : detail::extent<N>(detail::checked_dimension<N>(p.dimension)) {}
+        template <class C>
+            requires(!std::same_as<C, Context>)
+        constexpr unitary_group_haar_measure(unitary_group_haar_measure<V, N, C> const& m) : detail::extent<N>(m.dimension()) {}
+
+        using detail::extent<N>::dimension;
+        constexpr unitary_group_haar_measure<V, N> reference_measure() const { return unitary_group_haar_measure<V, N>(typename unitary_group_haar_measure<V, N>::parameters{dimension()}); }
+        constexpr double total_mass() const noexcept { return 1; }
+        constexpr double density(V const&) const noexcept { return 1; }
+        constexpr double log_density(V const&) const noexcept { return 0; }
+
+        template <class C>
+        constexpr bool operator==(unitary_group_haar_measure<V, N, C> const& m) const noexcept { return dimension() == m.dimension(); }
     };
 
     // σ sur Sᴺ⁻¹ (dimension fixée) ou Sⁿ⁻¹ (lue à l'exécution).

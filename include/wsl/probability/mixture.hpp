@@ -153,6 +153,8 @@ namespace wsl::inline WSL_DEFAULTS::probability
         static constexpr std::size_t size() noexcept { return n; }
         constexpr double weight(std::size_t i) const noexcept { return sum_.weight(i); }   // poids donné (non normalisé)
         constexpr measure_theory::weighted_sum_measure<L...> const& base() const noexcept { return sum_; }
+        // La référence de la somme pondérée (décision 56) : λ + δ₀ pour une loi gonflée en zéro.
+        constexpr auto reference_measure() const { return measure_theory::reference_measure(sum_); }
         template <std::size_t I>
         constexpr auto const& component() const noexcept { return std::get<I>(sum_.components()); }
 

@@ -124,14 +124,25 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
     inline constexpr bool lebesgue_like<mt::tensor_power_measure<R, N>> = lebesgue_like<R>;
     template <class... R>
     inline constexpr bool lebesgue_like<mt::product_measure<R...>> = (lebesgue_like<R> && ...);
+    // Références atomiques : la densité y est la masse des singletons (pmf) ; comptage et Dirac.
     template <class R>
     inline constexpr bool counting_like = false;
     template <class T>
     inline constexpr bool counting_like<mt::counting_measure<T>> = true;
+    template <class T>
+    inline constexpr bool counting_like<mt::dirac_measure<T>> = true;
     template <class R, std::size_t N>
     inline constexpr bool counting_like<mt::tensor_power_measure<R, N>> = counting_like<R>;
     template <class... R>
     inline constexpr bool counting_like<mt::product_measure<R...>> = (counting_like<R> && ...);
+
+    // ---- Mesures de measure_theory lues comme des lois (contexte, décision 56) ----------------
+    // Règles d'une mesure « feuille » (Dirac, mesures de Haar normalisées…) : spécialisations de
+    // leaf<S>, déclarées avec la loi (laws/dirac.hpp, laws/random_matrix.hpp).
+    template <class S>
+    struct leaf
+    {
+    };
 
     // ---- Produit et puissance tensorielle -----------------------------------------------------
     template <class... M, class F>
@@ -542,12 +553,12 @@ namespace wsl::inline WSL_DEFAULTS::probability
         template <class S, std::uniform_random_bit_generator G>
         constexpr auto sample(this S const& s, G& g)
         {
-            return detail::rules::draw(s, g, detail::rules::native_t{});
+            return draw(s, g, detail::rules::native_t{});
         }
         template <class S, std::uniform_random_bit_generator G>
         constexpr auto sample(this S const& s, G& g, approximate_t)
         {
-            return detail::rules::draw(s, g, detail::rules::approximate_t_{});
+            return draw(s, g, detail::rules::approximate_t_{});
         }
         // X(g, étiquettes…), X(n, g, étiquettes…) : comme les lois (law_interface).
         template <class S, std::uniform_random_bit_generator G, class... M>
@@ -581,20 +592,28 @@ namespace wsl::inline WSL_DEFAULTS::probability
             requires detail::rules::counting_like<measure_theory::reference_measure_t<S>> && measure_theory::has_log_density<S>
         constexpr auto log_pmf(this S const& s, typename S::value_type const& x) { return measure_theory::log_density(s, x); }
 
-// Une opération de la loi : la règle de probabilités pour cette construction.
+// Une opération de la loi : la règle de la feuille (leaf<S>) ou de la construction.
 #define WSL_PROBA_RULE_POINT(name, argument)                                                         \
         template <class S>                                                                           \
-            requires requires(S const& s, argument v) { detail::rules::name(s, v); }                 \
+            requires requires(S const& s, argument v) { detail::rules::leaf<S>::name(s, v); }        \
+                     || requires(S const& s, argument v) { detail::rules::name(s, v); }              \
         constexpr auto name(this S const& s, argument v)                                             \
         {                                                                                            \
-            return detail::rules::name(s, v);                                                        \
+            if constexpr (requires { detail::rules::leaf<S>::name(s, v); })                          \
+                return detail::rules::leaf<S>::name(s, v);                                           \
+            else                                                                                     \
+                return detail::rules::name(s, v);                                                    \
         }
 #define WSL_PROBA_RULE_CONSTANT(name)                                                                \
         template <class S>                                                                           \
-            requires requires(S const& s) { detail::rules::name(s); }                                \
+            requires requires(S const& s) { detail::rules::leaf<S>::name(s); }                       \
+                     || requires(S const& s) { detail::rules::name(s); }                             \
         constexpr auto name(this S const& s)                                                         \
         {                                                                                            \
-            return detail::rules::name(s);                                                           \
+            if constexpr (requires { detail::rules::leaf<S>::name(s); })                             \
+                return detail::rules::leaf<S>::name(s);                                              \
+            else                                                                                     \
+                return detail::rules::name(s);                                                       \
         }
         WSL_PROBA_RULE_POINT(cdf, typename S::value_type const&)
         WSL_PROBA_RULE_POINT(ccdf, typename S::value_type const&)
@@ -611,5 +630,23 @@ namespace wsl::inline WSL_DEFAULTS::probability
 #undef WSL_PROBA_RULE_CONSTANT
 
         friend constexpr bool operator==(extension const&, extension const&) noexcept = default;
+
+        // Support : pour une feuille (une construction a celui de measure_theory).
+        template <class S>
+            requires requires(S const& s) { detail::rules::leaf<S>::support(s); }
+        constexpr auto support(this S const& s)
+        {
+            return detail::rules::leaf<S>::support(s);
+        }
+
+    private:
+        template <class S, class G, class D>
+        static constexpr auto draw(S const& s, G& g, D d)
+        {
+            if constexpr (requires { detail::rules::leaf<S>::draw(s, g, d); })
+                return detail::rules::leaf<S>::draw(s, g, d);
+            else
+                return detail::rules::draw(s, g, d);
+        }
     };
 }

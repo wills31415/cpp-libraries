@@ -27,7 +27,7 @@ std::vector<double> v = N(1000, g);
 - **Combinatoires** (tirage exact) : permutations (`uniform_permutation`, `ewens`,
   `mallows`), parties et mots, partitions, compositions, graphes (`erdos_renyi`,
   `barabasi_albert`, `random_regular_graph`…), arbres ; matrices aléatoires
-  (`haar_orthogonal`, `haar_unitary`, `goe`, `gue`).
+  (`uniform_orthogonal_group`, `uniform_unitary_group`, `goe`, `gue`).
 
 Moments, densité ou masse, répartition, survie, quantile et quantile de survie : erreur
 mesurée sous 0,51 ulp, contre des références mpmath.

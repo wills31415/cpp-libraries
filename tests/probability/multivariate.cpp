@@ -304,7 +304,7 @@ int main()
 
     // ---- Matrices aléatoires -------------------------------------------------------
     {
-        wr::haar_orthogonal<double, 3> const O;
+        wr::uniform_orthogonal_group<double, 3> const O;
         std::vector<double> z;
         int positive = 0;
         for (int i = 0; i < n; ++i)
@@ -323,7 +323,7 @@ int main()
             z.push_back(q[2, 0]);                                           // colonne uniforme sur S² : Archimède
         }
         assert(kolmogorov_smirnov(z, [](double v) { return (v + 1) / 2; }) < 1.95 && std::abs(positive / double(n) - 0.5) < 0.015);
-        wr::haar_unitary<double> const U({.dimension = 4});
+        wr::uniform_unitary_group<double> const U({.dimension = 4});
         std::vector<double> u2;
         for (int i = 0; i < n; ++i)
         {
@@ -439,8 +439,8 @@ int main()
         wr::multivariate_student_t<double, 2> const T2({.location = {1, 0}, .scale = {{2, -0.4}, {-0.4, 1}}, .degrees_of_freedom = 3.5});
         wr::wishart<double> const W({.scale = {{1, 0.3, 0}, {0.3, 2, 0.1}, {0, 0.1, 0.5}}, .degrees_of_freedom = 4.5});
         wr::inverse_wishart<double, 2> const IW({.scale = {{1, 0.2}, {0.2, 2}}, .degrees_of_freedom = 5});
-        wr::haar_orthogonal<double, 4> const HO;
-        wr::haar_unitary<double, 3> const HU;
+        wr::uniform_orthogonal_group<double, 4> const HO;
+        wr::uniform_unitary_group<double, 3> const HU;
         wr::goe<double, 3> const GO;
         wr::gue<double, 3> const GU;
         auto const all = [](fnv1a& h, auto const& m) { for (std::size_t i = 0; i < m.extent(0); ++i) for (std::size_t j = 0; j < m.extent(0); ++j) { if constexpr (std::is_same_v<std::remove_cvref_t<decltype(m[i, j])>, double>) h.add(bits(m[i, j])); else { h.add(bits(m[i, j].real())); h.add(bits(m[i, j].imag())); } } };
