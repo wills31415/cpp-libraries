@@ -117,7 +117,7 @@ jobs:
             macOS) archive=ccache-$CCACHE_VERSION-darwin.tar.gz
                    sum=764dd2a8100ff83e6bbd7b9a1e2016cc401be34bee8a70ea99698186622c34d5 ;;
           esac
-          curl -fsSL -o "$RUNNER_TEMP/$archive" \
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/$archive" \
                "https://github.com/ccache/ccache/releases/download/v$CCACHE_VERSION/$archive"
           echo "$sum  $RUNNER_TEMP/$archive" | shasum -a 256 -c -
           mkdir -p "$RUNNER_TEMP/ccache" && tar -xf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/ccache" --strip-components 1

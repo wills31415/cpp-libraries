@@ -50,6 +50,20 @@ Comportement :
 - Le résumé d'un job avertit quand un test dépasse la moitié de son délai : relever son
   `// Délai :` et consigner l'événement ici.
 
+## 2026-11-30 — téléchargement de ccache refusé (HTTP 618)
+
+- **Où** : PR #100, run 46510067971, job Sanitizers · Clang 18, étape ccache.
+- **Symptôme** :
+  - `curl: (22) The requested URL returned error: 618` sur l'archive de ccache 4.14.3, servie
+    par les releases GitHub ;
+  - 618 n'est pas un code HTTP standard ;
+  - le job a échoué en 13 s, alors que les huit autres jobs du même run avaient téléchargé la
+    même archive.
+- **Cause** : défaillance passagère du service de téléchargement de GitHub.
+- **Action** : `curl --retry 5 --retry-all-errors --retry-delay 10`.
+- **État** : gardé. Si l'incident revient malgré les relances, mettre l'archive en cache
+  (`actions/cache`).
+
 ## 2026-11-30 — branche locale refusée par `git branch -d` après fusion
 
 - **Où** : `proba/law-modes`, après la fusion de #92.
