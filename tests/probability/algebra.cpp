@@ -76,10 +76,18 @@ namespace
         return h.value;
     }
 
-    bool check(char const* name, std::uint64_t actual, std::uint64_t expected)
+    // Empreinte attendue : partout pour les tirages exacts (strict : un tirage exact a un seul
+    // résultat possible, avec ou sans fma) ; sans fma seulement pour l'approché (décision 51).
+    template <class... L>
+    constexpr bool exact_draws(L const&...) noexcept
+    {
+        return ((std::remove_cvref_t<L>::sampling == wr::exactness::exact) && ...);
+    }
+
+    bool check(char const* name, std::uint64_t actual, std::uint64_t expected, bool strict = false)
     {
         bool const same = actual == expected;
-        bool const ok = same || wsl::floating_point_arithmetic::detail::hardware_fma;   // approché : vérifié sans fma (décision 51)
+        bool const ok = same || (!strict && wsl::floating_point_arithmetic::detail::hardware_fma);
         std::printf("%-22s %016llx %s\n", name, static_cast<unsigned long long>(actual), same ? "ok" : ok ? "différente (cible avec fma : permis, décision 51)" : "DIFFÉRENTE de l'empreinte attendue");
         std::fflush(stdout);
         return ok;
@@ -434,20 +442,20 @@ int main()
         wr::mixture const H(wr::weighted(0x1p600, wr::exponential({.rate = 1.0})), wr::weighted(0x1p-600, wr::normal({.mean = 0.0, .stddev = 1.0})),
                              wr::weighted(0x1p599, wr::laplace({.location = 0.0, .scale = 1.0})));
         wr::mixture const D(wr::weighted(1.0, wr::poisson({.mean = 2.0})), wr::weighted(3.0, wr::binomial({.trials = 40, .p = 0.5})));
-        ok &= check("affine", fingerprint([&] { return bits(wr::native(Z, x)); }), 0x44509b09b529826c);
+        ok &= check("affine", fingerprint([&] { return bits(wr::native(Z, x)); }), 0x44509b09b529826c, exact_draws(Z));
         ok &= check("truncated (inv.)", fingerprint([&] { return bits(T(x)); }), 0x398b1148ffa1462f);
         ok &= check("truncated (rejet)", fingerprint([&] { return bits(R(x)); }), 0x550c9bd3098ec373);
-        ok &= check("mixture", fingerprint([&] { return bits(wr::native(M, x)); }), 0x1cd22859dc5c692f);
-        ok &= check("mixture (grands)", fingerprint([&] { return bits(wr::native(H, x)); }), 0xa71e5cac21b536d6);
+        ok &= check("mixture", fingerprint([&] { return bits(wr::native(M, x)); }), 0x1cd22859dc5c692f, exact_draws(M));
+        ok &= check("mixture (grands)", fingerprint([&] { return bits(wr::native(H, x)); }), 0xa71e5cac21b536d6, exact_draws(H));
         ok &= check("mixture discrète", fingerprint([&] { return static_cast<std::uint64_t>(D(x)); }), 0x2c54e55c5ac36aab);
         auto const PB = wr::convolution(wr::poisson({.mean = 3.5}), wr::binomial({.trials = 20, .p = 0.3}));
         auto const ST = wr::convolution(wr::student_t({.degrees_of_freedom = 3.0}), wr::uniform({.lower = 0.0, .upper = 1.0}));
         wr::product_measure const J(wr::normal({.mean = 0.0, .stddev = 1.0}), wr::gamma({.rate = 1.0, .shape = 2.0}));
         auto const LP = wr::pushforward(wr::normal({.mean = 0.0, .stddev = 1.0}), wr::increasing([](double t) { return wsl::special_functions::detail::pinned_approximate::exp(t); }, [](double t) { return wsl::special_functions::detail::pinned_approximate::log(t); }));
-        ok &= check("sum (discrète)", fingerprint([&] { return static_cast<std::uint64_t>(wr::native(PB, x)); }), 0xb95ba5ee227f675e);
-        ok &= check("sum (continue)", fingerprint([&] { return bits(wr::native(ST, x)); }), 0xa5686f02baa4b6f2);
-        ok &= check("independent", fingerprint([&] { auto const [u, w] = wr::native(J, x); return bits(u) ^ (bits(w) << 1); }), 0xf8b02c1c396edb9f);
-        ok &= check("pushforward", fingerprint([&] { return bits(wr::native(LP, x)); }), 0x4bf00f5f9cc7fcfc);
+        ok &= check("sum (discrète)", fingerprint([&] { return static_cast<std::uint64_t>(wr::native(PB, x)); }), 0xb95ba5ee227f675e, exact_draws(PB));
+        ok &= check("sum (continue)", fingerprint([&] { return bits(wr::native(ST, x)); }), 0xa5686f02baa4b6f2, exact_draws(ST));
+        ok &= check("independent", fingerprint([&] { auto const [u, w] = wr::native(J, x); return bits(u) ^ (bits(w) << 1); }), 0xf8b02c1c396edb9f, exact_draws(J));
+        ok &= check("pushforward", fingerprint([&] { return bits(wr::native(LP, x)); }), 0x4bf00f5f9cc7fcfc, exact_draws(LP));
         ok &= check("sum functions", fingerprint([&] {
             double const u = wr::uniform_real(x, wsl::exact);
             auto const k = static_cast<std::int64_t>(wr::uniform_below(40, x));
