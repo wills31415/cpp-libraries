@@ -37,16 +37,23 @@ namespace wsl::inline WSL_DEFAULTS::detail::mdarray::element_functions
     template <class X, class Y>
     using common_floating = std::common_type_t<decltype(as_floating(std::declval<X>())), decltype(as_floating(std::declval<Y>()))>;
 
+// ef et sf refusent wsl::exact par contrainte (décision 57) : le message est redit ici.
 #define WSL_MDARRAY_WSL_UNARY(domain, name)                                                                            \
     template <class M, class T>                                                                                        \
-    constexpr auto name(T const& x) noexcept -> decltype(domain::name(as_floating(x), M{}))                            \
+        requires requires(T const& x) { domain::name(as_floating(x), approximate); }                                   \
+    constexpr auto name(T const& x) noexcept                                                                           \
     {                                                                                                                  \
+        static_assert(requires { domain::name(as_floating(x), M{}); },                                                 \
+                      "wsl::mdarray : " #name " : pas de version exacte (écrire wsl::approximate)");                   \
         return domain::name(as_floating(x), M{});                                                                      \
     }
 #define WSL_MDARRAY_WSL_BINARY(domain, name)                                                                           \
     template <class M, class T, class U, class C = common_floating<T, U>>                                              \
-    constexpr auto name(T const& x, U const& y) noexcept -> decltype(domain::name(static_cast<C>(x), static_cast<C>(y), M{})) \
+        requires requires(T const& x, U const& y) { domain::name(static_cast<C>(x), static_cast<C>(y), approximate); } \
+    constexpr auto name(T const& x, U const& y) noexcept                                                               \
     {                                                                                                                  \
+        static_assert(requires { domain::name(static_cast<C>(x), static_cast<C>(y), M{}); },                           \
+                      "wsl::mdarray : " #name " : pas de version exacte (écrire wsl::approximate)");                   \
         return domain::name(static_cast<C>(x), static_cast<C>(y), M{});                                                \
     }
 // <cmath>, approchée (sans borne documentée) : wsl::exact refusé.

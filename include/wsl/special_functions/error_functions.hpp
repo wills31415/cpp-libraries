@@ -341,9 +341,19 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
     WSL_SF_FUNCTION_1(erf_inv, static_cast<float>)
     WSL_SF_FUNCTION_1(erfc_inv, static_cast<float>)
 
-    long double erf(long double) = delete;
-    long double erfc(long double) = delete;
-    long double erf_inv(long double) = delete;
-    long double erfc_inv(long double) = delete;
+    template <class... M>
+
+        requires approximate_allowed<M...>
+
+    long double erf(long double, M...) = delete;
+    template <class... M>
+        requires approximate_allowed<M...>
+    long double erfc(long double, M...) = delete;
+    template <class... M>
+        requires approximate_allowed<M...>
+    long double erf_inv(long double, M...) = delete;
+    template <class... M>
+        requires approximate_allowed<M...>
+    long double erfc_inv(long double, M...) = delete;
 
 }

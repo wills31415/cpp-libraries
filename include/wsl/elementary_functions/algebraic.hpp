@@ -416,8 +416,16 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
     WSL_EF_UNARY_EXACT(cbrt, static_cast<float>)
     WSL_EF_BINARY_EXACT(hypot, static_cast<float>)
 
-    long double sqrt(long double) = delete;
-    long double cbrt(long double) = delete;
-    long double hypot(long double, long double) = delete;
+    template <class... M>
+
+        requires approximate_allowed<M...>
+
+    long double sqrt(long double, M...) = delete;
+    template <class... M>
+        requires approximate_allowed<M...>
+    long double cbrt(long double, M...) = delete;
+    template <class... M>
+        requires approximate_allowed<M...>
+    long double hypot(long double, long double, M...) = delete;
 
 }

@@ -6,6 +6,16 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+### modes
+- Nouveauté : le concept `wsl::approximate_allowed<M...>` (étiquettes acceptées par une opération sans
+  version exacte, décision 57).
+
+### elementary_functions, special_functions
+- Rupture : `wsl::exact` (demandé, ou défaut sous `WSL_EXACT`) est refusé par une contrainte
+  `requires approximate_allowed<M...>` au lieu d'un `static_assert` : le refus est détectable
+  (`requires { sf::erf(x, wsl::exact); }` est faux), et le message de l'erreur cite
+  `approximate_allowed` (décision 57). `mdarray` redit « pas de version exacte ».
+
 ### floating_point_arithmetic
 - Nouveauté (interne, `detail`) : `long_accumulator`, accumulateur long (petit superaccumulateur de
   Neal) : somme exacte de doubles et de produits de doubles, arrondie une fois vers `double` ou

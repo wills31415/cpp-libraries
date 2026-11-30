@@ -2,8 +2,8 @@
 // correctement arrondie (design/interfaces.md, décision 25).
 #include <wsl/special_functions.hpp>
 
-// ERREUR 1 : pas de version exacte
-// ERREUR 2 : pas de version exacte
+// ERREUR 1 : approximate_allowed
+// ERREUR 2 : approximate_allowed
 
 namespace sf = wsl::special_functions;
 

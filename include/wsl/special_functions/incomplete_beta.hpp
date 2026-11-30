@@ -576,10 +576,24 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
     WSL_SF_FUNCTION_3(ibeta_inv, detail::to_float)
     WSL_SF_FUNCTION_3(ibetac_inv, detail::to_float)
 
-    long double beta(long double, long double) = delete;
-    long double lbeta(long double, long double) = delete;
-    long double ibeta(long double, long double, long double) = delete;
-    long double ibetac(long double, long double, long double) = delete;
-    long double ibeta_inv(long double, long double, long double) = delete;
-    long double ibetac_inv(long double, long double, long double) = delete;
+    template <class... M>
+
+        requires approximate_allowed<M...>
+
+    long double beta(long double, long double, M...) = delete;
+    template <class... M>
+        requires approximate_allowed<M...>
+    long double lbeta(long double, long double, M...) = delete;
+    template <class... M>
+        requires approximate_allowed<M...>
+    long double ibeta(long double, long double, long double, M...) = delete;
+    template <class... M>
+        requires approximate_allowed<M...>
+    long double ibetac(long double, long double, long double, M...) = delete;
+    template <class... M>
+        requires approximate_allowed<M...>
+    long double ibeta_inv(long double, long double, long double, M...) = delete;
+    template <class... M>
+        requires approximate_allowed<M...>
+    long double ibetac_inv(long double, long double, long double, M...) = delete;
 }

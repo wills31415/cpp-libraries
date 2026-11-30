@@ -16,29 +16,25 @@
 #include <concepts>
 #include <type_traits>
 
-// Refus d'exact : demandé par une étiquette, ou par le défaut du projet (WSL_EXACT, mode strict
-// des décisions 41 et 50).
-#define WSL_EF_REFUSE_EXACT(name, EXACT)                                                                       \
-    static_assert(EXACT || !std::is_same_v<algorithm_of<M...>, exact_t>,                                       \
-                  "wsl::elementary_functions::" #name " : pas de version exacte (erreur < 0,51 ulp, pas "      \
-                  "l'arrondi correct ; design/interfaces.md, décisions 25 et 41)")
+// Refus d'exact (demandé par une étiquette, ou par le défaut du projet sous WSL_EXACT) pour une
+// fonction sans version exacte (EXACT faux) : la contrainte approximate_allowed (décision 57),
+// détectable.
 
 #define WSL_EF_UNARY(name, to_single, EXACT)                                                                   \
     template <class... M>                                                                                      \
-        requires mode_set<M...>                                                                                \
+        requires mode_set<M...> && (EXACT || approximate_allowed<M...>)                                                                                \
     constexpr double name(double x, M...) noexcept                                                             \
     {                                                                                                          \
-        WSL_EF_REFUSE_EXACT(name, EXACT);                                                                      \
         return detail::name(x);                                                      \
     }                                                                                                          \
     template <class... M>                                                                                      \
-        requires mode_set<M...>                                                                                \
+        requires mode_set<M...> && (EXACT || approximate_allowed<M...>)                                                                                \
     constexpr float name(float x, M... m) noexcept                                                             \
     {                                                                                                          \
         return to_single(name(static_cast<double>(x), m...));                                                  \
     }                                                                                                          \
     template <std::integral I, class... M>                                                                     \
-        requires mode_set<M...>                                                                                \
+        requires mode_set<M...> && (EXACT || approximate_allowed<M...>)                                                                                \
     constexpr double name(I x, M... m) noexcept                                                                \
     {                                                                                                          \
         return name(static_cast<double>(x), m...);                                                             \
@@ -73,20 +69,19 @@
 
 #define WSL_EF_BINARY(name, to_single, EXACT)                                                                  \
     template <class... M>                                                                                      \
-        requires mode_set<M...>                                                                                \
+        requires mode_set<M...> && (EXACT || approximate_allowed<M...>)                                                                                \
     constexpr double name(double x, double y, M...) noexcept                                                   \
     {                                                                                                          \
-        WSL_EF_REFUSE_EXACT(name, EXACT);                                                                      \
         return detail::name(x, y);                                                   \
     }                                                                                                          \
     template <class... M>                                                                                      \
-        requires mode_set<M...>                                                                                \
+        requires mode_set<M...> && (EXACT || approximate_allowed<M...>)                                                                                \
     constexpr float name(float x, float y, M... m) noexcept                                                    \
     {                                                                                                          \
         return to_single(name(static_cast<double>(x), static_cast<double>(y), m...));                          \
     }                                                                                                          \
     template <class A, class B, class... M>                                                                    \
-        requires detail::mixed_arithmetic<A, B> && mode_set<M...>                                              \
+        requires detail::mixed_arithmetic<A, B> && mode_set<M...> && (EXACT || approximate_allowed<M...>)                                              \
     constexpr double name(A x, B y, M... m) noexcept                                                           \
     {                                                                                                          \
         return name(static_cast<double>(x), static_cast<double>(y), m...);                                     \

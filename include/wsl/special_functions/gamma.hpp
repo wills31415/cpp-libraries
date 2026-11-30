@@ -445,8 +445,18 @@ namespace wsl::inline WSL_DEFAULTS::special_functions
     WSL_SF_FUNCTION_1(digamma, detail::to_float)
     WSL_SF_FUNCTION_1(tgamma, detail::tgamma_to_float)
 
-    long double lgamma(long double) = delete;
-    long double tgamma(long double) = delete;
+    template <class... M>
 
-    long double digamma(long double) = delete;
+        requires approximate_allowed<M...>
+
+    long double lgamma(long double, M...) = delete;
+    template <class... M>
+        requires approximate_allowed<M...>
+    long double tgamma(long double, M...) = delete;
+
+    template <class... M>
+
+        requires approximate_allowed<M...>
+
+    long double digamma(long double, M...) = delete;
 }
