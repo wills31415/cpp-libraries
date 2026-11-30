@@ -31,45 +31,42 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   référence) et ses objets-fonctions `meas::reference_measure`, `meas::density`,
   `meas::log_density`, `meas::total_mass`, `meas::reference_measure_t<M>` ; tout le reste est une
   capacité, détectée sur les membres (décisions 53 à 55, #21).
-- Nouveauté : `meas::tensor_power<n>(μ)` et `meas::tensor_power(μ, n)`, puissance tensorielle μ^⊗n
-  (points `std::array` ou `std::vector`) ; densité, log-densité, répartition et survie jointes,
-  moments, entropie, support, tirage (exact si celui de μ l'est), `X(g)`, `X(g, wsl::exact)`.
-- Nouveauté : `meas::product(μ₁, …, μₙ)`, mesure produit (`product_measure`) : points `std::array`
-  (mêmes types) ou `std::tuple` ; référence : produit des références (λ ⊗ λ = λ²) ; mêmes
-  capacités que `tensor_power`, tirage de chaque composante dans l'ordre (mêmes bits que l'ancien
-  `proba::product_measure`).
-- Nouveauté : `meas::pushforward(μ, f)`, mesure image (`pushforward_measure<M, F>`) : application
-  quelconque (tirage seul), `meas::affine({.scale, .shift})` (familles fermées par le
-  membre `X.pushforward(f)`, décision 56 ; composition des images affines),
-  `meas::increasing(f, f⁻¹[, (f⁻¹)'])` et `meas::decreasing` ; mêmes calculs et mêmes tirages que
-  les anciens `proba::affine` et `proba::pushforward`.
-- Nouveauté : `meas::weighted_sum(meas::weighted(w, μ)…)`, somme pondérée (`weighted_sum_measure`) :
-  masse totale, densité, répartition et survie Σ wᵢ fᵢ (un arrondi), référence commune.
-- Nouveauté : `meas::convolution(μ, ν)`, convolution (`convolution_measure`) : identités par la
-  fonction amie cachée `convolution(P, Q)` des lois (décision 56), cumulants, convolution exacte des mesures discrètes, tirage `X(g)` ; mêmes
-  calculs et mêmes tirages que l'ancien `proba::convolution`.
-- Nouveauté : mesures de référence (provisoires, décision 55) `meas::dirac(x)`,
-  `meas::sphere_surface<n>()` et `(n)`, `meas::simplex<n>()` et `(n)`,
-  `meas::symmetric_matrices_measure`, `meas::hermitian_matrices_measure`.
+- Nouveauté : les constructions de mesures. Elles ne définissent que la théorie de la mesure :
+  référence, densité, log-densité, masse totale, support, structure (décision 56). Quand toutes
+  leurs composantes sont des lois, les opérations de probabilités s'y ajoutent par le domaine de
+  `probability` (`<wsl/probability/constructions>`) : `pdf`, `pmf`, `cdf`, `quantile`, moments,
+  entropie, tirage `X(g)` ; `meas::product(N, meas::lebesgue)` n'a ni `cdf` ni tirage.
+  - `meas::tensor_power<n>(μ)` et `meas::tensor_power(μ, n)` : puissance tensorielle μ^⊗n (points
+    `std::array` ou `std::vector`) ; tirage exact si celui de μ l'est.
+  - `meas::product(μ₁, …, μₙ)` (`product_measure`) : points `std::array` (mêmes types) ou
+    `std::tuple` ; tirage de chaque composante dans l'ordre (mêmes bits que l'ancien
+    `proba::product_measure`).
+  - `meas::pushforward(μ, f)` (`pushforward_measure<M, F>`) : application quelconque (tirage seul),
+    `meas::affine({.scale, .shift})` (composition des images affines ; `family()`),
+    `meas::increasing(f, f⁻¹[, (f⁻¹)'])` et `meas::decreasing` ; `image(x)`, `preimage(y)` ; mêmes
+    calculs et mêmes tirages que les anciens `proba::affine` et `proba::pushforward`.
+  - `meas::weighted_sum(meas::weighted(w, μ)…)` (`weighted_sum_measure`) : masse totale et densité
+    Σ wᵢ fᵢ (un arrondi) ; le mélange de lois est `proba::mixture`.
+  - `meas::convolution(μ, ν)` (`convolution_measure`) : cumulants, convolution exacte des mesures
+    discrètes ; mêmes calculs et mêmes tirages que l'ancien `proba::convolution`.
+- Nouveauté : les identités des familles de lois viennent avec la loi (décision 56, règle des
+  opérateurs) : le membre `X.pushforward(f)` (une mesure, ou un `std::optional` pour une identité
+  sous condition) et la fonction amie cachée `convolution(P, Q)`, essayée dans les deux ordres.
 - Nouveauté : la référence d'une construction est la même construction appliquée aux références
   (décision 56), simplifiée quand une forme est connue : f#ν pour une image (Lebesgue ou comptage
   pour une image affine ou monotone de l'un d'eux), Σ νᵢ pour une somme pondérée de références
   différentes (λ + δ₀), ν₁ ∗ ν₂ pour une convolution ; δₓ est sa propre référence.
-- Rupture : périmètre de `meas` (décision 56) : ses constructions ne définissent que la théorie
-  de la mesure (référence, densité, log-densité, masse, support, structure) ; les opérations de
-  probabilités (`pdf`, `pmf`, `cdf`, `quantile`, moments, entropie, tirage, `X(g)`) viennent de
-  `probability` par l'extension de son domaine, quand toutes les composantes sont des lois
-  (`meas::product(N, meas::lebesgue)` n'a plus ni `cdf` ni tirage) ; `pdf` et `pmf` y sont la
-  densité, selon la référence. La somme pondérée n'a plus ni `pdf`, `pmf`, `cdf` ni `ccdf`. Les
-  images exposent `image(x)`, `preimage(y)` et, pour une image affine, `family()`.
-- Nouveauté : λ et le comptage ont une densité 1 par rapport à eux-mêmes.
-- Nouveauté : `meas::density`, `meas::log_density` prennent les étiquettes de mode : exactes pour
-  les mesures de référence (λ, comptage, Dirac, Haar), approchées pour les constructions (un produit
-  de densités arrondies n'est pas l'arrondi correct).
+- Nouveauté : mesures de référence (provisoires, décision 55) `meas::dirac(x)`,
+  `meas::sphere_surface<n>()` et `(n)`, `meas::simplex<n>()` et `(n)`,
+  `meas::symmetric_matrices_measure`, `meas::hermitian_matrices_measure` ; λ et le comptage ont une
+  densité 1 par rapport à eux-mêmes.
 - Nouveauté : contexte en paramètre (décision 56) : `dirac_measure<T, Context>` (la loi de Dirac est
   son contexte de probabilités), `orthogonal_group_haar_measure<V, N, Context>`,
   `unitary_group_haar_measure<V, N, Context>` (mesures de Haar normalisées de O(n), U(n), de
   densité 1) ; égalité et conversions entre contextes.
+- Nouveauté : `meas::density`, `meas::log_density` prennent les étiquettes de mode : exactes pour
+  les mesures de référence (λ, comptage, Dirac, Haar), approchées pour les constructions (un produit
+  de densités arrondies n'est pas l'arrondi correct).
 - Rupture : les mesures de référence sont des objets typés : `meas::lebesgue` est
   `lebesgue_measure<double>{}` ; les étiquettes `counting` et `surface` deviennent
   `counting_measure<T>` et `sphere_surface_measure<T, N>`. La bibliothèque dépend désormais de
@@ -82,10 +79,6 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   (normale et Student multivariées, boule : λⁿ ; sphère : surface ; Dirichlet : simplexe ;
   Wishart, inverse-Wishart, GOE : matrices symétriques ; GUE : matrices hermitiennes). Les lois
   de Haar, sans densité, n'ont pas de mesure de référence.
-- Nouveauté : `total_mass()` (1) sur toutes les lois.
-- Nouveauté : `laws::dirac<T>` (`{.point}`), la loi de Dirac : tirage exact sans consommer le moteur,
-  répartition, quantiles, moments, support ; avec `proba::mixture`, une loi gonflée en zéro (référence
-  δ₀ + λ). La référence d'un mélange est celle de sa somme pondérée.
 - Rupture : `laws::haar_orthogonal` et `laws::haar_unitary` deviennent `laws::uniform_orthogonal_group`
   et `laws::uniform_unitary_group` (alias : écrire `<…>`), contextes de probabilités des mesures de
   Haar normalisées, qui sont leur référence (densité 1) ; mêmes tirages.
@@ -97,6 +90,33 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   ne compile plus sans `wsl::approximate` (les appels internes de la bibliothèque l'écrivent).
   Exactes : les supports, la loi de Dirac, la moyenne et le support des lois uniformes sur O(n).
   Les concepts `has_cdf`, `has_mean`… testent la capacité en approché, quel que soit le défaut.
+- Rupture : `proba::convolution` → `meas::convolution`, `proba::convolution_law<A, B>` →
+  `meas::convolution_measure<A, B>` ; `<wsl/probability/convolution>` disparaît ; les identités
+  `sum_closure(X, Y)` deviennent des fonctions amies cachées `convolution(X, Y)` des lois (normale,
+  Cauchy, Poisson, χ² ; sous condition : gamma, exponentielles, binomiales), et `has_sum_closure`,
+  `sum_closed` disparaissent.
+- Rupture : `proba::mixture` devient un objet-fonction défini comme `normalize ∘ meas::weighted_sum` :
+  `auto M = proba::mixture(meas::weighted(0.3, N), meas::weighted(0.7, G))` (au lieu de
+  `proba::mixture M(proba::weighted(0.3, N), …)`) ; son type est
+  `proba::normalized_measure<meas::weighted_sum_measure<L...>>` (mêmes calculs, mêmes tirages,
+  `base()` rend la somme pondérée) ; `proba::weighted` → `meas::weighted` (membres `weight`,
+  `component`).
+- Rupture : `proba::affine(X, {.scale, .shift})` → `meas::pushforward(X, meas::affine({.scale, .shift}))` ;
+  `proba::affine_image<L>` → `meas::pushforward_measure<L, meas::affine_map>` (accesseur `base()`
+  au lieu de `law()`) ; `proba::pushforward`, `increasing`, `decreasing` → ceux de `meas` (membre
+  statique `is_increasing`) ; `<wsl/probability/affine>` et `<wsl/probability/pushforward>`
+  disparaissent ; les identités `affine_closure(X, a, b)` et `scale_closure(X, c)` fusionnent dans le
+  membre `X.pushforward(meas::affine_map)` des lois (décision 56 : une mesure, ou un
+  `std::optional` pour une identité sous condition) ; `affine_closed` et `scale_closed` sont dans
+  `law.hpp`. La marginale de `multivariate_student_t` est une
+  `meas::pushforward_measure`.
+- Rupture : `proba::product_measure` disparaît au profit de `meas::product` (décision 53) ; les
+  points d'un produit de lois de même type de valeurs sont un `std::array` (et non plus un
+  `std::tuple`) ; `std::get`, les liaisons structurées et les accolades restent valables.
+- Nouveauté : `total_mass()` (1) sur toutes les lois.
+- Nouveauté : `laws::dirac<T>` (`{.point}`), la loi de Dirac : tirage exact sans consommer le moteur,
+  répartition, quantiles, moments, support ; avec `proba::mixture`, une loi gonflée en zéro (référence
+  δ₀ + λ). La référence d'un mélange est celle de sa somme pondérée.
 - Nouveauté : moments rationnels exacts (décision 57, point 2) : sur `wsl::exact` (et par défaut sous
   `WSL_EXACT`), l'arrondi correct de la valeur exacte, calculée en rationnels exacts
   (`detail::exact_rational`, grands entiers) : exponentielle (moyenne, variance), gamma (moyenne,
@@ -118,32 +138,9 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   constructions et variables, en approché.
 - Nouveauté : `<wsl/probability/constructions>` : les règles de probabilités sur les constructions
   de `meas` et l'extension du domaine `proba::domain` (décision 56).
+- Nouveauté : `proba::normalize(μ)` (`normalized_measure<M>`), mesure finie divisée par sa masse.
 - Correction : Weibull, von Mises et Wishart masquaient `log_density` par un outil interne du même
   nom (`meas::log_density` ne compilait pas sur ces lois) ; il devient `log_density_dd`.
-- Rupture : `proba::convolution` → `meas::convolution`, `proba::convolution_law<A, B>` →
-  `meas::convolution_measure<A, B>` ; `<wsl/probability/convolution>` disparaît ; les identités
-  `sum_closure(X, Y)` deviennent des fonctions amies cachées `convolution(X, Y)` des lois (normale,
-  Cauchy, Poisson, χ² ; sous condition : gamma, exponentielles, binomiales), et `has_sum_closure`,
-  `sum_closed` disparaissent.
-- Nouveauté : `proba::normalize(μ)` (`normalized_measure<M>`), mesure finie divisée par sa masse.
-- Rupture : `proba::mixture` devient un objet-fonction défini comme `normalize ∘ meas::weighted_sum` :
-  `auto M = proba::mixture(meas::weighted(0.3, N), meas::weighted(0.7, G))` (au lieu de
-  `proba::mixture M(proba::weighted(0.3, N), …)`) ; son type est
-  `proba::normalized_measure<meas::weighted_sum_measure<L...>>` (mêmes calculs, mêmes tirages,
-  `base()` rend la somme pondérée) ; `proba::weighted` → `meas::weighted` (membres `weight`,
-  `component`).
-- Rupture : `proba::affine(X, {.scale, .shift})` → `meas::pushforward(X, meas::affine({.scale, .shift}))` ;
-  `proba::affine_image<L>` → `meas::pushforward_measure<L, meas::affine_map>` (accesseur `base()`
-  au lieu de `law()`) ; `proba::pushforward`, `increasing`, `decreasing` → ceux de `meas` (membre
-  statique `is_increasing`) ; `<wsl/probability/affine>` et `<wsl/probability/pushforward>`
-  disparaissent ; les identités `affine_closure(X, a, b)` et `scale_closure(X, c)` fusionnent dans le
-  membre `X.pushforward(meas::affine_map)` des lois (décision 56 : une mesure, ou un
-  `std::optional` pour une identité sous condition) ; `affine_closed` et `scale_closed` sont dans
-  `law.hpp`. La marginale de `multivariate_student_t` est une
-  `meas::pushforward_measure`.
-- Rupture : `proba::product_measure` disparaît au profit de `meas::product` (décision 53) ; les
-  points d'un produit de lois de même type de valeurs sont un `std::array` (et non plus un
-  `std::tuple`) ; `std::get`, les liaisons structurées et les accolades restent valables.
 
 ### random
 - Interne : `detail::affine_scaled`, `saturated_sum`, `saturated_difference`, `at_least`, `at_most`
