@@ -47,6 +47,7 @@ env:
 
 jobs:
   changes:
+    timeout-minutes: 10
     name: Chemins modifiés
     runs-on: ubuntu-24.04
     outputs:
@@ -84,7 +85,7 @@ jobs:
           echo "Mode : $mode ; tests : $tests ; paquet : $package"
 
   release:
-    timeout-minutes: 60
+    timeout-minutes: 150
     name: ${{ matrix.compiler.name && format('Release · {0}', matrix.compiler.name) || 'Release' }}
     needs: [changes, references]
     if: needs.changes.outputs.tests == 'true'
@@ -150,6 +151,7 @@ jobs:
         run: printf '%s\n' "$FILES" > "$RUNNER_TEMP/changed.txt"
 
       - name: Configuration
+        timeout-minutes: 10
         run: >
           cmake --preset ${{ matrix.preset }}
           "-DWSL_AFFECTED_BY=${{ runner.temp }}/changed.txt"
@@ -159,13 +161,14 @@ jobs:
           "-DCMAKE_CXX_FLAGS_DEBUG=-g -O1"
 
       - name: Compilation
+        timeout-minutes: 120
         run: |
           set -o pipefail
           ccache -z > /dev/null
           cmake --build --preset ${{ matrix.preset }} 2>&1 | tee "$RUNNER_TEMP/build.log"
 
       - name: Tests
-        timeout-minutes: 30
+        timeout-minutes: 15
         run: >
           ctest --preset ${{ matrix.preset }} -j 4 --no-tests=ignore
           --output-junit "$RUNNER_TEMP/junit.xml"
@@ -208,7 +211,7 @@ jobs:
           key: ccache-${{ matrix.block }}-${{ matrix.compiler.name }}-${{ github.run_id }}
 
   sanitizers:
-    timeout-minutes: 60
+    timeout-minutes: 150
     name: ${{ matrix.compiler.name && format('Sanitizers · {0}', matrix.compiler.name) || 'Sanitizers' }}
     needs: [changes, references]
     if: needs.changes.outputs.tests == 'true'
@@ -229,7 +232,7 @@ jobs:
     steps: *build-steps
 
   fma:
-    timeout-minutes: 60
+    timeout-minutes: 150
     name: ${{ matrix.compiler.name && format('FMA · {0}', matrix.compiler.name) || 'FMA' }}
     needs: [changes, references]
     if: needs.changes.outputs.tests == 'true'
@@ -250,7 +253,7 @@ jobs:
     steps: *build-steps
 
   package:
-    timeout-minutes: 30
+    timeout-minutes: 10
     name: Paquet CMake
     needs: changes
     if: needs.changes.outputs.package == 'true'
@@ -283,7 +286,7 @@ jobs:
   # fusion dans main, il remplit le cache de main (ceux d'une PR ne sont visibles que d'elle).
   # Cache déjà complet : simple consultation, sans checkout (quelques secondes).
   references:
-    timeout-minutes: 30
+    timeout-minutes: 45
     name: Références
     needs: changes
     if: needs.changes.outputs.mode == 'light' || needs.changes.outputs.tests == 'true'
@@ -329,6 +332,7 @@ jobs:
           enableCrossOsArchive: true
 
   synthesis:
+    timeout-minutes: 10
     name: Synthèse
     needs: [changes, release, sanitizers, fma, package, references]
     if: always()
@@ -349,6 +353,7 @@ jobs:
         run: python3 tools/ci/summary.py synthesis --summaries summaries
 
   publication:
+    timeout-minutes: 10
     name: Publication
     needs: [changes]
     if: needs.changes.outputs.mode == 'publish'

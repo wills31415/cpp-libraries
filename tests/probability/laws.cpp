@@ -1,3 +1,4 @@
+// Délai : 720
 // Lois de wsl::random : concept et attributs, paramètres, valeurs exactes,
 // cas extrêmes, lois vérifiées statistiquement (graines fixes), adaptateur vers
 // <random>, empreintes des tirages.

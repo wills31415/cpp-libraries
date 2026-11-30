@@ -1,3 +1,4 @@
+// Délai : 300
 // Processus de wsl::random en temps continu (option B : exacts point par point) : sommes
 // paresseuses exactes (contrôle par raffinement), brownien, pont, Ornstein–Uhlenbeck,
 // brownien géométrique, Poisson (homogène, inhomogène, composé), chaîne de Markov en temps

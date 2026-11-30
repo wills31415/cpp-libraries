@@ -1,3 +1,4 @@
+// Délai : 180
 // Processus de wsl::random en temps discret : loi catégorielle exacte, vues paresseuses
 // (contrat de reproductibilité), marches, chaînes de Markov, urnes de Pólya, restaurant
 // chinois ; χ² contre les lois exactes (graines fixes), empreintes.

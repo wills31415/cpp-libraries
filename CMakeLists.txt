@@ -332,7 +332,14 @@ if(WSL_BUILD_TESTS)
                 set(labels properties)
             endif()
         endif()
-        set_tests_properties(${test} PROPERTIES LABELS "${labels}")
+        # Délai (design/ci-incidents.md) : 120 s, ou celui que le fichier déclare
+        # (« // Délai : N », en secondes), au moins trois fois sa pire durée mesurée en CI.
+        file(STRINGS ${source} declared_timeout LIMIT_COUNT 1 ENCODING UTF-8 REGEX "^// Délai : [0-9]+$")
+        string(REGEX REPLACE "^// Délai : " "" timeout "${declared_timeout}")
+        if(timeout STREQUAL "")
+            set(timeout 120)
+        endif()
+        set_tests_properties(${test} PROPERTIES LABELS "${labels}" TIMEOUT ${timeout})
     endforeach()
 
     # Contrôle des inclusions (décision 31) : chaque #include <wsl/…> d'un en-tête relève
@@ -340,7 +347,7 @@ if(WSL_BUILD_TESTS)
     add_test(NAME infrastructure.includes
              COMMAND ${CMAKE_COMMAND} -DDATA=${PROJECT_BINARY_DIR}/libraries.txt
                      -DINCLUDE=${PROJECT_SOURCE_DIR}/include -P ${PROJECT_SOURCE_DIR}/cmake/check_includes.cmake)
-    set_tests_properties(infrastructure.includes PROPERTIES LABELS properties)
+    set_tests_properties(infrastructure.includes PROPERTIES LABELS properties TIMEOUT 120)
 
     wsl_is_tested(special_functions special_tested)
     wsl_is_tested(probability random_tested)
@@ -506,7 +513,7 @@ if(WSL_BUILD_EXAMPLES)
             OUTPUT_NAME ${name}
             RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/examples/${directory})
         add_test(NAME ${example} COMMAND ${example})
-        set_tests_properties(${example} PROPERTIES LABELS example)
+        set_tests_properties(${example} PROPERTIES LABELS example TIMEOUT 120)
     endforeach()
 endif()
 

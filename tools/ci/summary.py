@@ -81,7 +81,7 @@ def read_tests(junit):
     return tests
 
 
-def labels_of(build_dir):
+def test_properties(build_dir):
     if not build_dir:
         return {}
     try:
@@ -93,8 +93,24 @@ def labels_of(build_dir):
     for test in data.get("tests", []):
         for prop in test.get("properties", []):
             if prop.get("name") == "LABELS":
-                result[test["name"]] = " ".join(prop.get("value", []))
+                result.setdefault(test["name"], {})["labels"] = " ".join(prop.get("value", []))
+            elif prop.get("name") == "TIMEOUT":
+                result.setdefault(test["name"], {})["timeout"] = float(prop.get("value", 0))
     return result
+
+
+def slow_tests(tests, properties):
+    """Tests qui ont pris plus de la moitié de leur délai : à consigner, délai à relever."""
+    slow = []
+    for t in tests:
+        timeout = properties.get(t["name"], {}).get("timeout")
+        if t["status"] == "ok" and timeout and t["time"] > timeout / 2:
+            source = WORKSPACE / "tests" / (t["name"].replace(".", "/") + ".cpp")
+            message = (f"{t['name']} : {duration(t['time'])}, plus de la moitié de son délai "
+                       f"({duration(timeout)}) ; relever « // Délai : » et consigner (design/ci-incidents.md)")
+            annotate("warning", source, 1, message)
+            slow.append(message)
+    return slow
 
 
 def failure_detail(test):
@@ -143,7 +159,8 @@ def job(args):
     restored = [m["name"] for m in REFERENCES.finditer(log) if m["what"] == "restaurées"]
     computed = [f"{m['name']} ({duration(m['seconds'])})" for m in REFERENCES.finditer(log) if m["seconds"]]
     tests = read_tests(args.junit)
-    labels = labels_of(args.build_dir)
+    properties = test_properties(args.build_dir)
+    slow = slow_tests(tests, properties)
     failed = [t for t in tests if t["status"] == "fail"]
     errors = [d for d in diagnostics if d[2] != "warning"]
     ok = bool(tests) and not failed and not errors if not args.allow_empty else not failed and not errors
@@ -168,14 +185,18 @@ def job(args):
     if details:
         lines.append("")
         lines += [f"- ✗ **{d['test']}** : {d['detail']}" for d in details]
+    if slow:
+        lines.append("")
+        lines += [f"- ⚠ {message}" for message in slow]
     if tests:
         lines += ["", "| Test | Étiquettes | Durée | |", "|---|---|---|---|"]
         mark = {"ok": "✓", "fail": "✗", "skip": "—"}
         for t in sorted(tests, key=lambda t: (t["status"] != "fail", t["name"])):
-            lines.append(f"| {t['name']} | {labels.get(t['name'], '')} | {duration(t['time'])} | {mark[t['status']]} |")
+            lines.append(f"| {t['name']} | {properties.get(t['name'], {}).get('labels', '')} | {duration(t['time'])} | {mark[t['status']]} |")
     if args.brief:
         brief = [f"{args.name} : {'✓' if ok else '✗'} {passed} tests sur {len(tests)}"]
         brief += [f"  ✗ {d['test']} : {d['detail']}" for d in details]
+        brief += [f"  ⚠ {message}" for message in slow]
         print("\n".join(brief))
     else:
         output("\n".join(lines))
