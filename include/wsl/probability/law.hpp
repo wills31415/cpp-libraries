@@ -258,6 +258,15 @@ namespace wsl::inline WSL_DEFAULTS::probability
     template <class L>
     concept real_law = has_support<L> && std::floating_point<typename L::value_type>;
 
+    // Familles fermées par image affine (identité toujours vraie) ou par changement d'échelle
+    // positif (vraie sous condition) : le membre X.pushforward(meas::affine_map) (décision 56).
+    template <class L>
+    concept affine_closed = real_law<L> && requires(L const& X, measure_theory::affine_map f) {
+        { X.pushforward(f) } -> std::same_as<L>;
+    };
+    template <class L>
+    concept scale_closed = real_law<L> && measure_theory::detail::conditionally_pushforward_closed<L, measure_theory::affine_map>;
+
     // Constantes.
     template <class L> concept has_mean = requires(L const& law) { wsl::probability::mean(law); };
     template <class L> concept has_variance = requires(L const& law) { wsl::probability::variance(law); };

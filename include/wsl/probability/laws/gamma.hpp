@@ -27,6 +27,7 @@
 // ziggourat ; a < 1 : G(a + 1) U^{1/a}.
 
 #include <wsl/probability/laws/basic.hpp>
+#include <wsl/probability/laws/exponential.hpp>
 #include <wsl/random/detail/arithmetic.hpp>
 #include <wsl/random/detail/lazy.hpp>
 #include <wsl/random/detail/rational.hpp>
@@ -341,24 +342,30 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(y > 0 ? detail::rounded(X.lambda_.per(detail::normalized(y, 0.0))) : 0.0);
         }
 
-        // Identité de l'algèbre (voir sum.hpp) : gamma(a, λ) + gamma(b, λ) = gamma(a + b, λ), dans
-        // la paramétrisation de X ; vide si les intensités diffèrent.
-        friend constexpr std::optional<gamma> sum_closure(gamma const& X, gamma const& Y) noexcept
+        // Identités de l'algèbre (décision 56) : gamma(a, λ) ∗ gamma(b, λ) = gamma(a + b, λ), dans la
+        // paramétrisation de X, et E(λ) = gamma(1, λ) ; vide si les intensités diffèrent. c X,
+        // c > 0 sans translation, est gamma(a, λ/c), λ/c exact ; vide si son dénominateur dépasse
+        // 2^53, ou sinon.
+        friend constexpr std::optional<gamma> convolution(gamma const& X, gamma const& Y) noexcept
         {
             auto const a = static_cast<T>(double(X.shape_) + double(Y.shape_));
             if (!(X.lambda_ == Y.lambda_) || !detail::is_finite(a))
                 return std::nullopt;
             return gamma(a, X.lambda_);
         }
-
-        // Identité de l'algèbre (voir closures.hpp) : c X, c > 0, est gamma(a, λ/c), λ/c exact ;
-        // vide si son dénominateur dépasse 2^53.
-        friend constexpr std::optional<gamma> scale_closure(gamma const& X, double c) noexcept
+        friend constexpr std::optional<gamma> convolution(gamma const& X, exponential<T> const& Y) noexcept
         {
-            auto const l = X.lambda_.divided(c);
+            auto const [r, s] = detail::parameters_of(Y.exact_rate());
+            return convolution(X, gamma({.rate = r, .scale = s, .shape = T(1)}));
+        }
+        constexpr std::optional<gamma> pushforward(measure_theory::affine_map f) const noexcept
+        {
+            if (!(f.shift == 0 && f.scale > 0))
+                return std::nullopt;
+            auto const l = lambda_.divided(f.scale);
             if (!l)
                 return std::nullopt;
-            return gamma(X.shape_, *l);
+            return gamma(shape_, *l);
         }
 
         friend constexpr bool operator==(gamma const& a, gamma const& b) noexcept

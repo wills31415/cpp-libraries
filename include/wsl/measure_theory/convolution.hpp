@@ -10,8 +10,8 @@
 // convolution(P, P) est la loi de la somme de deux copies indépendantes (celle de 2X
 // seulement pour une loi stable). Différence : convolution(P, pushforward(Q, affine({.scale = -1}))).
 //
-// Identités, par la fonction sum_closure(X, Y) trouvée par ADL (celles des lois de probability :
-// <wsl/probability/closures>) :
+// Identités (décision 56), par la fonction amie cachée convolution(X, Y) des mesures (pairs :
+// règle des opérateurs de la bibliothèque standard), essayée dans les deux ordres :
 //   - rendant une mesure : toujours vraie, la convolution est de ce type (normale + normale,
 //     Cauchy + Cauchy, Poisson + Poisson, χ² + χ²), paramètres arrondis une fois ;
 //   - rendant std::optional<R> : vraie sous condition (gamma + gamma de même intensité,
@@ -61,14 +61,35 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
             using type = R;
         };
 
-        // Identités de la somme, trouvées par ADL.
+        // Identités de la somme (décision 56) : la fonction amie cachée convolution(P, Q) des deux
+        // mesures, trouvée par ADL, dans un ordre ou dans l'autre ; elle rend une mesure (identité
+        // toujours vraie) ou un std::optional (vraie sous condition).
+        namespace identities
+        {
+            void convolution() = delete;                                    // pilule empoisonnée : ADL seule
+
+            template <class M1, class M2>
+            concept direct = requires(M1 const& x, M2 const& y) { convolution(x, y); };
+            template <class M1, class M2>
+            concept reversed = !direct<M1, M2> && requires(M1 const& x, M2 const& y) { convolution(y, x); };
+
+            template <class M1, class M2>
+                requires direct<M1, M2> || reversed<M1, M2>
+            constexpr auto of(M1 const& x, M2 const& y)
+            {
+                if constexpr (direct<M1, M2>)
+                    return convolution(x, y);
+                else
+                    return convolution(y, x);
+            }
+        }
         template <class M1, class M2>
-        concept has_sum_closure = requires(M1 const& x, M2 const& y) { sum_closure(x, y); };
+        concept has_convolution_identity = identities::direct<M1, M2> || identities::reversed<M1, M2>;
         template <class M1, class M2>
-        using sum_closure_t = decltype(sum_closure(std::declval<M1 const&>(), std::declval<M2 const&>()));
+        using convolution_identity_t = decltype(identities::of(std::declval<M1 const&>(), std::declval<M2 const&>()));
         // Identité toujours vraie : la convolution est de ce type.
         template <class M1, class M2>
-        concept sum_closed = has_sum_closure<M1, M2> && measure<sum_closure_t<M1, M2>>;
+        concept convolution_closed = has_convolution_identity<M1, M2> && measure<convolution_identity_t<M1, M2>>;
 
         template <class A, class B>
         struct family_of
@@ -76,10 +97,10 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
             using type = void;
         };
         template <class A, class B>
-            requires has_sum_closure<A, B>
+            requires has_convolution_identity<A, B>
         struct family_of<A, B>
         {
-            using type = typename optional_value<sum_closure_t<A, B>>::type;
+            using type = typename optional_value<convolution_identity_t<A, B>>::type;
         };
 
         // Exact pour deux mesures discrètes à tirage exact.
@@ -129,7 +150,7 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         constexpr convolution_measure(M1 const& x, M2 const& y) : x_(x), y_(y)
         {
             if constexpr (has_family)
-                family_ = sum_closure(x_, y_);
+                family_ = detail::identities::of(x_, y_);
         }
 
         constexpr M1 const& first() const noexcept { return x_; }
@@ -382,8 +403,8 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
                 requires std::same_as<typename M1::value_type, typename M2::value_type> && std::is_arithmetic_v<typename M1::value_type>
             constexpr auto operator()(M1 const& x, M2 const& y) const
             {
-                if constexpr (sum_closed<M1, M2>)
-                    return sum_closure(x, y);
+                if constexpr (convolution_closed<M1, M2>)
+                    return identities::of(x, y);
                 else
                     return convolution_measure<M1, M2>(x, y);
             }

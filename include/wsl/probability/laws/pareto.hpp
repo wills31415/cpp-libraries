@@ -22,6 +22,7 @@
 #include <wsl/random/detail/float_math.hpp>
 
 #include <limits>
+#include <optional>
 #include <random>
 #include <stdexcept>
 
@@ -177,6 +178,18 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto const& X = *this;
             double const e = detail::native_sample(exponential<double>({.rate = 1.0}), g);
             return static_cast<T>(detail::sd::unfused_mul(double(X.xm_), wsl::random::detail::pm::exp(e / double(X.alpha_))));
+        }
+
+        // Identité de l'algèbre (décision 56) : c X (c > 0, sans translation) reste dans la
+        // famille, échelle c·s arrondie une fois ; vide sinon.
+        constexpr std::optional<pareto> pushforward(measure_theory::affine_map f) const noexcept
+        {
+            if (!(f.shift == 0 && f.scale > 0))
+                return std::nullopt;
+            auto const l = static_cast<T>(detail::sd::unfused_mul(double(scale()), f.scale));
+            if (!(l > 0) || !detail::is_finite(l))
+                return std::nullopt;
+            return pareto({.scale = l, .shape = shape()});
         }
 
         friend constexpr bool operator==(pareto const&, pareto const&) = default;

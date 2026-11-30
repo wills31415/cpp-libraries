@@ -7,7 +7,6 @@
 // sous-domaine wsl::probability::stochastic_processes.
 
 #include <wsl/probability/law.hpp>
-#include <wsl/probability/closures.hpp>
 #include <wsl/probability/laws/arcsine.hpp>
 #include <wsl/probability/laws/basic.hpp>
 #include <wsl/probability/laws/beta.hpp>

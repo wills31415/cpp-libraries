@@ -24,6 +24,7 @@
 #include <wsl/random/detail/float_math.hpp>
 
 #include <limits>
+#include <optional>
 #include <random>
 #include <stdexcept>
 
@@ -190,6 +191,19 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         {
             auto const& X = *this;
             return static_cast<T>(wsl::random::detail::pm::exp(double(X.mu_) + detail::sd::unfused_mul(double(X.sigma_), detail::ziggurat_normal(g))));
+        }
+
+        // Identité de l'algèbre (décision 56) : c e^Y = e^{Y + log c} (c > 0, sans translation),
+        // μ + log c arrondi une fois ; vide sinon.
+        constexpr std::optional<lognormal> pushforward(measure_theory::affine_map f) const noexcept
+        {
+            if (!(f.shift == 0 && f.scale > 0))
+                return std::nullopt;
+            auto const m = detail::sum({double(log_mean()), 0.0}, detail::log_precise(f.scale));
+            auto const mu = static_cast<T>(m.hi + m.lo);
+            if (!detail::is_finite(mu))
+                return std::nullopt;
+            return lognormal({.log_mean = mu, .log_stddev = log_stddev()});
         }
 
         friend constexpr bool operator==(lognormal const&, lognormal const&) = default;

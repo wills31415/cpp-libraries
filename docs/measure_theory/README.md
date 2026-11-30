@@ -64,9 +64,10 @@ meas::pushforward(N, meas::increasing(f, f_inverse, f_inverse_derivative))   // 
 meas::pushforward(N, [](double x) { return x * x; })            // tirage seul
 ```
 
-Une famille fermée par image affine le déclare par `affine_closure(X, a, b)`, par changement
-d'échelle par `scale_closure(X, c)` (fonctions libres trouvées par ADL ; celles des lois de
-`probability` sont dans `<wsl/probability/closures>`). Référence de l'image affine ou monotone :
+Une famille fermée le déclare par le membre `X.pushforward(f)`, qui rend une mesure (identité
+toujours vraie : `a·N + b` est une normale) ou un `std::optional` (vraie sous condition :
+changement d'échelle positif de l'exponentielle, de la gamma…) ; règle des opérateurs de la
+bibliothèque standard (décision 56) : un objet principal et des paramètres, donc un membre. Référence de l'image affine ou monotone :
 Lebesgue (ou le comptage) si μ en a ; l'image elle-même pour une application quelconque.
 
 `meas::weighted_sum(meas::weighted(w₁, μ₁), …)` : la somme pondérée Σ wᵢ μᵢ (poids >= 0), de masse
@@ -75,6 +76,7 @@ Lebesgue (ou le comptage) si μ en a ; l'image elle-même pour une application q
 `proba::normalize`, c'est un mélange (`proba::mixture`, de même type).
 
 `meas::convolution(μ, ν)` : μ ∗ ν, l'image de μ ⊗ ν par la somme (pour des lois, la loi de X + Y,
-X et Y indépendantes). Familles reconnues par `sum_closure(X, Y)` (ADL : normale, Cauchy, Poisson,
-χ² ; sous condition : gamma, exponentielles, binomiales) ; sinon `convolution_measure` : cumulants,
+X et Y indépendantes). Familles reconnues par la fonction amie cachée `convolution(X, Y)` (deux mesures pairs : règle des
+opérateurs ; normale, Cauchy, Poisson, χ² ; sous condition : gamma, exponentielles, binomiales),
+essayée dans les deux ordres ; sinon `convolution_measure` : cumulants,
 convolution exacte des mesures discrètes (masse, répartition, quantile), tirage x + y.

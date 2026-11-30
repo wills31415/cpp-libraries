@@ -26,11 +26,15 @@
 #include <wsl/random/detail/float_math.hpp>
 
 #include <limits>
+#include <optional>
 #include <random>
 #include <stdexcept>
 
 namespace wsl::inline WSL_DEFAULTS::probability::laws
 {
+    template <law_real T>
+    class gamma;                                                            // E ∗ E (laws/gamma.hpp, inclus à la fin)
+
     template <law_real T = double>
     class exponential : public law_interface
     {
@@ -200,6 +204,26 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(X.rate_ != 0 ? e / X.rate_ : detail::rounded(X.per_lambda(detail::normalized(e, 0.0))));
         }
 
+        // Identités de l'algèbre (décision 56) : c X (c > 0, sans translation) est E(λ/c), λ/c
+        // exact ; vide sinon. E(λ) ∗ E(λ) = gamma(2, λ) (même intensité exacte), vide sinon.
+        constexpr std::optional<exponential> pushforward(measure_theory::affine_map f) const noexcept
+        {
+            if (!(f.shift == 0 && f.scale > 0))
+                return std::nullopt;
+            auto const l = exact_rate().divided(f.scale);
+            if (!l)
+                return std::nullopt;
+            auto const [r, s] = detail::parameters_of(*l);
+            return exponential({.rate = r, .scale = s});
+        }
+        friend constexpr std::optional<gamma<T>> convolution(exponential const& X, exponential const& Y) noexcept
+        {
+            if (!(X.exact_rate() == Y.exact_rate()))
+                return std::nullopt;
+            auto const [r, s] = detail::parameters_of(X.exact_rate());
+            return gamma<T>({.rate = r, .scale = s, .shape = T(2)});
+        }
+
         friend constexpr bool operator==(exponential const& a, exponential const& b) noexcept { return a.lambda_ == b.lambda_; }
 
     private:
@@ -227,3 +251,5 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         double rate_ = 0;                                                   // λ s'il est un double (sinon 0)
     };
 }
+
+#include <wsl/probability/laws/gamma.hpp>

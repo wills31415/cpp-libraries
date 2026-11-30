@@ -170,6 +170,19 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(detail::affine_scaled(X.x0_, negative, t));
         }
 
+        // Identité de l'algèbre (décision 56) : a X + b est dans la famille ; position a·x₀ + b
+        // et échelle |a|·s arrondies une fois.
+        constexpr cauchy pushforward(measure_theory::affine_map f) const
+        {
+            return cauchy({.location = static_cast<T>(detail::linear(f.scale, double(location()), f.shift)),
+                         .scale = static_cast<T>(detail::sd::unfused_mul(detail::magnitude(f.scale), double(scale())))});
+        }
+        // C(x₁, s₁) ∗ C(x₂, s₂) = C(x₁ + x₂, s₁ + s₂).
+        friend constexpr cauchy convolution(cauchy const& X, cauchy const& Y)
+        {
+            return cauchy({.location = static_cast<T>(double(X.location()) + double(Y.location())), .scale = static_cast<T>(double(X.scale()) + double(Y.scale()))});
+        }
+
         friend constexpr bool operator==(cauchy const&, cauchy const&) = default;
 
     private:

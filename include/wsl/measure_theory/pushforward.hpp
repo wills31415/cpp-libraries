@@ -9,13 +9,13 @@
 //   meas::pushforward(N, [](double x) { return x * x; })            // tirage seul
 //
 // - Application quelconque : tirage f(x) seul ; la mesure image est sa propre référence.
-// - Application affine x ↦ a x + b (meas::affine, a ≠ 0) d'une mesure réelle : une famille
-//   fermée le déclare par affine_closure(X, a, b) -> L (normale, Cauchy, Laplace, logistique,
-//   uniforme), fermée par changement d'échelle positif par scale_closure(X, c) ->
-//   std::optional<L> (exponentielle, gamma, Weibull, Pareto, log-normale) : fonctions libres
-//   trouvées par ADL (identités, que toute loi peut fournir). Avec affine_closure, a·X + b est
-//   une loi de la famille, paramètres arrondis une fois ; avec scale_closure, aX garde ce type
-//   mais toutes ses fonctions sont celles de la loi de la famille. Sinon, composition : densité
+// - Identités (décision 56) : une famille fermée le déclare par le membre μ.pushforward(f), qui
+//   rend une mesure (toujours vraie : a·N + b est une normale, paramètres arrondis une fois ;
+//   Cauchy, Laplace, logistique, uniforme) ou std::optional<M> (vraie sous condition : c X, c > 0,
+//   pour l'exponentielle, la gamma, Weibull, Pareto, la log-normale ; l'image garde alors son
+//   type, mais toutes ses fonctions sont celles de la loi de la famille).
+// - Application affine x ↦ a x + b (meas::affine, a ≠ 0) d'une mesure réelle, sans identité
+//   toujours vraie : composition : densité
 //   f(z)/|a|, z = (y − b)/a arrondi une fois ; répartition et survie échangées si a < 0 ;
 //   quantile a·Q(p) + b (ou a·cQ(p) + b), un arrondi ; moments transformés. Une image affine se
 //   compose : a'(aX + b) + b' = (a'a)X + (a'b + b'), coefficients arrondis une fois.
@@ -89,44 +89,17 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         {
         };
 
-        // a x + b, arrondi une fois (x, a quelconques ; infinis et NaN propagés).
-        constexpr double linear(double a, double x, double b) noexcept
-        {
-            if (b == 0)
-                return rd::sd::unfused_mul(a, x);
-            if (a == 0 || x == 0)
-                return b;
-            if (!rd::is_finite(a) || !rd::is_finite(x))
-                return rd::sd::unfused_mul(a, x) + b;
-            bool const negative = (a < 0) != (x < 0);
-            return rd::affine_scaled(b, negative, rd::normalized(rd::magnitude(a), 0.0) * rd::normalized(rd::magnitude(x), 0.0));
-        }
 
-        // (y − b)/a, arrondi une fois.
-        constexpr double unshift(double y, double b, double a) noexcept
-        {
-            if (!rd::is_finite(y))
-                return y / a;
-            auto const [d, e] = rd::sd::two_sum(y, -b);
-            if (!rd::is_finite(d))                                          // y − b déborde
-                return y / a - b / a;
-            if (d == 0)
-                return 0.0;
-            bool const negative = (d < 0) != (a < 0);
-            double const r = rd::rounded(rd::normalized(rd::magnitude(d), d < 0 ? -e : e) / rd::magnitude(a));
-            return negative ? -r : r;
-        }
-
-        // Identités d'une famille, trouvées par ADL.
-        template <class M>
-        concept affine_closed = requires(M const& X) {
-            { affine_closure(X, 1.0, 0.0) } -> std::same_as<M>;
+        // Identités d'une famille (décision 56) : le membre μ.pushforward(f), qui rend une mesure
+        // (identité toujours vraie) ou std::optional<M> (vraie sous condition).
+        template <class M, class F>
+        concept pushforward_closed = requires(M const& m, F const& f) {
+            { m.pushforward(f) } -> measure;
         };
-        template <class M>
-        concept scale_closed = requires(M const& X) {
-            { scale_closure(X, 1.0) } -> std::same_as<std::optional<M>>;
+        template <class M, class F>
+        concept conditionally_pushforward_closed = requires(M const& m, F const& f) {
+            { m.pushforward(f) } -> std::same_as<std::optional<M>>;
         };
-
         template <class R>
         inline constexpr bool is_lebesgue = false;
         template <class T>
@@ -233,9 +206,8 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         {
             if (!(a_ != 0) || !detail::rd::is_finite(a_) || !detail::rd::is_finite(b_))
                 throw std::domain_error("wsl::measure_theory::pushforward : il faut scale non nul et shift fini");
-            if constexpr (detail::scale_closed<M>)
-                if (b_ == 0 && a_ > 0)
-                    family_ = scale_closure(m_, a_);
+            if constexpr (detail::conditionally_pushforward_closed<M, affine_map>)
+                family_ = m_.pushforward(affine_map{a_, b_});
         }
 
         constexpr M const& base() const noexcept { return m_; }
@@ -255,21 +227,21 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
 
         constexpr value_type mean() const noexcept requires requires(M const& m) { m.mean(); }
         {
-            if constexpr (detail::scale_closed<M>)
+            if constexpr (detail::conditionally_pushforward_closed<M, affine_map>)
                 if (family_)
                     return family_->mean();
             return image(m_.mean());
         }
         constexpr value_type median() const noexcept requires requires(M const& m) { m.median(); }
         {
-            if constexpr (detail::scale_closed<M>)
+            if constexpr (detail::conditionally_pushforward_closed<M, affine_map>)
                 if (family_)
                     return family_->median();
             return image(m_.median());
         }
         constexpr value_type mode() const noexcept requires requires(M const& m) { m.mode(); }
         {
-            if constexpr (detail::scale_closed<M>)
+            if constexpr (detail::conditionally_pushforward_closed<M, affine_map>)
                 if (family_)
                     return family_->mode();
             return image(m_.mode());
@@ -277,7 +249,7 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         // a² v, arrondi une fois.
         constexpr value_type variance() const noexcept requires requires(M const& m) { m.variance(); }
         {
-            if constexpr (detail::scale_closed<M>)
+            if constexpr (detail::conditionally_pushforward_closed<M, affine_map>)
                 if (family_)
                     return family_->variance();
             double const v = m_.variance();
@@ -295,7 +267,7 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         // H + log|a|.
         constexpr value_type entropy() const noexcept requires requires(M const& m) { m.entropy(); }
         {
-            if constexpr (detail::scale_closed<M>)
+            if constexpr (detail::conditionally_pushforward_closed<M, affine_map>)
                 if (family_)
                     return family_->entropy();
             auto const h = detail::rd::sum({double(m_.entropy()), 0.0}, detail::rd::log_precise(detail::rd::magnitude(a_)));
@@ -304,7 +276,7 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
 
         constexpr value_type pdf(value_type y) const noexcept requires requires(M const& m, value_type x) { m.pdf(x); }
         {
-            if constexpr (detail::scale_closed<M>)
+            if constexpr (detail::conditionally_pushforward_closed<M, affine_map>)
                 if (family_)
                     return family_->pdf(y);
             double const f = m_.pdf(preimage(y));
@@ -312,7 +284,7 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         }
         constexpr value_type log_pdf(value_type y) const noexcept requires requires(M const& m, value_type x) { m.log_pdf(x); }
         {
-            if constexpr (detail::scale_closed<M>)
+            if constexpr (detail::conditionally_pushforward_closed<M, affine_map>)
                 if (family_)
                     return family_->log_pdf(y);
             auto const la = detail::rd::log_precise(detail::rd::magnitude(a_));
@@ -325,7 +297,7 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         // P(aX + b <= y) = P(X <= z) si a > 0, P(X >= z) sinon (loi continue).
         constexpr value_type cdf(value_type y) const noexcept requires requires(M const& m, value_type x) { m.cdf(x); m.ccdf(x); }
         {
-            if constexpr (detail::scale_closed<M>)
+            if constexpr (detail::conditionally_pushforward_closed<M, affine_map>)
                 if (family_)
                     return family_->cdf(y);
             auto const z = preimage(y);
@@ -333,7 +305,7 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         }
         constexpr value_type ccdf(value_type y) const noexcept requires requires(M const& m, value_type x) { m.cdf(x); m.ccdf(x); }
         {
-            if constexpr (detail::scale_closed<M>)
+            if constexpr (detail::conditionally_pushforward_closed<M, affine_map>)
                 if (family_)
                     return family_->ccdf(y);
             auto const z = preimage(y);
@@ -342,14 +314,14 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
 
         constexpr value_type quantile(double p) const requires requires(M const& m) { m.quantile(p); m.cquantile(p); }
         {
-            if constexpr (detail::scale_closed<M>)
+            if constexpr (detail::conditionally_pushforward_closed<M, affine_map>)
                 if (family_)
                     return family_->quantile(p);
             return image(a_ > 0 ? m_.quantile(p) : m_.cquantile(p));
         }
         constexpr value_type cquantile(double q) const requires requires(M const& m) { m.quantile(q); m.cquantile(q); }
         {
-            if constexpr (detail::scale_closed<M>)
+            if constexpr (detail::conditionally_pushforward_closed<M, affine_map>)
                 if (family_)
                     return family_->cquantile(q);
             return image(a_ > 0 ? m_.cquantile(q) : m_.quantile(q));
@@ -379,7 +351,7 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
 
         M m_;
         double a_, b_;
-        std::optional<M> family_;                                           // aX dans la famille (scale_closure)
+        std::optional<M> family_;                                           // l'image dans la famille, quand l'identité tient
     };
 
     // -----------------------------------------------------------------------
@@ -480,18 +452,14 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
             template <measure M, class F>
             constexpr auto operator()(M const& m, F f) const
             {
-                if constexpr (std::same_as<F, affine_map> && std::floating_point<typename M::value_type>)
-                {
+                if constexpr (std::same_as<F, affine_map>)
                     if (!(f.scale != 0) || !rd::is_finite(f.scale) || !rd::is_finite(f.shift))
                         throw std::domain_error("wsl::measure_theory::pushforward : il faut scale non nul et shift fini");
-                    if constexpr (affine_closed<M>)
-                        return affine_closure(m, f.scale, f.shift);
-                    else if constexpr (requires { typename M::affine_base; })
-                        return pushforward_measure<typename M::affine_base, affine_map>(
-                            m.base(), {.scale = rd::sd::unfused_mul(f.scale, m.scale()), .shift = linear(f.scale, m.shift(), f.shift)});
-                    else
-                        return pushforward_measure<M, affine_map>(m, f);
-                }
+                if constexpr (pushforward_closed<M, F>)
+                    return m.pushforward(f);
+                else if constexpr (std::same_as<F, affine_map> && std::floating_point<typename M::value_type> && requires { typename M::affine_base; })
+                    return pushforward_measure<typename M::affine_base, affine_map>(
+                        m.base(), {.scale = rd::sd::unfused_mul(f.scale, m.scale()), .shift = linear(f.scale, m.shift(), f.shift)});
                 else
                     return pushforward_measure<M, F>(m, std::move(f));
             }
