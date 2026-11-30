@@ -19,8 +19,8 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 - Nouveauté : sommes exactes (décision 52, #67) : `sum(x, wsl::exact)`, `sum(j, wsl::exact)(…)`
   (produits de deux facteurs sans erreur, un seul arrondi, indépendantes de l'ordre) ;
   `sum(j, wsl::approximate)(…)`, `prod(x, wsl::approximate)`, `prod(j, wsl::approximate)(…)`.
-- Rupture (sous `WSL_EXACT` seulement) : `sum(x)` et `sum(j)(…)` y sont exactes ; une contraction
-  implicite y est refusée (écrire la somme), comme `prod` sans `wsl::approximate`.
+- Rupture (sous `WSL_EXACT` seulement) : toutes les sommes de flottants y sont exactes, contractions
+  implicites comprises (`y[i] = A[i, j] * x[j]`), et plus lentes ; `prod` y exige `wsl::approximate`.
 - Rupture (sous `WSL_EXACT` seulement) : les fonctions suivent le défaut du projet ; `exp(x)` y est
   correctement arrondie, et `erf(x)` ou `asin(x)` ne compilent plus sans `wsl::approximate`.
 
