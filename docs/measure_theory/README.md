@@ -73,3 +73,8 @@ Lebesgue (ou le comptage) si μ en a ; l'image elle-même pour une application q
 Σ wᵢ μᵢ(E) ; densité, répartition et survie Σ wᵢ fᵢ quand les composantes ont la même référence
 (sinon, la somme est sa propre référence, sans densité). Pas de tirage : normalisée par
 `proba::normalize`, c'est un mélange (`proba::mixture`, de même type).
+
+`meas::convolution(μ, ν)` : μ ∗ ν, l'image de μ ⊗ ν par la somme (pour des lois, la loi de X + Y,
+X et Y indépendantes). Familles reconnues par `sum_closure(X, Y)` (ADL : normale, Cauchy, Poisson,
+χ² ; sous condition : gamma, exponentielles, binomiales) ; sinon `convolution_measure` : cumulants,
+convolution exacte des mesures discrètes (masse, répartition, quantile), tirage x + y.

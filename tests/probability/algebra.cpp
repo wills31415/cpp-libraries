@@ -331,24 +331,24 @@ int main()
 
     // ---- Sommes indépendantes ------------------------------------------------------
     {
-        static_assert(std::is_same_v<decltype(wr::convolution(wr::normal({.mean = 1.0, .stddev = 3.0}), wr::normal({.mean = 2.0, .stddev = 4.0}))), wr::normal<>>);
-        static_assert(std::is_same_v<decltype(wr::convolution(wr::poisson({.mean = 1.0}), wr::poisson({.mean = 2.0}))), wr::poisson<>>);
-        static_assert(std::is_same_v<decltype(wr::convolution(wr::gamma({.rate = 1.0, .shape = 1.0}), wr::gamma({.rate = 1.0, .shape = 1.0}))), wr::convolution_law<wr::gamma<>, wr::gamma<>>>);
-        static_assert(wr::has_cdf<wr::convolution_law<wr::gamma<>, wr::exponential<>>> && !wr::has_cdf<wr::convolution_law<wr::student_t<>, wr::uniform<>>>);
-        static_assert(wr::convolution_law<wr::poisson<>, wr::geometric<>>::sampling == wr::exactness::approximate);
-        static_assert(wr::convolution_law<wr::discrete_uniform<>, wr::discrete_uniform<>>::sampling == wr::exactness::exact);
-        auto const S = wr::convolution(wr::normal({.mean = 1.0, .stddev = 3.0}), wr::normal({.mean = 2.0, .stddev = 4.0}));
+        static_assert(std::is_same_v<decltype(meas::convolution(wr::normal({.mean = 1.0, .stddev = 3.0}), wr::normal({.mean = 2.0, .stddev = 4.0}))), wr::normal<>>);
+        static_assert(std::is_same_v<decltype(meas::convolution(wr::poisson({.mean = 1.0}), wr::poisson({.mean = 2.0}))), wr::poisson<>>);
+        static_assert(std::is_same_v<decltype(meas::convolution(wr::gamma({.rate = 1.0, .shape = 1.0}), wr::gamma({.rate = 1.0, .shape = 1.0}))), meas::convolution_measure<wr::gamma<>, wr::gamma<>>>);
+        static_assert(wr::has_cdf<meas::convolution_measure<wr::gamma<>, wr::exponential<>>> && !wr::has_cdf<meas::convolution_measure<wr::student_t<>, wr::uniform<>>>);
+        static_assert(meas::convolution_measure<wr::poisson<>, wr::geometric<>>::sampling == wr::exactness::approximate);
+        static_assert(meas::convolution_measure<wr::discrete_uniform<>, wr::discrete_uniform<>>::sampling == wr::exactness::exact);
+        auto const S = meas::convolution(wr::normal({.mean = 1.0, .stddev = 3.0}), wr::normal({.mean = 2.0, .stddev = 4.0}));
         assert(S.mean() == 3 && S.stddev() == 5);
-        auto const D = wr::convolution(wr::normal({.mean = 1.0, .stddev = 3.0}), meas::pushforward(wr::normal({.mean = 2.0, .stddev = 4.0}), meas::affine({.scale = -1})));
+        auto const D = meas::convolution(wr::normal({.mean = 1.0, .stddev = 3.0}), meas::pushforward(wr::normal({.mean = 2.0, .stddev = 4.0}), meas::affine({.scale = -1})));
         assert(D.mean() == -1 && D.stddev() == 5);
-        auto const C = wr::convolution(wr::cauchy({.location = 1.0, .scale = 2.0}), wr::cauchy({.location = -3.0, .scale = 0.5}));
+        auto const C = meas::convolution(wr::cauchy({.location = 1.0, .scale = 2.0}), wr::cauchy({.location = -3.0, .scale = 0.5}));
         assert(C.location() == -2 && C.scale() == 2.5);
-        assert(wr::convolution(wr::chi_squared({.degrees_of_freedom = 3.0}), wr::chi_squared({.degrees_of_freedom = 4.5})).degrees_of_freedom() == 7.5);
+        assert(meas::convolution(wr::chi_squared({.degrees_of_freedom = 3.0}), wr::chi_squared({.degrees_of_freedom = 4.5})).degrees_of_freedom() == 7.5);
         // Identités conditionnelles : mêmes bits que la loi de la famille.
-        auto const G = wr::convolution(wr::gamma({.rate = 2.0, .shape = 2.0}), wr::gamma({.scale = 0.5, .shape = 1.5}));   // paramétrisations mêlées
+        auto const G = meas::convolution(wr::gamma({.rate = 2.0, .shape = 2.0}), wr::gamma({.scale = 0.5, .shape = 1.5}));   // paramétrisations mêlées
         wr::gamma const G35({.rate = 2.0, .shape = 3.5});
-        auto const E = wr::convolution(wr::exponential({.rate = 2.0}), wr::gamma({.rate = 2.0, .shape = 2.5}));
-        auto const B = wr::convolution(wr::binomial({.trials = 10, .p = 0.3}), wr::binomial({.trials = 5, .p = 0.3}));
+        auto const E = meas::convolution(wr::exponential({.rate = 2.0}), wr::gamma({.rate = 2.0, .shape = 2.5}));
+        auto const B = meas::convolution(wr::binomial({.trials = 10, .p = 0.3}), wr::binomial({.trials = 5, .p = 0.3}));
         wr::binomial const B15({.trials = 15, .p = 0.3});
         assert(G.family() && E.family() && B.family());
         for (double x : {0.1, 1.0, 4.0})
@@ -357,7 +357,7 @@ int main()
         for (int k = 0; k <= 15; ++k)
             assert(wr::pmf(B, k) == wr::pmf(B15, k) && wr::cdf(B, k) == wr::cdf(B15, k));
         // Sans identité : moments par les cumulants ; NaN pour une somme continue.
-        auto const H = wr::convolution(wr::gamma({.rate = 2.0, .shape = 2.0}), wr::gamma({.rate = 3.0, .shape = 1.5}));
+        auto const H = meas::convolution(wr::gamma({.rate = 2.0, .shape = 2.0}), wr::gamma({.rate = 3.0, .shape = 1.5}));
         assert(!H.family() && std::isnan(wr::cdf(H, 1.0)) && throws_domain_error([&] { (void)wr::quantile(H, 0.5); }));
         assert(H.mean() == 1.5 && close(H.variance(), 0.5 + 1.5 / 9, 1e-15));
         double const k3 = 2.0 * 2 / 8 + 2.0 * 1.5 / 27, v = 0.5 + 1.5 / 9;                     // κ₃ = 2a/λ³
@@ -369,7 +369,7 @@ int main()
         // Convolution discrète : masse, répartition, survie, quantile exact.
         wr::poisson const P({.mean = 3.5});
         wr::binomial const Bi({.trials = 20, .p = 0.3});
-        auto const PB = wr::convolution(P, Bi);
+        auto const PB = meas::convolution(P, Bi);
         double total = 0;
         for (long long k = 0; k <= 60; ++k)
         {
@@ -387,7 +387,7 @@ int main()
             assert(wr::cdf(PB, k) >= p && (k == 0 || wr::cdf(PB, k - 1) < p));
         }
         assert(close(wr::ccdf(PB, 80), wr::ccdf(P, 60) * 0 + wr::ccdf(PB, 80), 0) && wr::ccdf(PB, 80) > 0 && wr::ccdf(PB, 80) < 1e-30);   // queue lointaine, sans 1 − cdf
-        auto const GU = wr::convolution(wr::geometric({.p = 0.2}), wr::discrete_uniform({.lower = -3, .upper = 3}));        // supports négatifs
+        auto const GU = meas::convolution(wr::geometric({.p = 0.2}), wr::discrete_uniform({.lower = -3, .upper = 3}));        // supports négatifs
         assert(GU.support().lower == -3 && close(wr::cdf(GU, 0), [&] { double s = 0; for (int j = -3; j <= 3; ++j) s += wr::cdf(wr::geometric({.p = 0.2}), -j) / 7; return s; }(), 1e-14));
     }
 
@@ -449,8 +449,8 @@ int main()
         ok &= check("mixture", fingerprint([&] { return bits(wr::native(M, x)); }), 0x1cd22859dc5c692f, exact_draws(M));
         ok &= check("mixture (grands)", fingerprint([&] { return bits(wr::native(H, x)); }), 0xa71e5cac21b536d6, exact_draws(H));
         ok &= check("mixture discrète", fingerprint([&] { return static_cast<std::uint64_t>(D(x)); }), 0x2c54e55c5ac36aab);
-        auto const PB = wr::convolution(wr::poisson({.mean = 3.5}), wr::binomial({.trials = 20, .p = 0.3}));
-        auto const ST = wr::convolution(wr::student_t({.degrees_of_freedom = 3.0}), wr::uniform({.lower = 0.0, .upper = 1.0}));
+        auto const PB = meas::convolution(wr::poisson({.mean = 3.5}), wr::binomial({.trials = 20, .p = 0.3}));
+        auto const ST = meas::convolution(wr::student_t({.degrees_of_freedom = 3.0}), wr::uniform({.lower = 0.0, .upper = 1.0}));
         auto const J = meas::product(wr::normal({.mean = 0.0, .stddev = 1.0}), wr::gamma({.rate = 1.0, .shape = 2.0}));
         auto const LP = meas::pushforward(wr::normal({.mean = 0.0, .stddev = 1.0}), meas::increasing([](double t) { return wsl::special_functions::detail::pinned_approximate::exp(t); }, [](double t) { return wsl::special_functions::detail::pinned_approximate::log(t); }));
         ok &= check("sum (discrète)", fingerprint([&] { return static_cast<std::uint64_t>(wr::native(PB, x)); }), 0xb95ba5ee227f675e, exact_draws(PB));
@@ -495,9 +495,9 @@ int main()
         // algèbre : c X et sommes, intensités exactes
         auto const S = meas::pushforward(wr::gamma({.rate = 2.0, .shape = 3.0}), meas::affine({.scale = 3}));            // gamma(3, 2/3) exactement
         assert(S.cdf(1.0) == wr::gamma({.rate = wr::ratio(2, 3), .shape = 3.0}).cdf(1.0));
-        auto const C = wr::convolution(wr::exponential({.scale = 3.0}), wr::gamma({.rate = wr::ratio(1, 3), .shape = 2.0}));
+        auto const C = meas::convolution(wr::exponential({.scale = 3.0}), wr::gamma({.rate = wr::ratio(1, 3), .shape = 2.0}));
         assert(C.family() && *C.family() == wr::gamma({.scale = 3.0, .shape = 3.0}));
-        auto const C2 = wr::convolution(wr::exponential({.scale = 3.0}), wr::exponential({.rate = wr::ratio(1, 3)}));
+        auto const C2 = meas::convolution(wr::exponential({.scale = 3.0}), wr::exponential({.rate = wr::ratio(1, 3)}));
         assert(C2.family() && *C2.family() == wr::gamma({.scale = 3.0, .shape = 2.0}));
     }
     assert(ok);

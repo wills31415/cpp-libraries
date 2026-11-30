@@ -9,6 +9,7 @@
 #include <wsl/special_functions/detail/extended.hpp>
 
 #include <algorithm>
+#include <concepts>
 #include <cstdint>
 #include <limits>
 
@@ -165,5 +166,96 @@ namespace wsl::inline WSL_DEFAULTS::random::detail
     {
         double const t = static_cast<double>(static_cast<std::int64_t>(x));
         return t > x ? t - 1 : t;
+    }
+
+    // Somme saturée d'entiers.
+    template <std::integral I>
+    constexpr I saturated_sum(I a, I b) noexcept
+    {
+        if (b > 0 && a > std::numeric_limits<I>::max() - b)
+            return std::numeric_limits<I>::max();
+        if (b < 0 && a < std::numeric_limits<I>::min() - b)
+            return std::numeric_limits<I>::min();
+        return static_cast<I>(a + b);
+    }
+    template <std::integral I>
+    constexpr I saturated_difference(I a, I b) noexcept
+    {
+        if (b < 0 && a > std::numeric_limits<I>::max() + b)
+            return std::numeric_limits<I>::max();
+        if (b > 0 && a < std::numeric_limits<I>::min() + b)
+            return std::numeric_limits<I>::min();
+        return static_cast<I>(a - b);
+    }
+
+    // d >= p, d <= p (d en double-double, normalisé).
+    constexpr bool at_least(sd::double_double d, double p) noexcept { return d.hi > p || (d.hi == p && d.lo >= 0); }
+    constexpr bool at_most(sd::double_double d, double p) noexcept { return d.hi < p || (d.hi == p && d.lo <= 0); }
+
+    // Plus petit k de [low, high] tel que ge(k), ge croissante et ge(high) vrai :
+    // recherche exponentielle depuis guess, puis dichotomie.
+    template <class I, class Ge>
+    constexpr I smallest_true(I guess, I low, I high, Ge ge)
+    {
+        guess = guess < low ? low : guess > high ? high : guess;
+        I below = low, above = high;                                         // ge(above) ; ge faux sous below
+        bool below_known_false = false;
+        if (ge(guess))
+        {
+            above = guess;
+            I step = 1;
+            while (above > low)
+            {
+                I const probe = above - low > step ? static_cast<I>(above - step) : low;
+                if (!ge(probe))
+                {
+                    below = probe;
+                    below_known_false = true;
+                    break;
+                }
+                above = probe;
+                if (step > std::numeric_limits<I>::max() / 2)
+                    break;
+                step = static_cast<I>(step * 2);
+            }
+            if (!below_known_false)
+                return above;                                               // above == low
+        }
+        else
+        {
+            below = guess;
+            below_known_false = true;
+            I step = 1;
+            for (;;)
+            {
+                if (high - below <= step)
+                {
+                    above = high;
+                    break;
+                }
+                I const probe = static_cast<I>(below + step);
+                if (ge(probe))
+                {
+                    above = probe;
+                    break;
+                }
+                below = probe;
+                if (step > std::numeric_limits<I>::max() / 2)
+                {
+                    above = high;
+                    break;
+                }
+                step = static_cast<I>(step * 2);
+            }
+        }
+        while (above - below > 1)                                            // ge(below) faux, ge(above) vrai
+        {
+            I const middle = static_cast<I>(below + (above - below) / 2);
+            if (ge(middle))
+                above = middle;
+            else
+                below = middle;
+        }
+        return above;
     }
 }
