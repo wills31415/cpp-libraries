@@ -149,25 +149,31 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
         }
 
         // Continue : seulement par une identité conditionnelle (NaN quand elle échoue).
-        constexpr value_type density(value_type x) const noexcept requires continuous && has_family && has_density<family_type>
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type density(value_type x, Mode...) const noexcept requires continuous && has_family && has_density<family_type>
         {
-            return family_ ? static_cast<value_type>(measure_theory::density(*family_, x)) : std::numeric_limits<value_type>::quiet_NaN();
+            return family_ ? static_cast<value_type>(measure_theory::density(*family_, x, approximate)) : std::numeric_limits<value_type>::quiet_NaN();
         }
-        constexpr value_type log_density(value_type x) const noexcept requires continuous && has_family && has_log_density<family_type>
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type log_density(value_type x, Mode...) const noexcept requires continuous && has_family && has_log_density<family_type>
         {
-            return family_ ? static_cast<value_type>(measure_theory::log_density(*family_, x)) : std::numeric_limits<value_type>::quiet_NaN();
+            return family_ ? static_cast<value_type>(measure_theory::log_density(*family_, x, approximate)) : std::numeric_limits<value_type>::quiet_NaN();
         }
         // Discrète : Σⱼ μ({j}) ν({k − j}), en double-double (la densité de la famille si elle tient).
-        constexpr double density(value_type k) const noexcept requires convolvable
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double density(value_type k, Mode...) const noexcept requires convolvable
         {
             if constexpr (has_family)
                 if (family_)
-                    return double(measure_theory::density(*family_, k));
+                    return double(measure_theory::density(*family_, k, approximate));
             auto const [lo, hi] = range(k);
             detail::rd::sd::double_double s{0.0, 0.0};
             for (value_type j = lo; j <= hi; ++j)
             {
-                s = detail::rd::sum(s, detail::rd::product(double(measure_theory::density(x_, j)), double(measure_theory::density(y_, static_cast<value_type>(k - j)))));
+                s = detail::rd::sum(s, detail::rd::product(double(measure_theory::density(x_, j, approximate)), double(measure_theory::density(y_, static_cast<value_type>(k - j), approximate))));
                 if (j == hi)
                     break;
             }

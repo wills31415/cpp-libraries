@@ -161,13 +161,21 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         constexpr T location() const noexcept { return mu_; }
         constexpr T concentration() const noexcept { return kappa_; }
-        constexpr interval<T> support() const noexcept
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<T> support(Mode...) const noexcept
         {
             return {static_cast<T>(double(mu_) - detail::pi_hi), static_cast<T>(double(mu_) + detail::pi_hi)};
         }
-        constexpr T mean() const noexcept { return mu_; }                   // direction moyenne
-        constexpr T median() const noexcept { return mu_; }
-        constexpr T mode() const noexcept { return mu_; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T mean(Mode...) const noexcept { return mu_; }                   // direction moyenne
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T median(Mode...) const noexcept { return mu_; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T mode(Mode...) const noexcept { return mu_; }
         // A = I₁(κ)/I₀(κ)
         constexpr T mean_resultant_length() const noexcept
         {
@@ -184,7 +192,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(r.one_minus_a.hi + r.one_minus_a.lo);
         }
         // log 2π + log(e^{−κ} I₀) + κ (1 − A)
-        constexpr T entropy() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T entropy(Mode...) const noexcept
         {
             if (kappa_ == 0)
                 return static_cast<T>(log_norm_.hi + log_norm_.lo);
@@ -193,13 +203,17 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(h.hi + h.lo);
         }
 
-        constexpr T log_pdf(T x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T log_pdf(T x, Mode...) const noexcept
         {
             auto const& V = *this;
             auto const l = V.log_density_dd(x);
             return static_cast<T>(l.hi + l.lo);
         }
-        constexpr T pdf(T x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T pdf(T x, Mode...) const noexcept
         {
             auto const& V = *this;
             auto const l = V.log_density_dd(x);
@@ -210,10 +224,18 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         // P(X <= x) sur [μ − π, μ + π] : la part la plus petite, ∫_{|θ|}^π e^{κ(cos t − 1)} dt/(2π e^{−κ} I₀(κ))
         // (θ = x − μ en double-double), l'autre par complément ; un arrondi.
-        constexpr T cdf(T x) const noexcept { auto const& V = *this; return V.distribution(x, false); }
-        constexpr T ccdf(T x) const noexcept { auto const& V = *this; return V.distribution(x, true); }
-        constexpr T quantile(double p) const { auto const& V = *this; return V.inverse(p, false); }
-        constexpr T cquantile(double q) const { auto const& V = *this; return V.inverse(q, true); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T cdf(T x, Mode...) const noexcept { auto const& V = *this; return V.distribution(x, false); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T ccdf(T x, Mode...) const noexcept { auto const& V = *this; return V.distribution(x, true); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T quantile(double p, Mode...) const { auto const& V = *this; return V.inverse(p, false); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T cquantile(double q, Mode...) const { auto const& V = *this; return V.inverse(q, true); }
 
         template <std::uniform_random_bit_generator G>
         constexpr T sample(G& g) const
@@ -414,7 +436,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr std::size_t dimension() const noexcept { return mu_.size(); }
         constexpr value_type const& mean_direction() const noexcept { return mu_; }
         constexpr T concentration() const noexcept { return kappa_; }
-        constexpr interval<value_type> support() const noexcept
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<value_type> support(Mode...) const noexcept
         {
             return {detail::make_vector<T, N>(dimension(), T(-1)), detail::make_vector<T, N>(dimension(), T(1))};
         }
@@ -426,7 +450,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto const r = detail::bessel_ratio_of(nu(), double(kappa_));
             return static_cast<T>(r.a.hi + r.a.lo);
         }
-        constexpr value_type mean() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type mean(Mode...) const noexcept
         {
             double const a = mean_resultant_length();
             value_type m = detail::make_vector<T, N>(dimension());
@@ -435,7 +461,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return m;
         }
         // −(log C_p + κ) + κ (1 − A_p)
-        constexpr T entropy() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T entropy(Mode...) const noexcept
         {
             detail::sd::double_double h{-log_c_plus_kappa_.hi, -log_c_plus_kappa_.lo};
             if (kappa_ > 0)
@@ -446,13 +474,17 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(h.hi + h.lo);
         }
 
-        constexpr double log_pdf(value_type const& x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pdf(value_type const& x, Mode...) const noexcept
         {
             auto const& F = *this;
             auto const l = F.log_density_dd(x);
             return l.hi + l.lo;
         }
-        constexpr double pdf(value_type const& x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pdf(value_type const& x, Mode...) const noexcept
         {
             auto const& F = *this;
             auto const l = F.log_density_dd(x);

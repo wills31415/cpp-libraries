@@ -150,16 +150,24 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr std::size_t dimension() const noexcept { return n_; }
         // Densité par rapport à Π_{i<=j} dXᵢⱼ sur les matrices symétriques (décision 55).
         constexpr auto reference_measure() const noexcept { return detail::dimensioned<measure_theory::symmetric_matrices_measure<value_type, N>, N>(dimension()); }
-        constexpr interval<value_type> support() const { return detail::box<T, N>(n_, -std::numeric_limits<T>::infinity(), std::numeric_limits<T>::infinity()); }
-        constexpr value_type mean() const { return detail::box<T, N>(n_, T(0), T(0)).lower; }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<value_type> support(Mode...) const { return detail::box<T, N>(n_, -std::numeric_limits<T>::infinity(), std::numeric_limits<T>::infinity()); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type mean(Mode...) const { return detail::box<T, N>(n_, T(0), T(0)).lower; }
 
-        constexpr double log_pdf(value_type const& h) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pdf(value_type const& h, Mode...) const noexcept
         {
             auto const& H = *this;
             auto const l = H.log_density_dd(h);
             return l.hi + l.lo;
         }
-        constexpr double pdf(value_type const& h) const noexcept { auto const& H = *this; return detail::rounded_exp(H.log_density_dd(h)); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pdf(value_type const& h, Mode...) const noexcept { auto const& H = *this; return detail::rounded_exp(H.log_density_dd(h)); }
 
         constexpr detail::sd::double_double log_density_dd(value_type const& h) const noexcept
         {
@@ -224,19 +232,25 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr std::size_t dimension() const noexcept { return n_; }
         // Densité par rapport à Π dXᵢᵢ Π_{i<j} d Re Xᵢⱼ d Im Xᵢⱼ sur les matrices hermitiennes (décision 55).
         constexpr auto reference_measure() const noexcept { return detail::dimensioned<measure_theory::hermitian_matrices_measure<value_type, N>, N>(dimension()); }
-        constexpr interval<value_type> support() const
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<value_type> support(Mode...) const
         {
             constexpr T inf = std::numeric_limits<T>::infinity();
             return detail::box<std::complex<T>, N>(n_, {-inf, -inf}, {inf, inf});
         }
 
-        constexpr double log_pdf(value_type const& h) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pdf(value_type const& h, Mode...) const noexcept
         {
             auto const& H = *this;
             auto const l = H.log_density_dd(h);
             return l.hi + l.lo;
         }
-        constexpr double pdf(value_type const& h) const noexcept { auto const& H = *this; return detail::rounded_exp(H.log_density_dd(h)); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pdf(value_type const& h, Mode...) const noexcept { auto const& H = *this; return detail::rounded_exp(H.log_density_dd(h)); }
 
         constexpr detail::sd::double_double log_density_dd(value_type const& h) const noexcept
         {
@@ -323,8 +337,12 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
                     q[i, j] = static_cast<T>(re[j][i]);
             return q;
         }
-        static constexpr interval<square_matrix<T, N>> support(O const& o) { return detail::box<T, N>(o.dimension(), T(-1), T(1)); }
-        static constexpr square_matrix<T, N> mean(O const& o) { return detail::box<T, N>(o.dimension(), T(0), T(0)).lower; }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        static constexpr interval<square_matrix<T, N>> support(O const& o, Mode...) { return detail::box<T, N>(o.dimension(), T(-1), T(1)); }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        static constexpr square_matrix<T, N> mean(O const& o, Mode...) { return detail::box<T, N>(o.dimension(), T(0), T(0)).lower; }
     };
 
     // Matrice unitaire uniforme : de même, d'une matrice gaussienne complexe.
@@ -352,7 +370,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
                     q[i, j] = {static_cast<T>(re[j][i]), static_cast<T>(im[j][i])};
             return q;
         }
-        static constexpr interval<square_matrix<std::complex<T>, N>> support(U const& u)
+        template <class... Mode>
+            requires mode_set<Mode...>
+        static constexpr interval<square_matrix<std::complex<T>, N>> support(U const& u, Mode...)
         {
             return detail::box<std::complex<T>, N>(u.dimension(), {T(-1), T(-1)}, {T(1), T(1)});
         }

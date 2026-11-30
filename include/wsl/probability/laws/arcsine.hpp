@@ -53,11 +53,19 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         constexpr T lower() const noexcept { return a_; }
         constexpr T upper() const noexcept { return b_; }
-        constexpr interval<T> support() const noexcept { return {a_, b_}; }
-        constexpr T mean() const noexcept { return static_cast<T>(detail::sd::unfused_mul(double(a_), 0.5) + detail::sd::unfused_mul(double(b_), 0.5)); }
-        constexpr T median() const noexcept { return mean(); }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<T> support(Mode...) const noexcept { return {a_, b_}; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T mean(Mode...) const noexcept { return static_cast<T>(detail::sd::unfused_mul(double(a_), 0.5) + detail::sd::unfused_mul(double(b_), 0.5)); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T median(Mode...) const noexcept { return mean(wsl::approximate); }
         // (b − a)²/8
-        constexpr T variance() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T variance(Mode...) const noexcept
         {
             auto const w = width();
             detail::scaled const s = detail::normalized(w.hi, w.lo);
@@ -65,10 +73,16 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             v.e -= 3;
             return static_cast<T>(detail::rounded(v));
         }
-        constexpr T skewness() const noexcept { return 0; }
-        constexpr T excess_kurtosis() const noexcept { return static_cast<T>(-1.5); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T skewness(Mode...) const noexcept { return 0; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T excess_kurtosis(Mode...) const noexcept { return static_cast<T>(-1.5); }
         // log π + log(b − a) − 2 log 2
-        constexpr T entropy() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T entropy(Mode...) const noexcept
         {
             namespace fp = detail::sd;
             auto const w = width();
@@ -78,7 +92,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         // 1/(π (b − a) √(u (1 − u)))
-        constexpr T pdf(T x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T pdf(T x, Mode...) const noexcept
         {
             auto const& A = *this;
             double const v = x;
@@ -91,7 +107,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             detail::scaled const d = detail::sqrt(u * w) * detail::normalized(ba.hi, ba.lo);
             return static_cast<T>(detail::rounded(detail::normalized(detail::inv_pi_hi, detail::inv_pi_lo) / d));
         }
-        constexpr T log_pdf(T x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T log_pdf(T x, Mode...) const noexcept
         {
             auto const& A = *this;
             double const v = x;
@@ -108,10 +126,18 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             l = detail::sum(l, {-detail::sd::log_pi_hi, -detail::sd::log_pi_lo});
             return static_cast<T>(l.hi + l.lo);
         }
-        constexpr T cdf(T x) const noexcept { auto const& A = *this; return A.distribution(x, false); }
-        constexpr T ccdf(T x) const noexcept { auto const& A = *this; return A.distribution(x, true); }
-        constexpr T quantile(double p) const { auto const& A = *this; return A.inverse(p, false); }
-        constexpr T cquantile(double q) const { auto const& A = *this; return A.inverse(q, true); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T cdf(T x, Mode...) const noexcept { auto const& A = *this; return A.distribution(x, false); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T ccdf(T x, Mode...) const noexcept { auto const& A = *this; return A.distribution(x, true); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T quantile(double p, Mode...) const { auto const& A = *this; return A.inverse(p, false); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T cquantile(double q, Mode...) const { auto const& A = *this; return A.inverse(q, true); }
 
         template <std::uniform_random_bit_generator G>
         constexpr T sample(G& g) const

@@ -85,12 +85,16 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr T degrees_of_freedom() const noexcept { return nu_; }
         constexpr value_type const& location() const noexcept { return mu_; }
         constexpr square_matrix<T, N> const& scale() const noexcept { return sigma_; }
-        constexpr interval<value_type> support() const noexcept
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<value_type> support(Mode...) const noexcept
         {
             return {detail::make_vector<T, N>(dimension(), -std::numeric_limits<T>::infinity()), detail::make_vector<T, N>(dimension(), std::numeric_limits<T>::infinity())};
         }
 
-        constexpr value_type mean() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type mean(Mode...) const noexcept
         {
             return nu_ > 1 ? mu_ : detail::make_vector<T, N>(dimension(), std::numeric_limits<T>::quiet_NaN());
         }
@@ -112,7 +116,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 }
             return c;
         }
-        constexpr T entropy() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T entropy(Mode...) const noexcept
         {
             namespace fp = detail::sd;
             double const nu = nu_;
@@ -126,13 +132,17 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return measure_theory::pushforward_measure<student_t<T>, measure_theory::affine_map>(student_t<T>({.degrees_of_freedom = nu_}), {.scale = wsl::random::detail::pm::sqrt(double(sigma_[i, i])), .shift = double(mu_[i])});
         }
 
-        constexpr double log_pdf(value_type const& x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pdf(value_type const& x, Mode...) const noexcept
         {
             auto const& X = *this;
             auto const l = X.log_density_dd(x);
             return l.hi + l.lo;
         }
-        constexpr double pdf(value_type const& x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pdf(value_type const& x, Mode...) const noexcept
         {
             auto const& X = *this;
             auto const l = X.log_density_dd(x);

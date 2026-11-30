@@ -63,17 +63,31 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             }
         }
 
-        constexpr interval<I> support() const noexcept { return {I(0), std::numeric_limits<I>::max()}; }
-        constexpr double mean() const noexcept { return mu_; }
-        constexpr double variance() const noexcept { return mu_; }
-        constexpr I mode() const noexcept
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<I> support(Mode...) const noexcept { return {I(0), std::numeric_limits<I>::max()}; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double mean(Mode...) const noexcept { return mu_; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double variance(Mode...) const noexcept { return mu_; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr I mode(Mode...) const noexcept
         {
             return mu_ >= static_cast<double>(std::numeric_limits<I>::max()) ? std::numeric_limits<I>::max() : static_cast<I>(mu_);
         }
-        constexpr double skewness() const noexcept { return 1 / wsl::random::detail::pm::sqrt(mu_); }
-        constexpr double excess_kurtosis() const noexcept { return 1 / mu_; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double skewness(Mode...) const noexcept { return 1 / wsl::random::detail::pm::sqrt(mu_); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double excess_kurtosis(Mode...) const noexcept { return 1 / mu_; }
 
-        constexpr double pmf(I k) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pmf(I k, Mode...) const noexcept
         {
             auto const& X = *this;
             if (k < 0)
@@ -89,7 +103,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         // −δ(k) − bd0(k, μ) − log(2πk)/2.
-        constexpr double log_pmf(I k) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pmf(I k, Mode...) const noexcept
         {
             auto const& X = *this;
             namespace sd = detail::sd;
@@ -106,21 +122,27 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         // P(N <= k) = Q(k + 1, μ).
-        constexpr double cdf(I k) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double cdf(I k, Mode...) const noexcept
         {
             auto const& X = *this;
             return k < 0 ? 0.0 : wsl::random::detail::pm::gamma_q(static_cast<double>(k) + 1, X.mu_);
         }
 
         // P(N > k) = P(k + 1, μ).
-        constexpr double ccdf(I k) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double ccdf(I k, Mode...) const noexcept
         {
             auto const& X = *this;
             return k < 0 ? 1.0 : wsl::random::detail::pm::gamma_p(static_cast<double>(k) + 1, X.mu_);
         }
 
         // Plus petit k tel que P(N <= k) >= p.
-        constexpr I quantile(double p) const
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr I quantile(double p, Mode...) const
         {
             auto const& X = *this;
             namespace sd = detail::sd;
@@ -186,7 +208,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         // Identité de l'algèbre (décision 56) : P(μ₁) ∗ P(μ₂) = P(μ₁ + μ₂).
-        friend constexpr poisson convolution(poisson const& X, poisson const& Y) { return poisson({.mean = X.mean() + Y.mean()}); }
+        friend constexpr poisson convolution(poisson const& X, poisson const& Y) { return poisson({.mean = X.mean(wsl::approximate) + Y.mean(wsl::approximate)}); }
 
         friend constexpr bool operator==(poisson const& a, poisson const& b) noexcept { return a.mu_ == b.mu_; }
 

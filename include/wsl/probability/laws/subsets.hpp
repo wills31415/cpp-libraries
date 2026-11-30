@@ -101,14 +101,20 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         constexpr std::size_t size() const noexcept { return n_; }
         constexpr double mean_size() const noexcept { return detail::sd::unfused_mul(double(n_), 0.5); }
-        constexpr double entropy() const noexcept { return detail::sd::unfused_mul(double(n_), detail::sd::ln2_hi); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double entropy(Mode...) const noexcept { return detail::sd::unfused_mul(double(n_), detail::sd::ln2_hi); }
 
-        constexpr double pmf(value_type const& s) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pmf(value_type const& s, Mode...) const noexcept
         {
             auto const& S = *this;
             return detail::is_subset(s, S.n_) ? detail::sd::scale_by_power_of_two(1.0, -static_cast<int>(S.n_ > 2000 ? 2000 : S.n_)) : 0.0;
         }
-        constexpr double log_pmf(value_type const& s) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pmf(value_type const& s, Mode...) const noexcept
         {
             auto const& S = *this;
             if (!detail::is_subset(s, S.n_))
@@ -164,13 +170,17 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr double mean_size() const noexcept { return detail::sd::unfused_mul(double(n_), p_); }
 
         // p^k (1 − p)^{n − k}
-        constexpr double log_pmf(value_type const& s) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pmf(value_type const& s, Mode...) const noexcept
         {
             auto const& B = *this;
             auto const l = B.log_mass(s);
             return l.hi + l.lo;
         }
-        constexpr double pmf(value_type const& s) const noexcept { auto const& B = *this; return detail::exp_of_dd(B.log_mass(s)); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pmf(value_type const& s, Mode...) const noexcept { auto const& B = *this; return detail::exp_of_dd(B.log_mass(s)); }
 
         template <std::uniform_random_bit_generator G>
         constexpr value_type sample(G& g) const
@@ -234,14 +244,20 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         constexpr std::size_t size() const noexcept { return n_; }
         constexpr std::size_t count() const noexcept { return k_; }
-        constexpr double entropy() const noexcept { return log_count_.hi + log_count_.lo; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double entropy(Mode...) const noexcept { return log_count_.hi + log_count_.lo; }
 
-        constexpr double log_pmf(value_type const& s) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pmf(value_type const& s, Mode...) const noexcept
         {
             auto const& C = *this;
-            return s.size() == C.k_ && detail::is_subset(s, C.n_) ? -C.entropy() : -std::numeric_limits<double>::infinity();
+            return s.size() == C.k_ && detail::is_subset(s, C.n_) ? -C.entropy(wsl::approximate) : -std::numeric_limits<double>::infinity();
         }
-        constexpr double pmf(value_type const& s) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pmf(value_type const& s, Mode...) const noexcept
         {
             auto const& C = *this;
             return s.size() == C.k_ && detail::is_subset(s, C.n_) ? detail::exp_of_dd({-C.log_count_.hi, -C.log_count_.lo}) : 0.0;
@@ -294,18 +310,24 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         constexpr std::size_t length() const noexcept { return length_; }
         constexpr std::size_t alphabet() const noexcept { return k_; }
-        constexpr double entropy() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double entropy(Mode...) const noexcept
         {
             auto const l = detail::mul({double(length_), 0.0}, detail::log_precise(double(k_)));
             return l.hi + l.lo;
         }
 
-        constexpr double log_pmf(value_type const& w) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pmf(value_type const& w, Mode...) const noexcept
         {
             auto const& W = *this;
-            return W.valid(w) ? -W.entropy() : -std::numeric_limits<double>::infinity();
+            return W.valid(w) ? -W.entropy(wsl::approximate) : -std::numeric_limits<double>::infinity();
         }
-        constexpr double pmf(value_type const& w) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pmf(value_type const& w, Mode...) const noexcept
         {
             auto const& W = *this;
             if (!W.valid(w))
@@ -372,14 +394,20 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr std::size_t size() const noexcept { return n_; }
         // B_n (en double ; +∞ au-delà).
         constexpr double count() const noexcept { return detail::exp_of_dd(log_count_); }
-        constexpr double entropy() const noexcept { return log_count_.hi + log_count_.lo; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double entropy(Mode...) const noexcept { return log_count_.hi + log_count_.lo; }
 
-        constexpr double log_pmf(value_type const& a) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pmf(value_type const& a, Mode...) const noexcept
         {
             auto const& P = *this;
-            return P.valid(a) ? -P.entropy() : -std::numeric_limits<double>::infinity();
+            return P.valid(a) ? -P.entropy(wsl::approximate) : -std::numeric_limits<double>::infinity();
         }
-        constexpr double pmf(value_type const& a) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pmf(value_type const& a, Mode...) const noexcept
         {
             auto const& P = *this;
             return P.valid(a) ? detail::exp_of_dd({-P.log_count_.hi, -P.log_count_.lo}) : 0.0;
@@ -455,14 +483,20 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         constexpr std::size_t total() const noexcept { return n_; }
         constexpr std::size_t parts() const noexcept { return k_; }
-        constexpr double entropy() const noexcept { return log_count_.hi + log_count_.lo; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double entropy(Mode...) const noexcept { return log_count_.hi + log_count_.lo; }
 
-        constexpr double log_pmf(value_type const& c) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pmf(value_type const& c, Mode...) const noexcept
         {
             auto const& C = *this;
-            return C.valid(c) ? -C.entropy() : -std::numeric_limits<double>::infinity();
+            return C.valid(c) ? -C.entropy(wsl::approximate) : -std::numeric_limits<double>::infinity();
         }
-        constexpr double pmf(value_type const& c) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pmf(value_type const& c, Mode...) const noexcept
         {
             auto const& C = *this;
             return C.valid(c) ? detail::exp_of_dd({-C.log_count_.hi, -C.log_count_.lo}) : 0.0;
@@ -545,14 +579,20 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr std::size_t total() const noexcept { return n_; }
         // p(n) (arrondi en double ; +∞ au-delà de 1,8·10³⁰⁸).
         constexpr double count() const noexcept { return detail::exp_of_dd(log_count_); }
-        constexpr double entropy() const noexcept { return log_count_.hi + log_count_.lo; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double entropy(Mode...) const noexcept { return log_count_.hi + log_count_.lo; }
 
-        constexpr double log_pmf(value_type const& parts) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pmf(value_type const& parts, Mode...) const noexcept
         {
             auto const& P = *this;
-            return P.valid(parts) ? -P.entropy() : -std::numeric_limits<double>::infinity();
+            return P.valid(parts) ? -P.entropy(wsl::approximate) : -std::numeric_limits<double>::infinity();
         }
-        constexpr double pmf(value_type const& parts) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pmf(value_type const& parts, Mode...) const noexcept
         {
             auto const& P = *this;
             return P.valid(parts) ? detail::exp_of_dd({-P.log_count_.hi, -P.log_count_.lo}) : 0.0;

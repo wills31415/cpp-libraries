@@ -71,13 +71,17 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         // Densité par rapport à la mesure du simplexe : λⁿ⁻¹ sur les n − 1 premières coordonnées (décision 55).
         constexpr auto reference_measure() const noexcept { return detail::dimensioned<measure_theory::simplex_measure<T, N>, N>(dimension()); }
         constexpr value_type const& alpha() const noexcept { return alpha_; }
-        constexpr interval<value_type> support() const noexcept
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<value_type> support(Mode...) const noexcept
         {
             return {detail::make_vector<T, N>(dimension(), T(0)), detail::make_vector<T, N>(dimension(), T(1))};
         }
 
         // αᵢ/α₀
-        constexpr value_type mean() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type mean(Mode...) const noexcept
         {
             value_type m = detail::make_vector<T, N>(dimension());
             for (std::size_t i = 0; i < dimension(); ++i)
@@ -85,7 +89,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return m;
         }
         // αᵢ (α₀ − αᵢ) / (α₀² (α₀ + 1))
-        constexpr value_type variance() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type variance(Mode...) const noexcept
         {
             value_type v = detail::make_vector<T, N>(dimension());
             for (std::size_t i = 0; i < dimension(); ++i)
@@ -101,7 +107,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return c;
         }
         // (αᵢ − 1)/(α₀ − K), tous les αᵢ > 1 ; NaN sinon.
-        constexpr value_type mode() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type mode(Mode...) const noexcept
         {
             value_type m = detail::make_vector<T, N>(dimension());
             double const d = total_ - double(dimension());
@@ -109,7 +117,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 m[i] = alpha_[i] > 1 ? static_cast<T>((double(alpha_[i]) - 1) / d) : std::numeric_limits<T>::quiet_NaN();
             return m;
         }
-        constexpr T entropy() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T entropy(Mode...) const noexcept
         {
             namespace fp = detail::sd;
             double const k = double(dimension());
@@ -128,7 +138,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return beta<T>({.alpha = alpha_[i], .beta = static_cast<T>(r.hi + r.lo)});
         }
 
-        constexpr double log_pdf(value_type const& x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pdf(value_type const& x, Mode...) const noexcept
         {
             auto const& D = *this;
             if (x.size() != D.dimension() || !D.in_simplex(x))
@@ -139,7 +151,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                     l = detail::sum(l, detail::mul({double(D.alpha_[i]) - 1, 0.0}, detail::log_precise(double(x[i]))));
             return l.hi + l.lo;
         }
-        constexpr double pdf(value_type const& x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pdf(value_type const& x, Mode...) const noexcept
         {
             auto const& D = *this;
             if (x.size() != D.dimension() || !D.in_simplex(x))

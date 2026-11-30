@@ -150,13 +150,17 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr double p() const noexcept { return p_; }
         constexpr double mean_edges() const noexcept { return detail::sd::unfused_mul(double(detail::pair_count(n_)), p_); }
 
-        constexpr double log_pmf(edge_list const& e) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pmf(edge_list const& e, Mode...) const noexcept
         {
             auto const& G = *this;
             auto const l = G.log_mass(e);
             return l.hi + l.lo;
         }
-        constexpr double pmf(edge_list const& e) const noexcept { auto const& G = *this; return detail::exp_of_dd(G.log_mass(e)); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pmf(edge_list const& e, Mode...) const noexcept { auto const& G = *this; return detail::exp_of_dd(G.log_mass(e)); }
 
         template <std::uniform_random_bit_generator G>
         constexpr edge_list sample(G& g) const
@@ -221,14 +225,20 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         constexpr std::size_t vertices() const noexcept { return n_; }
         constexpr std::size_t edges() const noexcept { return m_; }
-        constexpr double entropy() const noexcept { return log_count_.hi + log_count_.lo; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double entropy(Mode...) const noexcept { return log_count_.hi + log_count_.lo; }
 
-        constexpr double log_pmf(edge_list const& e) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pmf(edge_list const& e, Mode...) const noexcept
         {
             auto const& G = *this;
-            return e.size() == G.m_ && detail::is_edge_list(e, G.n_) ? -G.entropy() : -std::numeric_limits<double>::infinity();
+            return e.size() == G.m_ && detail::is_edge_list(e, G.n_) ? -G.entropy(wsl::approximate) : -std::numeric_limits<double>::infinity();
         }
-        constexpr double pmf(edge_list const& e) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pmf(edge_list const& e, Mode...) const noexcept
         {
             auto const& G = *this;
             return e.size() == G.m_ && detail::is_edge_list(e, G.n_) ? detail::exp_of_dd({-G.log_count_.hi, -G.log_count_.lo}) : 0.0;
@@ -407,7 +417,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         constexpr std::size_t vertices() const noexcept { return n_; }
         // (n − 2) log n
-        constexpr double entropy() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double entropy(Mode...) const noexcept
         {
             if (n_ <= 2)
                 return 0;
@@ -415,8 +427,12 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return l.hi + l.lo;
         }
 
-        constexpr double log_pmf(edge_list const& e) const { auto const& T = *this; return detail::is_tree(e, T.n_) ? -T.entropy() : -std::numeric_limits<double>::infinity(); }
-        constexpr double pmf(edge_list const& e) const
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pmf(edge_list const& e, Mode...) const { auto const& T = *this; return detail::is_tree(e, T.n_) ? -T.entropy(wsl::approximate) : -std::numeric_limits<double>::infinity(); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pmf(edge_list const& e, Mode...) const
         {
             auto const& T = *this;
             if (!detail::is_tree(e, T.n_))
@@ -491,10 +507,16 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         constexpr std::size_t vertices() const noexcept { return n_; }
-        constexpr double entropy() const noexcept { return log_count_.hi + log_count_.lo; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double entropy(Mode...) const noexcept { return log_count_.hi + log_count_.lo; }
 
-        constexpr double log_pmf(binary_tree const& t) const { auto const& T = *this; return T.valid(t) ? -T.entropy() : -std::numeric_limits<double>::infinity(); }
-        constexpr double pmf(binary_tree const& t) const
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pmf(binary_tree const& t, Mode...) const { auto const& T = *this; return T.valid(t) ? -T.entropy(wsl::approximate) : -std::numeric_limits<double>::infinity(); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pmf(binary_tree const& t, Mode...) const
         {
             auto const& T = *this;
             return T.valid(t) ? detail::exp_of_dd({-T.log_count_.hi, -T.log_count_.lo}) : 0.0;

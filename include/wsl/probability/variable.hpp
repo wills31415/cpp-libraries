@@ -325,7 +325,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
 
         // Moyenne vectorielle et matrice de covariance d'une loi vectorielle.
         template <class L>
-        concept vector_mean = requires(L const& l) { double(l.mean()[std::size_t{}]); };
+        concept vector_mean = requires(L const& l) { double(l.mean(wsl::approximate)[std::size_t{}]); };
         template <class L>
         concept covariance_matrix = requires(L const& l) { double(l.covariance()[std::size_t{}, std::size_t{}]); };
 
@@ -377,9 +377,9 @@ namespace wsl::inline WSL_DEFAULTS::probability
             {
                 double m = 0, v = 0;
                 if constexpr (has_mean<typename N::law_type>)
-                    m = double(node.law().mean());
+                    m = double(node.law().mean(wsl::approximate));
                 if constexpr (has_variance<typename N::law_type>)
-                    v = double(node.law().variance());
+                    v = double(node.law().variance(wsl::approximate));
                 out.terms.push_back({node.id(), scalar_term, scale, m, v, {}});
             }
             else if constexpr (requires { node.value; })
@@ -391,7 +391,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
                 double m = 0;
                 std::vector<double> row;
                 if constexpr (vector_mean<typename std::remove_cvref_t<decltype(x)>::law_type>)
-                    m = double(x.law().mean()[i]);
+                    m = double(x.law().mean(wsl::approximate)[i]);
                 if constexpr (covariance_matrix<typename std::remove_cvref_t<decltype(x)>::law_type>)
                 {
                     auto const c = x.law().covariance();
@@ -1198,7 +1198,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
         void collect_shape(M const& n, double scale, std::vector<shape_term>& raw)
         {
             if constexpr (requires { typename M::law_type; })
-                raw.emplace_back(n.id(), scale, double(n.law().variance()), double(n.law().skewness()), double(n.law().excess_kurtosis()));
+                raw.emplace_back(n.id(), scale, double(n.law().variance(wsl::approximate)), double(n.law().skewness(wsl::approximate)), double(n.law().excess_kurtosis(wsl::approximate)));
             else if constexpr (requires { n.value; })
                 return;
             else
@@ -1280,26 +1280,46 @@ namespace wsl::inline WSL_DEFAULTS::probability
         auto const& family() const noexcept requires has_family { return family_; }
 
         // Moments : par les cumulants (feuilles indépendantes).
-        double mean() const requires detail::affine_with_mean<N> { return E(z_); }
-        double variance() const requires detail::affine_with_variance<N> { return Var(z_); }
-        double skewness() const requires detail::is_affine<N> && detail::leaves_have_shape<N>
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        double mean(Mode...) const requires detail::affine_with_mean<N> { return E(z_); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        double variance(Mode...) const requires detail::affine_with_variance<N> { return Var(z_); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        double skewness(Mode...) const requires detail::is_affine<N> && detail::leaves_have_shape<N>
         {
             auto const k = detail::cumulants(z_);
             return k[0] > 0 ? k[1] / (k[0] * wsl::random::detail::pm::sqrt(k[0])) : std::numeric_limits<double>::quiet_NaN();
         }
-        double excess_kurtosis() const requires detail::is_affine<N> && detail::leaves_have_shape<N>
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        double excess_kurtosis(Mode...) const requires detail::is_affine<N> && detail::leaves_have_shape<N>
         {
             auto const k = detail::cumulants(z_);
             return k[0] > 0 ? k[2] / (k[0] * k[0]) : std::numeric_limits<double>::quiet_NaN();
         }
 
         // Fonctions de la loi : celles de la famille ; NaN sans identité (règle 3b).
-        value_type pdf(value_type x) const requires has_family { return family_ ? family_->pdf(x) : nan(); }
-        value_type log_pdf(value_type x) const requires has_family { return family_ ? family_->log_pdf(x) : nan(); }
-        value_type cdf(value_type x) const requires has_family { return family_ ? family_->cdf(x) : nan(); }
-        value_type ccdf(value_type x) const requires has_family { return family_ ? family_->ccdf(x) : nan(); }
-        value_type quantile(double p) const requires has_family { return family_ ? family_->quantile(p) : nan(); }
-        value_type cquantile(double q) const requires has_family { return family_ ? family_->cquantile(q) : nan(); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        value_type pdf(value_type x, Mode...) const requires has_family { return family_ ? family_->pdf(x, wsl::approximate) : nan(); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        value_type log_pdf(value_type x, Mode...) const requires has_family { return family_ ? family_->log_pdf(x, wsl::approximate) : nan(); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        value_type cdf(value_type x, Mode...) const requires has_family { return family_ ? family_->cdf(x, wsl::approximate) : nan(); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        value_type ccdf(value_type x, Mode...) const requires has_family { return family_ ? family_->ccdf(x, wsl::approximate) : nan(); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        value_type quantile(double p, Mode...) const requires has_family { return family_ ? family_->quantile(p, wsl::approximate) : nan(); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        value_type cquantile(double q, Mode...) const requires has_family { return family_ ? family_->cquantile(q, wsl::approximate) : nan(); }
 
         template <std::uniform_random_bit_generator G>
         value_type sample(G& g) const { return z_(g, wsl::exact); }          // le tirage natif de l'expression
@@ -1417,7 +1437,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
         double k_survival(L const& law, double k, double lo, double hi)
         {
             using T = typename L::value_type;
-            return k < lo ? 1.0 : k >= hi ? 0.0 : double(law.ccdf(static_cast<T>(k)));
+            return k < lo ? 1.0 : k >= hi ? 0.0 : double(law.ccdf(static_cast<T>(k), wsl::approximate));
         }
 
         // P(X R c) par la loi de X (masse comprise pour une loi discrète).
@@ -1434,7 +1454,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
                         return nan;
                     double const lo = double(law.support().lower), hi = double(law.support().upper);
                     auto const at = [&](double k) { return static_cast<T>(k < lo ? lo - 1 : k > hi ? hi : k); };
-                    auto const cdf_at = [&](double k) { return k < lo ? 0.0 : k >= hi ? 1.0 : double(law.cdf(at(k))); };     // P(X <= k)
+                    auto const cdf_at = [&](double k) { return k < lo ? 0.0 : k >= hi ? 1.0 : double(law.cdf(at(k), wsl::approximate)); };     // P(X <= k)
                     double const fl = std::floor(c), ce = std::ceil(c);
                     switch (r)
                     {
@@ -1442,8 +1462,8 @@ namespace wsl::inline WSL_DEFAULTS::probability
                     case relation::less: return cdf_at(ce - 1);
                     case relation::greater: return k_survival(law, fl, lo, hi);
                     case relation::greater_equal: return k_survival(law, ce - 1, lo, hi);
-                    case relation::equal: return fl == c && c >= lo && c <= hi ? double(law.pmf(static_cast<T>(c))) : 0.0;
-                    default: return fl == c && c >= lo && c <= hi ? 1.0 - double(law.pmf(static_cast<T>(c))) : 1.0;
+                    case relation::equal: return fl == c && c >= lo && c <= hi ? double(law.pmf(static_cast<T>(c), wsl::approximate)) : 0.0;
+                    default: return fl == c && c >= lo && c <= hi ? 1.0 - double(law.pmf(static_cast<T>(c), wsl::approximate)) : 1.0;
                     }
                 }
                 else
@@ -1454,9 +1474,9 @@ namespace wsl::inline WSL_DEFAULTS::probability
                 switch (r)
                 {
                 case relation::less:
-                case relation::less_equal: return double(law.cdf(static_cast<T>(c)));
+                case relation::less_equal: return double(law.cdf(static_cast<T>(c), wsl::approximate));
                 case relation::greater:
-                case relation::greater_equal: return double(law.ccdf(static_cast<T>(c)));
+                case relation::greater_equal: return double(law.ccdf(static_cast<T>(c), wsl::approximate));
                 case relation::equal: return c == c ? 0.0 : nan;
                 default: return c == c ? 1.0 : nan;
                 }
@@ -1495,7 +1515,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
             if constexpr (requires { typename N::law_type; })                // variable indicatrice de base
             {
                 if constexpr (has_pmf<typename N::law_type>)
-                    return double(node.law().pmf(true));
+                    return double(node.law().pmf(true, wsl::approximate));
                 else
                     return nan;
             }
@@ -1590,10 +1610,18 @@ namespace wsl::inline WSL_DEFAULTS::probability
 
         // Fonctions de la loi, quand une identité la donne : indépendance (loi de Z), seuil sur
         // Z (loi tronquée) ; NaN sinon.
-        value_type cdf(value_type x) const requires known { return call([&](auto const& l) { return l.cdf(x); }); }
-        value_type ccdf(value_type x) const requires known { return call([&](auto const& l) { return l.ccdf(x); }); }
-        value_type pdf(value_type x) const requires known { return call([&](auto const& l) { return l.pdf(x); }); }
-        value_type quantile(double p) const requires known { return call([&](auto const& l) { return l.quantile(p); }); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        value_type cdf(value_type x, Mode...) const requires known { return call([&](auto const& l) { return l.cdf(x, wsl::approximate); }); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        value_type ccdf(value_type x, Mode...) const requires known { return call([&](auto const& l) { return l.ccdf(x, wsl::approximate); }); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        value_type pdf(value_type x, Mode...) const requires known { return call([&](auto const& l) { return l.pdf(x, wsl::approximate); }); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        value_type quantile(double p, Mode...) const requires known { return call([&](auto const& l) { return l.quantile(p, wsl::approximate); }); }
 
         template <std::uniform_random_bit_generator G>
         value_type sample(G& g) const

@@ -48,10 +48,10 @@ namespace wsl::inline WSL_DEFAULTS::probability
             auto const [lo, up] = law_.support();
             low_ = lower > lo ? lower : lo;
             high_ = upper < up ? upper : up;
-            fa_ = wsl::probability::cdf(law_, low_);
-            sa_ = wsl::probability::ccdf(law_, low_);
-            fb_ = wsl::probability::cdf(law_, high_);
-            sb_ = wsl::probability::ccdf(law_, high_);
+            fa_ = wsl::probability::cdf(law_, low_, wsl::approximate);
+            sa_ = wsl::probability::ccdf(law_, low_, wsl::approximate);
+            fb_ = wsl::probability::cdf(law_, high_, wsl::approximate);
+            sb_ = wsl::probability::ccdf(law_, high_, wsl::approximate);
             if (fb_ <= 0.5)
                 mass_ = fb_ - fa_;
             else if (sa_ <= 0.5)
@@ -66,20 +66,28 @@ namespace wsl::inline WSL_DEFAULTS::probability
         constexpr value_type lower() const noexcept { return low_; }
         constexpr value_type upper() const noexcept { return high_; }
         constexpr double mass() const noexcept { return mass_; }               // P(a <= X <= b)
-        constexpr interval<value_type> support() const noexcept { return {low_, high_}; }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<value_type> support(Mode...) const noexcept { return {low_, high_}; }
 
-        constexpr value_type median() const requires has_quantile<L> && has_cquantile<L> { return wsl::probability::quantile(*this, 0.5); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type median(Mode...) const requires has_quantile<L> && has_cquantile<L> { return wsl::probability::quantile(*this, 0.5, wsl::approximate); }
 
-        constexpr value_type pdf(value_type x) const noexcept requires has_pdf<L>
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type pdf(value_type x, Mode...) const noexcept requires has_pdf<L>
         {
             auto const& Y = *this;
             if (!(x == x))
                 return static_cast<value_type>(detail::sd::opaque(double(x)));   // NaN opaque : GCC fusionnerait x + x chez l'appelant
             if (!(x >= Y.low_ && x <= Y.high_))
                 return 0;
-            return static_cast<value_type>(double(wsl::probability::pdf(Y.law_, x)) / Y.mass_);
+            return static_cast<value_type>(double(wsl::probability::pdf(Y.law_, x, wsl::approximate)) / Y.mass_);
         }
-        constexpr value_type log_pdf(value_type x) const noexcept requires requires(L const& X, value_type v) { wsl::probability::log_pdf(X, v); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type log_pdf(value_type x, Mode...) const noexcept requires requires(L const& X, value_type v) { wsl::probability::log_pdf(X, v, wsl::approximate); }
         {
             auto const& Y = *this;
             if (!(x == x))
@@ -87,11 +95,13 @@ namespace wsl::inline WSL_DEFAULTS::probability
             if (!(x >= Y.low_ && x <= Y.high_))
                 return -std::numeric_limits<value_type>::infinity();
             auto const lm = detail::log_precise(Y.mass_);
-            auto const l = detail::sum({double(wsl::probability::log_pdf(Y.law_, x)), 0.0}, {-lm.hi, -lm.lo});
+            auto const l = detail::sum({double(wsl::probability::log_pdf(Y.law_, x, wsl::approximate)), 0.0}, {-lm.hi, -lm.lo});
             return static_cast<value_type>(l.hi + l.lo);
         }
 
-        constexpr value_type cdf(value_type x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type cdf(value_type x, Mode...) const noexcept
         {
             auto const& Y = *this;
             if (!(x == x))
@@ -100,11 +110,13 @@ namespace wsl::inline WSL_DEFAULTS::probability
                 return 0;
             if (x >= Y.high_)
                 return 1;
-            double const f = wsl::probability::cdf(Y.law_, x);                                 // P(a <= X <= x)
-            double const d = f <= 0.5 || Y.sa_ > 0.5 ? f - Y.fa_ : Y.sa_ - double(wsl::probability::ccdf(Y.law_, x));
+            double const f = wsl::probability::cdf(Y.law_, x, wsl::approximate);                                 // P(a <= X <= x)
+            double const d = f <= 0.5 || Y.sa_ > 0.5 ? f - Y.fa_ : Y.sa_ - double(wsl::probability::ccdf(Y.law_, x, wsl::approximate));
             return clamp01(d / Y.mass_);
         }
-        constexpr value_type ccdf(value_type x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type ccdf(value_type x, Mode...) const noexcept
         {
             auto const& Y = *this;
             if (!(x == x))
@@ -113,19 +125,23 @@ namespace wsl::inline WSL_DEFAULTS::probability
                 return 1;
             if (x >= Y.high_)
                 return 0;
-            double const t = wsl::probability::ccdf(Y.law_, x);                                // P(x < X <= b)
-            double const d = t <= 0.5 || Y.fb_ > 0.5 ? t - Y.sb_ : Y.fb_ - double(wsl::probability::cdf(Y.law_, x));
+            double const t = wsl::probability::ccdf(Y.law_, x, wsl::approximate);                                // P(x < X <= b)
+            double const d = t <= 0.5 || Y.fb_ > 0.5 ? t - Y.sb_ : Y.fb_ - double(wsl::probability::cdf(Y.law_, x, wsl::approximate));
             return clamp01(d / Y.mass_);
         }
 
-        constexpr value_type quantile(double p) const requires has_quantile<L> && has_cquantile<L>
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type quantile(double p, Mode...) const requires has_quantile<L> && has_cquantile<L>
         {
             auto const& Y = *this;
             if (!(p >= 0 && p <= 1))
                 throw std::domain_error("wsl::probability::quantile : p doit être dans [0, 1]");
             return Y.solve(p, false);
         }
-        constexpr value_type cquantile(double q) const requires has_quantile<L> && has_cquantile<L>
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type cquantile(double q, Mode...) const requires has_quantile<L> && has_cquantile<L>
         {
             auto const& Y = *this;
             if (!(q >= 0 && q <= 1))
@@ -183,7 +199,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
                 return upper ? low_ : high_;
             double const p = upper ? 1.0 - t : t, q = upper ? t : 1.0 - t;   // F_T, S_T (l'un des deux exact)
             double const target_f = fa_ + fp::unfused_mul(p, mass_);
-            value_type const x = target_f <= 0.5 ? wsl::probability::quantile(law_, target_f) : wsl::probability::cquantile(law_, sb_ + fp::unfused_mul(q, mass_));
+            value_type const x = target_f <= 0.5 ? wsl::probability::quantile(law_, target_f, wsl::approximate) : wsl::probability::cquantile(law_, sb_ + fp::unfused_mul(q, mass_), wsl::approximate);
             return x < low_ ? low_ : x > high_ ? high_ : x;
         }
 

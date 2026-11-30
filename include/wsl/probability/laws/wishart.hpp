@@ -149,11 +149,17 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr auto reference_measure() const noexcept { return detail::dimensioned<measure_theory::symmetric_matrices_measure<value_type, N>, N>(dimension()); }
         constexpr T degrees_of_freedom() const noexcept { return b_.n; }
         constexpr square_matrix<T, N> const& scale() const noexcept { return b_.v; }
-        constexpr interval<value_type> support() const { return b_.matrix_support(); }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<value_type> support(Mode...) const { return b_.matrix_support(); }
 
-        constexpr value_type mean() const { return b_.scaled_scale(double(b_.n)); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type mean(Mode...) const { return b_.scaled_scale(double(b_.n)); }
         // n (Vᵢⱼ² + Vᵢᵢ Vⱼⱼ)
-        constexpr value_type variance() const
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type variance(Mode...) const
         {
             auto m = detail::make_matrix<T, N>(dimension());
             for (std::size_t i = 0; i < dimension(); ++i)
@@ -165,12 +171,16 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 }
             return m;
         }
-        constexpr value_type mode() const
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type mode(Mode...) const
         {
             double const c = double(b_.n) - double(dimension()) - 1;
             return c >= 0 ? b_.scaled_scale(c) : b_.scaled_scale(std::numeric_limits<double>::quiet_NaN());
         }
-        constexpr T entropy() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T entropy(Mode...) const noexcept
         {
             auto const h = b_.wishart_entropy(b_.log_det_half);
             return static_cast<T>(h.hi + h.lo);
@@ -181,13 +191,17 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return gamma<T>(typename gamma<T>::parameters{.scale = static_cast<T>(detail::sd::unfused_mul(2.0, double(b_.v[i, i]))), .shape = static_cast<T>(detail::sd::unfused_mul(double(b_.n), 0.5))});
         }
 
-        constexpr double log_pdf(value_type const& x) const
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pdf(value_type const& x, Mode...) const
         {
             auto const& W = *this;
             auto const l = W.log_density_dd(x);
             return l.hi + l.lo;
         }
-        constexpr double pdf(value_type const& x) const
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pdf(value_type const& x, Mode...) const
         {
             auto const& W = *this;
             auto const l = W.log_density_dd(x);
@@ -255,10 +269,14 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr auto reference_measure() const noexcept { return detail::dimensioned<measure_theory::symmetric_matrices_measure<value_type, N>, N>(dimension()); }
         constexpr T degrees_of_freedom() const noexcept { return b_.n; }
         constexpr square_matrix<T, N> const& scale() const noexcept { return b_.v; }
-        constexpr interval<value_type> support() const { return b_.matrix_support(); }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<value_type> support(Mode...) const { return b_.matrix_support(); }
 
         // Ψ/(ν − p − 1), ν > p + 1
-        constexpr value_type mean() const
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type mean(Mode...) const
         {
             double const c = double(b_.n) - double(dimension()) - 1;
             if (c > 0)
@@ -268,9 +286,13 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 m[i, i] = std::numeric_limits<T>::infinity();               // Xᵢᵢ > 0 : diverge vers +∞
             return m;
         }
-        constexpr value_type mode() const { return b_.scaled_scale(1 / (double(b_.n) + double(dimension()) + 1)); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr value_type mode(Mode...) const { return b_.scaled_scale(1 / (double(b_.n) + double(dimension()) + 1)); }
         // H(W(Ψ⁻¹, ν)) − (p + 1)(ψ_p(ν/2) + p log 2 − log det Ψ)
-        constexpr T entropy() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T entropy(Mode...) const noexcept
         {
             namespace fp = detail::sd;
             double const p = double(dimension());
@@ -282,13 +304,17 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(h.hi + h.lo);
         }
 
-        constexpr double log_pdf(value_type const& x) const
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pdf(value_type const& x, Mode...) const
         {
             auto const& W = *this;
             auto const l = W.log_density_dd(x);
             return l.hi + l.lo;
         }
-        constexpr double pdf(value_type const& x) const
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pdf(value_type const& x, Mode...) const
         {
             auto const& W = *this;
             auto const l = W.log_density_dd(x);

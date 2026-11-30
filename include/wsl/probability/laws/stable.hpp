@@ -206,7 +206,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr T beta() const noexcept { return beta_; }
         constexpr T scale() const noexcept { return gamma_; }
         constexpr T location() const noexcept { return delta_; }
-        constexpr interval<T> support() const noexcept
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<T> support(Mode...) const noexcept
         {
             constexpr T inf = std::numeric_limits<T>::infinity();
             if (alpha_ < 1 && beta_ == 1)
@@ -216,7 +218,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return {-inf, inf};
         }
         // δ pour α > 1 ; ±∞ pour α < 1, β = ±1 (support d'un côté) ; indéfinie sinon
-        constexpr T mean() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T mean(Mode...) const noexcept
         {
             if (alpha_ > 1)
                 return delta_;
@@ -225,7 +229,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return std::numeric_limits<T>::quiet_NaN();
         }
         // 2γ² pour α = 2, +∞ pour 1 < α < 2, indéfinie pour α <= 1 (moyenne non finie)
-        constexpr T variance() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T variance(Mode...) const noexcept
         {
             if (!(alpha_ > 1))
                 return std::numeric_limits<T>::quiet_NaN();
@@ -233,9 +239,13 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return std::numeric_limits<T>::infinity();
             return static_cast<T>(detail::rounded(detail::normalized(double(gamma_), 0.0) * detail::normalized(double(gamma_), 0.0) * detail::normalized(2.0, 0.0)));
         }
-        constexpr T median() const noexcept { return wsl::probability::quantile(*this, 0.5); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T median(Mode...) const noexcept { return wsl::probability::quantile(*this, 0.5, wsl::approximate); }
 
-        constexpr T pdf(T x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T pdf(T x, Mode...) const noexcept
         {
             auto const& X = *this;
             double const v = x;
@@ -249,7 +259,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return 0;
             return static_cast<T>(detail::rounded(f / double(X.gamma_)));
         }
-        constexpr T log_pdf(T x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T log_pdf(T x, Mode...) const noexcept
         {
             auto const& X = *this;
             double const v = x;
@@ -262,10 +274,18 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto const l = detail::sum(detail::log(f), detail::negated(detail::log_precise(double(X.gamma_))));
             return static_cast<T>(l.hi + l.lo);
         }
-        constexpr T cdf(T x) const noexcept { auto const& X = *this; return X.distribution(x, false); }
-        constexpr T ccdf(T x) const noexcept { auto const& X = *this; return X.distribution(x, true); }
-        constexpr T quantile(double p) const { auto const& X = *this; return X.inverse(p, false); }
-        constexpr T cquantile(double q) const { auto const& X = *this; return X.inverse(q, true); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T cdf(T x, Mode...) const noexcept { auto const& X = *this; return X.distribution(x, false); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T ccdf(T x, Mode...) const noexcept { auto const& X = *this; return X.distribution(x, true); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T quantile(double p, Mode...) const { auto const& X = *this; return X.inverse(p, false); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T cquantile(double q, Mode...) const { auto const& X = *this; return X.inverse(q, true); }
 
         // Chambers–Mallows–Stuck : V uniforme sur (−π/2, π/2), W exponentielle.
         template <std::uniform_random_bit_generator G>

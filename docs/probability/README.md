@@ -42,6 +42,14 @@ valeurs ; d'une plateforme à l'autre, les tirages **exacts** restent identiques
 (nombre de mots consommés compris), les tirages approchés et les fonctions des lois peuvent
 différer d'un arrondi (une décision de rejet peut alors basculer et décaler la suite).
 
+**Opérations** (décision 57) : chaque opération d'une loi (`pdf`, `cdf`, `quantile`, moments,
+entropie…) prend les étiquettes de mode, `N.cdf(x, wsl::approximate)`, `N.support(wsl::exact)`.
+Une opération sans version exacte refuse `wsl::exact` par une contrainte (détectable :
+`requires { N.cdf(x, wsl::exact); }` est faux) ; sous `WSL_EXACT`, elle ne compile qu'avec
+`wsl::approximate` écrit en clair, et la bibliothèque l'écrit dans ses appels internes. Exactes
+aujourd'hui : les supports, la loi de Dirac, la moyenne et le support des lois uniformes sur
+O(n) ; les moments rationnels et les répartitions exactes viendront loi par loi.
+
 ## Algèbre des lois et variables aléatoires
 
 Aux noms de la théorie de la mesure : `truncate`, `normalize` (mesure finie divisée par sa masse) et `mixture`,

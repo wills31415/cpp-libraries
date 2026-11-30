@@ -241,27 +241,39 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 throw std::domain_error("wsl::probability::laws::inverse_gaussian : il faut mean > 0 et shape > 0, finis");
         }
 
-        constexpr T mean() const noexcept { return mu_; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T mean(Mode...) const noexcept { return mu_; }
         constexpr T shape() const noexcept { return lambda_; }
-        constexpr interval<T> support() const noexcept { return {T(0), std::numeric_limits<T>::infinity()}; }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<T> support(Mode...) const noexcept { return {T(0), std::numeric_limits<T>::infinity()}; }
         // μ³/λ
-        constexpr T variance() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T variance(Mode...) const noexcept
         {
             detail::scaled const m = detail::normalized(double(mu_), 0.0);
             return static_cast<T>(detail::rounded(m * m * m / double(lambda_)));
         }
         // 3 √(μ/λ)
-        constexpr T skewness() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T skewness(Mode...) const noexcept
         {
             return static_cast<T>(detail::rounded(detail::sqrt(detail::normalized(double(mu_), 0.0) / double(lambda_)) * detail::normalized(3.0, 0.0)));
         }
         // 15 μ/λ
-        constexpr T excess_kurtosis() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T excess_kurtosis(Mode...) const noexcept
         {
             return static_cast<T>(detail::rounded(detail::normalized(double(mu_), 0.0) / double(lambda_) * detail::normalized(15.0, 0.0)));
         }
         // μ (√(1 + t²) − t) = μ/(√(1 + t²) + t), t = 3μ/(2λ)
-        constexpr T mode() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T mode(Mode...) const noexcept
         {
             detail::scaled t = detail::normalized(double(mu_), 0.0) / double(lambda_) * detail::normalized(3.0, 0.0);
             t.e -= 1;
@@ -276,9 +288,13 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             }
             return static_cast<T>(detail::rounded(detail::normalized(double(mu_), 0.0) / w));
         }
-        constexpr T median() const noexcept { return wsl::probability::quantile(*this, 0.5); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T median(Mode...) const noexcept { return wsl::probability::quantile(*this, 0.5, wsl::approximate); }
 
-        constexpr T pdf(T x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T pdf(T x, Mode...) const noexcept
         {
             auto const& W = *this;
             double const v = x;
@@ -293,7 +309,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(detail::rounded(p.c_over_x * e * detail::normalized(detail::inv_sqrt_2pi_hi, detail::inv_sqrt_2pi_lo)));
         }
         // log √(λ/x³) − ½ log 2π − a²/2
-        constexpr T log_pdf(T x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T log_pdf(T x, Mode...) const noexcept
         {
             auto const& W = *this;
             double const v = x;
@@ -306,10 +324,18 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             l = detail::sum(l, detail::negated(p.half_a2));
             return static_cast<T>(l.hi + l.lo);
         }
-        constexpr T cdf(T x) const noexcept { auto const& W = *this; return W.distribution(x, false); }
-        constexpr T ccdf(T x) const noexcept { auto const& W = *this; return W.distribution(x, true); }
-        constexpr T quantile(double p) const { auto const& W = *this; return W.inverse(p, false); }
-        constexpr T cquantile(double q) const { auto const& W = *this; return W.inverse(q, true); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T cdf(T x, Mode...) const noexcept { auto const& W = *this; return W.distribution(x, false); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T ccdf(T x, Mode...) const noexcept { auto const& W = *this; return W.distribution(x, true); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T quantile(double p, Mode...) const { auto const& W = *this; return W.inverse(p, false); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T cquantile(double q, Mode...) const { auto const& W = *this; return W.inverse(q, true); }
 
         // Michael, Schucany et Haas : y = N², x₁ = μ²/x₂, x₂ = μ (1 + (μy + √(μy (4λ + μy)))/(2λ)) ;
         // x₁ avec probabilité μ/(μ + x₁), x₂ sinon.

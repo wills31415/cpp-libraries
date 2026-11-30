@@ -134,19 +134,35 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr T stddev() const noexcept { return sd_ != 0 ? sd_ : static_cast<T>(detail::rounded(sigma_)); }
         constexpr detail::scaled const& exact_variance() const noexcept { return var_; }
         constexpr bool has_double_stddev() const noexcept { return sd_ != 0; }   // σ = √v est un T
-        constexpr interval<T> support() const noexcept
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<T> support(Mode...) const noexcept
         {
             return {-std::numeric_limits<T>::infinity(), std::numeric_limits<T>::infinity()};
         }
 
-        constexpr T mean() const noexcept { return mean_; }
-        constexpr T median() const noexcept { return mean_; }
-        constexpr T mode() const noexcept { return mean_; }
-        constexpr T variance() const noexcept { return static_cast<T>(detail::rounded(var_)); }
-        constexpr T skewness() const noexcept { return 0; }
-        constexpr T excess_kurtosis() const noexcept { return 0; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T mean(Mode...) const noexcept { return mean_; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T median(Mode...) const noexcept { return mean_; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T mode(Mode...) const noexcept { return mean_; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T variance(Mode...) const noexcept { return static_cast<T>(detail::rounded(var_)); }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T skewness(Mode...) const noexcept { return 0; }
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T excess_kurtosis(Mode...) const noexcept { return 0; }
         // log σ + (1 + log 2π)/2.
-        constexpr T entropy() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T entropy(Mode...) const noexcept
         {
             namespace fp = detail::sd;
             auto const [hi, lo] = log_sigma();
@@ -154,7 +170,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(s + (s_error + (lo + detail::normal_entropy_lo)));
         }
 
-        constexpr T pdf(T x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T pdf(T x, Mode...) const noexcept
         {
             auto const& X = *this;
             namespace fp = detail::sd;
@@ -174,7 +192,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         // −z²/2 − log σ − log(2π)/2.
-        constexpr T log_pdf(T x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T log_pdf(T x, Mode...) const noexcept
         {
             auto const& X = *this;
             namespace fp = detail::sd;
@@ -196,7 +216,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         // Φ(z) = erfc(−z/√2)/2.
-        constexpr T cdf(T x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T cdf(T x, Mode...) const noexcept
         {
             auto const& X = *this;
             auto const [w_hi, w_lo] = X.scaled_argument(x);
@@ -204,7 +226,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         // 1 − Φ(z) = erfc(z/√2)/2, sans annulation.
-        constexpr T ccdf(T x) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T ccdf(T x, Mode...) const noexcept
         {
             auto const& X = *this;
             auto const [w_hi, w_lo] = X.scaled_argument(x);
@@ -212,7 +236,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         // μ + σ Φ^{-1}(p).
-        constexpr T quantile(double p) const
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T quantile(double p, Mode...) const
         {
             auto const& X = *this;
             if (!(p >= 0 && p <= 1))
@@ -228,13 +254,15 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         // Quantile de survie : x tel que P(X > x) = q (q exact, sans passer par 1 − q).
-        constexpr T cquantile(double q) const
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr T cquantile(double q, Mode...) const
         {
             auto const& X = *this;
             if (!(q >= 0 && q <= 1))
                 throw std::domain_error("wsl::probability::cquantile : q doit être dans [0, 1]");
             if (q >= 0.5)
-                return wsl::probability::quantile(X, 1.0 - q);                                // 1 − q exact
+                return wsl::probability::quantile(X, 1.0 - q, wsl::approximate);                                // 1 − q exact
             if (q == 0)
                 return std::numeric_limits<T>::infinity();
             auto const [x_hi, x_lo] = detail::standard_quantile(q);         // μ − σ Φ⁻¹(q)
@@ -267,11 +295,11 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr normal pushforward(measure_theory::affine_map f) const
         {
             detail::scaled const a2 = detail::normalized(detail::magnitude(f.scale), 0.0) * detail::normalized(detail::magnitude(f.scale), 0.0);
-            return normal(static_cast<T>(detail::linear(f.scale, double(mean()), f.shift)), a2 * exact_variance());
+            return normal(static_cast<T>(detail::linear(f.scale, double(mean(wsl::approximate)), f.shift)), a2 * exact_variance());
         }
         friend constexpr normal convolution(normal const& X, normal const& Y)
         {
-            return normal(static_cast<T>(double(X.mean()) + double(Y.mean())), detail::add_scaled(X.exact_variance(), Y.exact_variance()));
+            return normal(static_cast<T>(double(X.mean(wsl::approximate)) + double(Y.mean(wsl::approximate))), detail::add_scaled(X.exact_variance(), Y.exact_variance()));
         }
 
         friend constexpr bool operator==(normal const& a, normal const& b) noexcept

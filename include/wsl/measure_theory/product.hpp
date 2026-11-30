@@ -83,13 +83,17 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
             }, ms_);
         }
 
-        constexpr double density(value_type const& x) const requires(has_density<M> && ...)
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double density(value_type const& x, Mode...) const requires(has_density<M> && ...)
         {
-            return multiply(x, [](auto const& m, auto const& v) { return double(measure_theory::density(m, v)); });
+            return multiply(x, [](auto const& m, auto const& v) { return double(measure_theory::density(m, v, approximate)); });
         }
-        constexpr double log_density(value_type const& x) const requires(has_log_density<M> && ...)
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_density(value_type const& x, Mode...) const requires(has_log_density<M> && ...)
         {
-            return add_up(x, [](auto const& m, auto const& v) { return double(measure_theory::log_density(m, v)); });
+            return add_up(x, [](auto const& m, auto const& v) { return double(measure_theory::log_density(m, v, approximate)); });
         }
         // Le pavé des supports (intervalle du modèle de la première composante).
         constexpr auto support() const requires(requires(M const& m) { m.support().lower; m.support().upper; } && ...)

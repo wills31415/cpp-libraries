@@ -79,19 +79,25 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr I trials() const noexcept { return n_; }
         constexpr vector_of<double, N> const& p() const noexcept { return p_; }
         constexpr std::size_t dimension() const noexcept { return p_.size(); }
-        constexpr interval<value_type> support() const noexcept
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr interval<value_type> support(Mode...) const noexcept
         {
             return {detail::make_vector<I, N>(dimension(), I(0)), detail::make_vector<I, N>(dimension(), n_)};
         }
 
-        constexpr vector_of<double, N> mean() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr vector_of<double, N> mean(Mode...) const noexcept
         {
             auto m = detail::make_vector<double, N>(dimension());
             for (std::size_t i = 0; i < dimension(); ++i)
                 m[i] = detail::sd::unfused_mul(double(n_), p_[i]);
             return m;
         }
-        constexpr vector_of<double, N> variance() const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr vector_of<double, N> variance(Mode...) const noexcept
         {
             auto v = detail::make_vector<double, N>(dimension());
             for (std::size_t i = 0; i < dimension(); ++i)
@@ -113,13 +119,17 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
         constexpr binomial<I> marginal(std::size_t i) const { return binomial<I>({.trials = n_, .p = p_[i]}); }
 
-        constexpr double log_pmf(value_type const& k) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double log_pmf(value_type const& k, Mode...) const noexcept
         {
             auto const& M = *this;
             auto const l = M.log_mass(k);
             return l.hi + l.lo;
         }
-        constexpr double pmf(value_type const& k) const noexcept
+        template <class... Mode>
+            requires approximate_allowed<Mode...>
+        constexpr double pmf(value_type const& k, Mode...) const noexcept
         {
             auto const& M = *this;
             auto const l = M.log_mass(k);
