@@ -1085,8 +1085,8 @@ int main()
         // types des constantes
         static_assert(std::is_same_v<decltype(wr::von_mises<float>({.concentration = 1.0f}).entropy()), float>);
         static_assert(std::is_same_v<decltype(wr::multivariate_normal<float, 2>({.mean = {0.0f, 0.0f}, .covariance = {{1.0f, 0.0f}, {0.0f, 1.0f}}}).entropy()), float>);
-        static_assert(std::is_same_v<decltype(wr::product_measure(wr::normal<float>(), wr::exponential<float>()).entropy()), float>);
-        static_assert(std::is_same_v<decltype(wr::product_measure(wr::normal<float>(), wr::geometric({.p = 0.3})).entropy()), double>);
+        static_assert(std::is_same_v<decltype(meas::product(wr::normal<float>(), wr::exponential<float>()).entropy()), float>);
+        static_assert(std::is_same_v<decltype(meas::product(wr::normal<float>(), wr::geometric({.p = 0.3})).entropy()), double>);
         static_assert(std::is_same_v<decltype(wr::geometric({.p = 0.3}).mean()), double> && std::is_same_v<decltype(wr::geometric({.p = 0.3}).median()), std::int64_t>);
         static_assert(noexcept(std::declval<wr::stable<> const&>().median()) && noexcept(std::declval<wr::geometric<> const&>().median()));
     }

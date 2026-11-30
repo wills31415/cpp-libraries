@@ -45,7 +45,9 @@ différer d'un arrondi (une décision de rejet peut alors basculer et décaler l
 ## Algèbre des lois et variables aléatoires
 
 Aux noms de la théorie de la mesure : `affine`, `convolution` (qui reconnaît les familles :
-Poisson + Poisson = Poisson), `truncate`, `mixture`, `product_measure`, `pushforward`.
+Poisson + Poisson = Poisson), `truncate`, `mixture`, `pushforward` ; la loi jointe de lois
+indépendantes est la mesure produit de `meas` (`meas::product(N, E)`, `meas::tensor_power<3>(N)` :
+[measure_theory](../measure_theory/README.md)).
 Variables aléatoires sur un espace probabilisé commun : `proba::variable X{law}`, expressions
 `2 * X + Y` évaluées paresseusement, `proba::evaluate(g, X, Z)` sur le même ω, espérance et
 covariance par linéarité ([design/variables.md](../../design/variables.md)).

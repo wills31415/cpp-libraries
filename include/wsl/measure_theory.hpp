@@ -5,5 +5,6 @@
 // objets-fonctions, les mesures de référence, les constructions.
 
 #include <wsl/measure_theory/measure.hpp>
+#include <wsl/measure_theory/product.hpp>
 #include <wsl/measure_theory/reference_measures.hpp>
 #include <wsl/measure_theory/tensor_power.hpp>

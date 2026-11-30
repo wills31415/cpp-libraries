@@ -24,6 +24,10 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 - Nouveauté : `meas::tensor_power<n>(μ)` et `meas::tensor_power(μ, n)`, puissance tensorielle μ^⊗n
   (points `std::array` ou `std::vector`) ; densité, log-densité, répartition et survie jointes,
   moments, entropie, support, tirage (exact si celui de μ l'est), `X(g)`, `X(g, wsl::exact)`.
+- Nouveauté : `meas::product(μ₁, …, μₙ)`, mesure produit (`product_measure`) : points `std::array`
+  (mêmes types) ou `std::tuple` ; référence : produit des références (λ ⊗ λ = λ²) ; mêmes
+  capacités que `tensor_power`, tirage de chaque composante dans l'ordre (mêmes bits que l'ancien
+  `proba::product_measure`).
 - Nouveauté : mesures de référence (provisoires, décision 55) `meas::dirac(x)`,
   `meas::sphere_surface<n>()` et `(n)`, `meas::simplex<n>()` et `(n)`,
   `meas::symmetric_matrices_measure`, `meas::hermitian_matrices_measure`.
@@ -40,6 +44,9 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   Wishart, inverse-Wishart, GOE : matrices symétriques ; GUE : matrices hermitiennes). Les lois
   de Haar, sans densité, n'ont pas de mesure de référence.
 - Nouveauté : `total_mass()` (1) sur toutes les lois.
+- Rupture : `proba::product_measure` disparaît au profit de `meas::product` (décision 53) ; les
+  points d'un produit de lois de même type de valeurs sont un `std::array` (et non plus un
+  `std::tuple`) ; `std::get`, les liaisons structurées et les accolades restent valables.
 
 ### mdarray
 - Nouveauté : les fonctions élément par élément prennent les étiquettes de mode (décision 52, #50) :
