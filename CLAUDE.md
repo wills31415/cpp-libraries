@@ -108,7 +108,7 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
   plateforme à l'autre, même résultat à la borne d'erreur près ; mêmes bits partout en
   `wsl::exact`. Les lois et mdarray appellent les fonctions figées en mode approché
   (`detail::pinned_approximate` de ef et sf, `random::detail::pm`), pour ne pas basculer en
-  exact sous `WSL_EXACT` (#50).
+  exact sous `WSL_EXACT` (les opérations des lois prendront les étiquettes : #50, décision 52).
 - **Règle d'écriture** : uniquement `+ − × ÷` (et `sqrt`, `fma` explicites), jamais de
   fonction transcendante de `<cmath>`. La fusion en fma est permise ; **un produit dont
   l'algorithme s'appuie sur la valeur arrondie** (argument direct d'une somme exacte, d'un
@@ -151,6 +151,17 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
   ne pas mesurer plusieurs fonctions dans un même programme, les chiffres s'y faussent).
 - Reproduire la CI Linux, configurations FMA comprises, en local : conteneur
   `ubuntu:24.04` (voir plus haut), avec `-DCMAKE_CXX_FLAGS="-march=x86-64-v3 -ffp-contract=fast"`.
+
+- **Sommes exactes** (décision 52) : `fpa::detail::long_accumulator` (petit superaccumulateur de
+  Neal : tranches de 32 bits dans des int64, produits exacts sur les mantisses entières, un seul
+  arrondi, vers double ou float). mdarray : `sum(x, wsl::exact)`, `sum(j, wsl::exact)(…)` ; sous
+  `WSL_EXACT`, toutes les sommes de flottants sont exactes, contractions implicites comprises, par le
+  chemin général (le chemin à pas fixe en est exclu, `check_not_exact_strided_sum` le vérifie) ;
+  `prod` y exige `wsl::approximate`. Fonctions de mdarray : `name##_op<M>`, `element_functions::name<M>`
+  (ef/sf avec l'étiquette ; `<cmath>` approchée refuse `exact`). Coût des sommes exactes : #71.
+- **Empreintes de probability** : `check(…, exact_draws(X…))` exige l'empreinte d'un tirage exact
+  dans tous les jobs (un tirage exact n'a qu'un résultat, avec ou sans fma) ; l'approché, sans fma
+  seulement. Toute nouvelle empreinte de tirage natif d'une loi exacte la porte.
 
 ## random, probability
 
