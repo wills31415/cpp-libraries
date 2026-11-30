@@ -89,6 +89,26 @@ namespace
         return n == 5 && y[2] == 1;
     }
     static_assert(compile_time());
+
+    // Les étiquettes (décision 52) : exp(x, wsl::exact) est ef::exp(x, wsl::exact) élément par
+    // élément ; sans étiquette, le défaut du projet (approché ici).
+    bool tagged()
+    {
+        auto [i] = wsl::axis<1>();
+        V x(9), a(9), e(9), w(9);
+        for (std::size_t p = 0; p < 9; ++p)
+            x[p] = 0.37 * double(p) - 1.1;
+        a = exp(x);
+        e = exp(x, wsl::exact) + pow(x * x, 0.5, wsl::exact);
+        w[i] = hypot(x[i], 2.0, wsl::exact) - erf(x[i], wsl::approximate);
+        namespace ef = wsl::elementary_functions;
+        namespace sf = wsl::special_functions;
+        for (std::size_t p = 0; p < 9; ++p)
+            if (a[p] != ef::exp(x[p]) || e[p] != ef::exp(x[p], wsl::exact) + ef::pow(x[p] * x[p], 0.5, wsl::exact)
+                || w[p] != ef::hypot(x[p], 2.0, wsl::exact) - sf::erf(x[p], wsl::approximate))
+                return false;
+        return true;
+    }
 }
 
 int main()
@@ -103,6 +123,11 @@ int main()
     if (!wsl::floating_point_arithmetic::detail::hardware_fma && r != expected)
     {
         std::printf("empreinte attendue 0x%016" PRIx64 "\n", expected);
+        return 1;
+    }
+    if (!tagged())
+    {
+        std::puts("fonctions étiquetées : différentes de ef et sf");
         return 1;
     }
     std::puts("mdarray.reproducibility : OK");

@@ -557,44 +557,60 @@ namespace wsl::inline WSL_DEFAULTS
 
     // --- Fonctions élément par élément (I11) -----------------------------------------
 
+// Le mode de l'algorithme (décision 52) : exp(x) suit le défaut du projet, exp(x, wsl::exact)
+// l'exige.
 #define WSL_MDARRAY_UNARY_FUNCTION(name)                                                                               \
     namespace detail::mdarray                                                                                          \
     {                                                                                                                  \
+        template <class M = default_algorithm>                                                                         \
         struct name##_op                                                                                               \
         {                                                                                                              \
             static constexpr bool is_function = true;                                                                  \
             template <class T>                                                                                         \
-            constexpr auto operator()(T const& x) const -> decltype(element_functions::name(x))                        \
+            constexpr auto operator()(T const& x) const -> decltype(element_functions::name<M>(x))                     \
             {                                                                                                          \
-                return element_functions::name(x);                                                                                   \
+                return element_functions::name<M>(x);                                                                  \
             }                                                                                                          \
         };                                                                                                             \
     }                                                                                                                  \
     template <class A>                                                                                                 \
-        requires detail::mdarray::elementwise_valid<detail::mdarray::name##_op, A>                                     \
+        requires detail::mdarray::elementwise_valid<detail::mdarray::name##_op<>, A>                                   \
     constexpr auto name(A&& a)                                                                                         \
     {                                                                                                                  \
-        return detail::mdarray::make_elementwise(detail::mdarray::name##_op{}, std::forward<A>(a));                    \
+        return detail::mdarray::make_elementwise(detail::mdarray::name##_op<>{}, std::forward<A>(a));                  \
+    }                                                                                                                  \
+    template <class A, mode M>                                                                                         \
+        requires detail::mdarray::elementwise_valid<detail::mdarray::name##_op<M>, A>                                  \
+    constexpr auto name(A&& a, M)                                                                                      \
+    {                                                                                                                  \
+        return detail::mdarray::make_elementwise(detail::mdarray::name##_op<M>{}, std::forward<A>(a));                 \
     }
 
 #define WSL_MDARRAY_BINARY_FUNCTION(name)                                                                              \
     namespace detail::mdarray                                                                                          \
     {                                                                                                                  \
+        template <class M = default_algorithm>                                                                         \
         struct name##_op                                                                                               \
         {                                                                                                              \
             static constexpr bool is_function = true;                                                                  \
             template <class T, class U>                                                                                \
-            constexpr auto operator()(T const& x, U const& y) const -> decltype(element_functions::name(x, y))         \
+            constexpr auto operator()(T const& x, U const& y) const -> decltype(element_functions::name<M>(x, y))      \
             {                                                                                                          \
-                return element_functions::name(x, y);                                                                                \
+                return element_functions::name<M>(x, y);                                                               \
             }                                                                                                          \
         };                                                                                                             \
     }                                                                                                                  \
     template <class A, class B>                                                                                        \
-        requires detail::mdarray::elementwise_valid<detail::mdarray::name##_op, A, B>                                  \
+        requires detail::mdarray::elementwise_valid<detail::mdarray::name##_op<>, A, B>                                \
     constexpr auto name(A&& a, B&& b)                                                                                  \
     {                                                                                                                  \
-        return detail::mdarray::make_elementwise(detail::mdarray::name##_op{}, std::forward<A>(a), std::forward<B>(b)); \
+        return detail::mdarray::make_elementwise(detail::mdarray::name##_op<>{}, std::forward<A>(a), std::forward<B>(b)); \
+    }                                                                                                                  \
+    template <class A, class B, mode M>                                                                                \
+        requires detail::mdarray::elementwise_valid<detail::mdarray::name##_op<M>, A, B>                               \
+    constexpr auto name(A&& a, B&& b, M)                                                                               \
+    {                                                                                                                  \
+        return detail::mdarray::make_elementwise(detail::mdarray::name##_op<M>{}, std::forward<A>(a), std::forward<B>(b)); \
     }
 
     WSL_MDARRAY_UNARY_FUNCTIONS(WSL_MDARRAY_UNARY_FUNCTION)
