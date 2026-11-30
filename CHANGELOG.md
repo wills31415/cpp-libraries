@@ -6,6 +6,14 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+### mdarray
+- Nouveauté : les fonctions élément par élément prennent les étiquettes de mode (décision 52, #50) :
+  `exp(x, wsl::exact)`, `pow(x, y, wsl::exact)`, `erf(x, wsl::approximate)`, dans les deux mondes
+  (tableaux entiers et axes). Une fonction sans version exacte (`erf`, `lgamma`… de `sf` ;
+  `asin`, `acos`, hyperboliques de `<cmath>`) refuse `wsl::exact` à la compilation.
+- Rupture (sous `WSL_EXACT` seulement) : les fonctions suivent le défaut du projet ; `exp(x)` y est
+  correctement arrondie, et `erf(x)` ou `asin(x)` ne compilent plus sans `wsl::approximate`.
+
 ## [0.5.0] — 2026-11-30
 
 ### elementary_functions, special_functions, floating_point_arithmetic

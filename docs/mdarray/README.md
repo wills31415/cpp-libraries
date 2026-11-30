@@ -23,6 +23,9 @@ A[i, i] = 1;
 - **Garde-fous à la compilation** : axes incompatibles, axe libre absent à gauche…
 - **Reproductibilité** (décision 51) : à build égal, mêmes bits (ordre des sommes fixé) ; la
   fusion en fma est permise ; une fonction de l'utilisateur s'écrit sans signature.
+- **Modes** (décision 52) : `exp(x)` suit le défaut du projet, `exp(x, wsl::exact)` exige l'arrondi
+  correct élément par élément, `erf(x, wsl::approximate)` l'approché ; une fonction sans version
+  exacte refuse `wsl::exact` à la compilation, et sous `WSL_EXACT` exige `wsl::approximate` écrit.
 
 Feuille de route (vues, algèbre linéaire, tenseurs) : [design/mdarray.md](../../design/mdarray.md)
 et [design/algebra.md](../../design/algebra.md). Exemple :

@@ -2047,14 +2047,26 @@ namespace wsl::inline WSL_DEFAULTS
         requires detail::mdarray::with_indexed<A>                                                                      \
     constexpr auto name(A&& a)                                                                                         \
     {                                                                                                                  \
-        return detail::mdarray::make_node(detail::mdarray::name##_op{}, std::forward<A>(a));                           \
+        return detail::mdarray::make_node(detail::mdarray::name##_op<>{}, std::forward<A>(a));                         \
+    }                                                                                                                  \
+    template <class A, mode M>                                                                                         \
+        requires detail::mdarray::with_indexed<A>                                                                      \
+    constexpr auto name(A&& a, M)                                                                                      \
+    {                                                                                                                  \
+        return detail::mdarray::make_node(detail::mdarray::name##_op<M>{}, std::forward<A>(a));                        \
     }
 #define WSL_MDARRAY_INDEXED_BINARY_FUNCTION(name)                                                                      \
     template <class A, class B>                                                                                        \
         requires detail::mdarray::with_indexed<A, B>                                                                   \
     constexpr auto name(A&& a, B&& b)                                                                                  \
     {                                                                                                                  \
-        return detail::mdarray::make_node(detail::mdarray::name##_op{}, std::forward<A>(a), std::forward<B>(b));       \
+        return detail::mdarray::make_node(detail::mdarray::name##_op<>{}, std::forward<A>(a), std::forward<B>(b));     \
+    }                                                                                                                  \
+    template <class A, class B, mode M>                                                                                \
+        requires detail::mdarray::with_indexed<A, B>                                                                   \
+    constexpr auto name(A&& a, B&& b, M)                                                                               \
+    {                                                                                                                  \
+        return detail::mdarray::make_node(detail::mdarray::name##_op<M>{}, std::forward<A>(a), std::forward<B>(b));    \
     }
     WSL_MDARRAY_UNARY_FUNCTIONS(WSL_MDARRAY_INDEXED_UNARY_FUNCTION)
     WSL_MDARRAY_BINARY_FUNCTIONS(WSL_MDARRAY_INDEXED_BINARY_FUNCTION)
