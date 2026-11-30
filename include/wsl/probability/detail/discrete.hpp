@@ -39,76 +39,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         return compare(value, {q_hi, q_lo}) <= 0;                           // 1 − F <= 1 − p
     }
 
-    // d >= p, d <= p (d en double-double, normalisé).
-    constexpr bool at_least(sd::double_double d, double p) noexcept { return d.hi > p || (d.hi == p && d.lo >= 0); }
-    constexpr bool at_most(sd::double_double d, double p) noexcept { return d.hi < p || (d.hi == p && d.lo <= 0); }
-
-    // Plus petit k de [low, high] tel que ge(k), ge croissante et ge(high) vrai :
-    // recherche exponentielle depuis guess, puis dichotomie.
-    template <class I, class Ge>
-    constexpr I smallest_true(I guess, I low, I high, Ge ge)
-    {
-        guess = guess < low ? low : guess > high ? high : guess;
-        I below = low, above = high;                                         // ge(above) ; ge faux sous below
-        bool below_known_false = false;
-        if (ge(guess))
-        {
-            above = guess;
-            I step = 1;
-            while (above > low)
-            {
-                I const probe = above - low > step ? static_cast<I>(above - step) : low;
-                if (!ge(probe))
-                {
-                    below = probe;
-                    below_known_false = true;
-                    break;
-                }
-                above = probe;
-                if (step > std::numeric_limits<I>::max() / 2)
-                    break;
-                step = static_cast<I>(step * 2);
-            }
-            if (!below_known_false)
-                return above;                                               // above == low
-        }
-        else
-        {
-            below = guess;
-            below_known_false = true;
-            I step = 1;
-            for (;;)
-            {
-                if (high - below <= step)
-                {
-                    above = high;
-                    break;
-                }
-                I const probe = static_cast<I>(below + step);
-                if (ge(probe))
-                {
-                    above = probe;
-                    break;
-                }
-                below = probe;
-                if (step > std::numeric_limits<I>::max() / 2)
-                {
-                    above = high;
-                    break;
-                }
-                step = static_cast<I>(step * 2);
-            }
-        }
-        while (above - below > 1)                                            // ge(below) faux, ge(above) vrai
-        {
-            I const middle = static_cast<I>(below + (above - below) / 2);
-            if (ge(middle))
-                above = middle;
-            else
-                below = middle;
-        }
-        return above;
-    }
+    // at_least et at_most en double-double, smallest_true : dans random::detail (partagés avec
+    // measure_theory).
+    using random::detail::at_least;
 
     // Φ⁻¹(p), p dans (0, 1), approché (point de départ des recherches).
     constexpr double normal_quantile_guess(double p) noexcept

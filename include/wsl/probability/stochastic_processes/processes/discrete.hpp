@@ -35,7 +35,7 @@
 #include <wsl/probability/multivariate.hpp>
 #include <wsl/probability/laws/permutations.hpp>
 #include <wsl/probability/stochastic_processes/trajectory.hpp>
-#include <wsl/probability/convolution.hpp>
+#include <wsl/probability/closures.hpp>
 #include <wsl/random/uniform.hpp>
 #include <wsl/random/detail/float_math.hpp>
 

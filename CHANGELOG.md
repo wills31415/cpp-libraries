@@ -35,6 +35,9 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   les anciens `proba::affine` et `proba::pushforward`.
 - Nouveauté : `meas::weighted_sum(meas::weighted(w, μ)…)`, somme pondérée (`weighted_sum_measure`) :
   masse totale, densité, répartition et survie Σ wᵢ fᵢ (un arrondi), référence commune.
+- Nouveauté : `meas::convolution(μ, ν)`, convolution (`convolution_measure`) : identités par
+  `sum_closure` (ADL), cumulants, convolution exacte des mesures discrètes, tirage `X(g)` ; mêmes
+  calculs et mêmes tirages que l'ancien `proba::convolution`.
 - Nouveauté : mesures de référence (provisoires, décision 55) `meas::dirac(x)`,
   `meas::sphere_surface<n>()` et `(n)`, `meas::simplex<n>()` et `(n)`,
   `meas::symmetric_matrices_measure`, `meas::hermitian_matrices_measure`.
@@ -51,6 +54,10 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   Wishart, inverse-Wishart, GOE : matrices symétriques ; GUE : matrices hermitiennes). Les lois
   de Haar, sans densité, n'ont pas de mesure de référence.
 - Nouveauté : `total_mass()` (1) sur toutes les lois.
+- Rupture : `proba::convolution` → `meas::convolution`, `proba::convolution_law<A, B>` →
+  `meas::convolution_measure<A, B>` ; les identités `sum_closure` et les concepts
+  `has_sum_closure`, `sum_closed` passent dans `<wsl/probability/closures>` ;
+  `<wsl/probability/convolution>` disparaît.
 - Nouveauté : `proba::normalize(μ)` (`normalized_measure<M>`), mesure finie divisée par sa masse.
 - Rupture : `proba::mixture` devient un objet-fonction défini comme `normalize ∘ meas::weighted_sum` :
   `auto M = proba::mixture(meas::weighted(0.3, N), meas::weighted(0.7, G))` (au lieu de
@@ -70,7 +77,8 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   `std::tuple`) ; `std::get`, les liaisons structurées et les accolades restent valables.
 
 ### random
-- Interne : `detail::affine_scaled` passe de `probability` à `random` (arithmétique partagée avec
+- Interne : `detail::affine_scaled`, `saturated_sum`, `saturated_difference`, `at_least`, `at_most`
+  et `smallest_true` passent de `probability` à `random` (arithmétique partagée avec
   `measure_theory`).
 
 ### mdarray

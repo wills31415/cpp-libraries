@@ -50,7 +50,7 @@
 // indépendantes).
 
 #include <wsl/probability/closures.hpp>
-#include <wsl/probability/convolution.hpp>
+#include <wsl/probability/closures.hpp>
 #include <wsl/probability/detail/lazy_sum.hpp>
 #include <wsl/random/engines.hpp>
 #include <wsl/probability/law.hpp>

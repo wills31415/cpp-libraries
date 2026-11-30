@@ -44,15 +44,15 @@ différer d'un arrondi (une décision de rejet peut alors basculer et décaler l
 
 ## Algèbre des lois et variables aléatoires
 
-Aux noms de la théorie de la mesure : `convolution` (qui reconnaît les familles : Poisson +
-Poisson = Poisson), `truncate`, `normalize` (mesure finie divisée par sa masse) et `mixture`,
+Aux noms de la théorie de la mesure : `truncate`, `normalize` (mesure finie divisée par sa masse) et `mixture`,
 défini comme `normalize ∘ meas::weighted_sum` : `proba::mixture(meas::weighted(0.3, N),
-meas::weighted(0.7, G))`. L'image d'une loi et la loi jointe de lois
-indépendantes sont des constructions de `meas`, valables pour toutes les mesures
+meas::weighted(0.7, G))`. L'image d'une loi, la loi jointe de lois indépendantes
+et la loi d'une somme indépendante sont des constructions de `meas`, valables pour toutes les mesures
 ([measure_theory](../measure_theory/README.md)) : `meas::pushforward(N, meas::affine({.scale = 3,
 .shift = -1}))` (une normale : les familles fermées le déclarent par `affine_closure` et
 `scale_closure`, `<wsl/probability/closures>`), `meas::pushforward(N, meas::increasing(f, f⁻¹,
-(f⁻¹)'))`, `meas::product(N, E)`, `meas::tensor_power<3>(N)`.
+(f⁻¹)'))`, `meas::product(N, E)`, `meas::tensor_power<3>(N)`, `meas::convolution(P, Q)` (qui reconnaît les
+familles par `sum_closure` : Poisson + Poisson = Poisson).
 Variables aléatoires sur un espace probabilisé commun : `proba::variable X{law}`, expressions
 `2 * X + Y` évaluées paresseusement, `proba::evaluate(g, X, Z)` sur le même ω, espérance et
 covariance par linéarité ([design/variables.md](../../design/variables.md)).

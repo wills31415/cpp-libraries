@@ -191,6 +191,20 @@ namespace
         static_assert(std::is_same_v<std::remove_const_t<decltype(M)>, decltype(proba::normalize(S))> && proba::probability_law<std::remove_const_t<decltype(M)>>);
         assert(std::abs(M.pdf(0.5) / (meas::density(S, 0.5) / 5) - 1) < 1e-15 && M.base() == S);
     }
+
+    // Convolution : identités, références, densité, tirage.
+    void convolutions()
+    {
+        static_assert(std::is_same_v<decltype(meas::convolution(laws::normal<>{}, laws::normal<>{})), laws::normal<>>);
+        auto const PB = meas::convolution(laws::poisson({.mean = 2.0}), laws::binomial({.trials = 10, .p = 0.3}));
+        static_assert(std::is_same_v<meas::reference_measure_t<decltype(PB)>, meas::counting_measure<std::int64_t>> && meas::has_density<decltype(PB)>);
+        assert(meas::density(PB, 4) == PB.pmf(4) && PB.pmf(4) > 0);
+        auto const ST = meas::convolution(laws::student_t({.degrees_of_freedom = 3.0}), laws::uniform({.lower = 0.0, .upper = 1.0}));
+        static_assert(std::is_same_v<meas::reference_measure_t<decltype(ST)>, meas::lebesgue_measure<double>> && !meas::has_density<decltype(ST)>);
+        wsl::random::engines::xoshiro256pp g(5), h(5);
+        auto const k = PB(g);
+        assert(k == proba::sample(laws::poisson({.mean = 2.0}), h) + proba::sample(laws::binomial({.trials = 10, .p = 0.3}), h));
+    }
 }
 
 int main()
@@ -200,5 +214,6 @@ int main()
     products();
     pushforwards();
     weighted_sums();
+    convolutions();
     std::puts("measure_theory.measures : OK");
 }
