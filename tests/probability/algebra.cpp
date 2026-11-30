@@ -144,23 +144,23 @@ namespace
 
 // Identités : les familles fermées gardent leur type.
 using normal_t = wr::normal<double>;
-static_assert(std::is_same_v<decltype(wr::affine(std::declval<normal_t>(), {.scale = 2.0, .shift = 1})), normal_t>);
-static_assert(std::is_same_v<decltype(wr::affine(std::declval<wr::cauchy<>>(), {.scale = -1})), wr::cauchy<>>);
-static_assert(std::is_same_v<decltype(wr::affine(std::declval<wr::uniform<float>>(), {.scale = -1, .shift = 3})), wr::uniform<float>>);
-static_assert(std::is_same_v<decltype(wr::affine(std::declval<wr::laplace<>>(), {.scale = 0.25})), wr::laplace<>>);
-static_assert(std::is_same_v<decltype(wr::affine(std::declval<wr::exponential<>>(), {.scale = 2})), wr::affine_image<wr::exponential<>>>);
-static_assert(std::is_same_v<decltype(wr::affine(wr::affine(std::declval<wr::student_t<>>(), {.scale = 2}), {.scale = 2, .shift = 1})), wr::affine_image<wr::student_t<>>>);
+static_assert(std::is_same_v<decltype(meas::pushforward(std::declval<normal_t>(), meas::affine({.scale = 2.0, .shift = 1}))), normal_t>);
+static_assert(std::is_same_v<decltype(meas::pushforward(std::declval<wr::cauchy<>>(), meas::affine({.scale = -1}))), wr::cauchy<>>);
+static_assert(std::is_same_v<decltype(meas::pushforward(std::declval<wr::uniform<float>>(), meas::affine({.scale = -1, .shift = 3}))), wr::uniform<float>>);
+static_assert(std::is_same_v<decltype(meas::pushforward(std::declval<wr::laplace<>>(), meas::affine({.scale = 0.25}))), wr::laplace<>>);
+static_assert(std::is_same_v<decltype(meas::pushforward(std::declval<wr::exponential<>>(), meas::affine({.scale = 2}))), meas::pushforward_measure<wr::exponential<>, meas::affine_map>>);
+static_assert(std::is_same_v<decltype(meas::pushforward(meas::pushforward(std::declval<wr::student_t<>>(), meas::affine({.scale = 2})), meas::affine({.scale = 2, .shift = 1}))), meas::pushforward_measure<wr::student_t<>, meas::affine_map>>);
 static_assert(wr::affine_closed<wr::logistic<>> && wr::scale_closed<wr::gamma<>> && !wr::scale_closed<wr::beta<>>);
-static_assert(!wr::has_mean<decltype(wr::affine(std::declval<wr::cauchy<>>(), {.scale = 2.0}))>);
-static_assert(wr::has_mean<wr::affine_image<wr::student_t<>>> && wr::has_cquantile<wr::affine_image<wr::beta<>>>);
+static_assert(!wr::has_mean<decltype(meas::pushforward(std::declval<wr::cauchy<>>(), meas::affine({.scale = 2.0})))>);
+static_assert(wr::has_mean<meas::pushforward_measure<wr::student_t<>, meas::affine_map>> && wr::has_cquantile<meas::pushforward_measure<wr::beta<>, meas::affine_map>>);
 static_assert(!wr::has_mean<wr::truncated<normal_t>> && wr::has_cquantile<wr::truncated<normal_t>>);
 static_assert(wr::probability_law<wr::mixture<normal_t, wr::gamma<>>> && wr::has_pmf<wr::mixture<wr::poisson<>, wr::binomial<>>>);
 static_assert(wr::mixture<normal_t, wr::exponential<>>::sampling == wr::exactness::exact);
 static_assert(wr::mixture<normal_t, wr::gamma<>>::sampling == wr::exactness::approximate);
 static_assert(!wr::has_pdf<wr::mixture<wr::poisson<>>> && wr::has_cdf<wr::mixture<wr::poisson<>>>);
 // Évaluables à la compilation.
-static_assert(wr::affine(wr::normal({.mean = 1.0, .stddev = 2.0}), {.scale = 3.0, .shift = -1.0}).mean() == 2.0);
-static_assert(wr::cdf(wr::affine(wr::exponential({.rate = 1.0}), {.scale = 2.0}), 0.0) == 0.0);
+static_assert(meas::pushforward(wr::normal({.mean = 1.0, .stddev = 2.0}), meas::affine({.scale = 3.0, .shift = -1.0})).mean() == 2.0);
+static_assert(wr::cdf(meas::pushforward(wr::exponential({.rate = 1.0}), meas::affine({.scale = 2.0})), 0.0) == 0.0);
 
 int main()
 {
@@ -187,20 +187,20 @@ int main()
 
     // ---- Image affine : identités ---------------------------------------------------
     {
-        auto const Y = wr::affine(wr::normal({.mean = 1.0, .stddev = 2.0}), {.scale = 2.0, .shift = 3});
+        auto const Y = meas::pushforward(wr::normal({.mean = 1.0, .stddev = 2.0}), meas::affine({.scale = 2.0, .shift = 3}));
         assert(Y.mean() == 5 && Y.stddev() == 4);
-        auto const U = wr::affine(wr::uniform({.lower = 0.0, .upper = 1.0}), {.scale = -2, .shift = 2});
+        auto const U = meas::pushforward(wr::uniform({.lower = 0.0, .upper = 1.0}), meas::affine({.scale = -2, .shift = 2}));
         assert(U.lower() == 0 && U.upper() == 2);
-        auto const C = wr::affine(wr::cauchy({.location = 1.0, .scale = 2.0}), {.scale = -1});
+        auto const C = meas::pushforward(wr::cauchy({.location = 1.0, .scale = 2.0}), meas::affine({.scale = -1}));
         assert(C.location() == -1 && C.scale() == 2);
         // Familles fermées par changement d'échelle : mêmes bits que la loi de la famille.
-        auto const E4 = wr::affine(wr::exponential({.rate = 2.0}), {.scale = 4});
+        auto const E4 = meas::pushforward(wr::exponential({.rate = 2.0}), meas::affine({.scale = 4}));
         wr::exponential const E({.rate = 0.5});
-        auto const G3 = wr::affine(wr::gamma({.scale = 0.5, .shape = 2.5}), {.scale = 3});
+        auto const G3 = meas::pushforward(wr::gamma({.scale = 0.5, .shape = 2.5}), meas::affine({.scale = 3}));
         wr::gamma const G({.scale = 1.5, .shape = 2.5});
-        auto const W2 = wr::affine(wr::weibull({.scale = 2.0, .shape = 1.5}), {.scale = 2});
+        auto const W2 = meas::pushforward(wr::weibull({.scale = 2.0, .shape = 1.5}), meas::affine({.scale = 2}));
         wr::weibull const W({.scale = 4.0, .shape = 1.5});
-        auto const P5 = wr::affine(wr::pareto({.scale = 2.0, .shape = 2.5}), {.scale = 0.5});
+        auto const P5 = meas::pushforward(wr::pareto({.scale = 2.0, .shape = 2.5}), meas::affine({.scale = 0.5}));
         wr::pareto const P({.scale = 1.0, .shape = 2.5});
         for (double x : {0.01, 0.5, 1.0, 3.0, 40.0})
         {
@@ -210,20 +210,20 @@ int main()
         for (double p : {1e-100, 0.25, 0.5, 0.99})
             assert(wr::quantile(E4, p) == wr::quantile(E, p) && wr::cquantile(G3, p) == wr::cquantile(G, p) && wr::quantile(P5, p) == wr::quantile(P, p));
         assert(E4.mean() == 2 && E4.variance() == E.variance() && G3.entropy() == G.entropy() && W2.median() == W.median());
-        auto const L2 = wr::affine(wr::lognormal({.log_mean = 0.0, .log_stddev = 0.5}), {.scale = 2});
+        auto const L2 = meas::pushforward(wr::lognormal({.log_mean = 0.0, .log_stddev = 0.5}), meas::affine({.scale = 2}));
         assert(std::abs(L2.median() - 2) < 4e-16 && close(wr::cdf(L2, 3.0), wr::cdf(wr::lognormal({.log_mean = std::log(2.0), .log_stddev = 0.5}), 3.0), 1e-15));
         // aX, a < 0 ou b ≠ 0 : composition.
-        auto const S = wr::affine(wr::exponential({.rate = 1.0}), {.scale = -2, .shift = 1});              // support (−∞, 1]
+        auto const S = meas::pushforward(wr::exponential({.rate = 1.0}), meas::affine({.scale = -2, .shift = 1}));              // support (−∞, 1]
         assert(S.support().lower == -INFINITY && S.support().upper == 1 && wr::cdf(S, 1.0) == 1 && wr::cdf(S, -1.0) == wr::ccdf(wr::exponential({.rate = 1.0}), 1.0));
         assert(wr::quantile(S, 0.25) == 1 - 2 * wr::cquantile(wr::exponential({.rate = 1.0}), 0.25));
-        assert(throws_domain_error([] { (void)wr::affine(wr::normal({.mean = 0.0, .stddev = 1.0}), {.scale = 0}); }));
-        assert(throws_domain_error([] { (void)wr::affine(wr::student_t({.degrees_of_freedom = 3.0}), {.scale = 1, .shift = INFINITY}); }));
+        assert(throws_domain_error([] { (void)meas::pushforward(wr::normal({.mean = 0.0, .stddev = 1.0}), meas::affine({.scale = 0})); }));
+        assert(throws_domain_error([] { (void)meas::pushforward(wr::student_t({.degrees_of_freedom = 3.0}), meas::affine({.scale = 1, .shift = INFINITY})); }));
     }
 
     // ---- Image affine générique ----------------------------------------------------
     {
         wr::student_t const T({.degrees_of_freedom = 4.0});
-        auto const Z = wr::affine(T, {.scale = -2, .shift = 5});
+        auto const Z = meas::pushforward(T, meas::affine({.scale = -2, .shift = 5}));
         for (double y : {-11.0, 1.0, 3.0, 5.0, 9.0, 1e6})                    // (y − 5)/(−2) exact
         {
             double const z = (y - 5) / -2;
@@ -233,12 +233,12 @@ int main()
         for (double p : {1e-12, 0.1, 0.5, 0.9})
             assert(wr::quantile(Z, p) == 5 - 2 * wr::cquantile(T, p) && wr::cquantile(Z, p) == 5 - 2 * wr::quantile(T, p));
         assert(kolmogorov_smirnov(Z, g) < 1.95);
-        auto const B = wr::affine(wr::beta({.alpha = 2.0, .beta = 3.0}), {.scale = 10, .shift = -4});
+        auto const B = meas::pushforward(wr::beta({.alpha = 2.0, .beta = 3.0}), meas::affine({.scale = 10, .shift = -4}));
         assert(B.support().lower == -4 && B.support().upper == 6 && std::abs(B.mean() - 0) < 1e-15 && B.skewness() == wr::beta({.alpha = 2.0, .beta = 3.0}).skewness());
         assert(kolmogorov_smirnov(B, g) < 1.95);
-        auto const N = wr::affine(wr::gamma({.rate = 1.0, .shape = 3.0}), {.scale = -1});
+        auto const N = meas::pushforward(wr::gamma({.rate = 1.0, .shape = 3.0}), meas::affine({.scale = -1}));
         assert(N.skewness() == -wr::gamma({.rate = 1.0, .shape = 3.0}).skewness() && kolmogorov_smirnov(N, g) < 1.95);
-        auto const F = wr::affine(wr::student_t<float>({.degrees_of_freedom = 3.0f}), {.scale = 2.0, .shift = 1.0});   // float
+        auto const F = meas::pushforward(wr::student_t<float>({.degrees_of_freedom = 3.0f}), meas::affine({.scale = 2.0, .shift = 1.0}));   // float
         static_assert(std::is_same_v<decltype(wr::cdf(F, 1.0f)), float>);
         assert(wr::cdf(F, 1.0f) == 0.5f);
     }
@@ -263,7 +263,7 @@ int main()
         assert(kolmogorov_smirnov(G, g) < 1.95 && close(wr::cdf(G, G.median()), 0.5, 1e-14));
         auto const L = wr::truncate(wr::cauchy({.location = 0.0, .scale = 1.0}), {.upper = -1e3});   // queue gauche
         assert(kolmogorov_smirnov(L, g) < 1.95 && L.support().upper == -1e3);
-        auto const Z = wr::truncate(wr::affine(wr::student_t({.degrees_of_freedom = 2.0}), {.scale = 2.0, .shift = 1}), {.lower = -1.0, .upper = 0.5});   // tronquer une image
+        auto const Z = wr::truncate(meas::pushforward(wr::student_t({.degrees_of_freedom = 2.0}), meas::affine({.scale = 2.0, .shift = 1})), {.lower = -1.0, .upper = 0.5});   // tronquer une image
         assert(kolmogorov_smirnov(Z, g) < 1.95);
         assert(throws_domain_error([&] { (void)wr::truncate(N, {.lower = 40.0, .upper = 50.0}); }));   // masse sous les sous-normaux
         assert(throws_domain_error([&] { (void)wr::truncate(N, {.lower = 1.0, .upper = 1.0}); }));
@@ -339,7 +339,7 @@ int main()
         static_assert(wr::convolution_law<wr::discrete_uniform<>, wr::discrete_uniform<>>::sampling == wr::exactness::exact);
         auto const S = wr::convolution(wr::normal({.mean = 1.0, .stddev = 3.0}), wr::normal({.mean = 2.0, .stddev = 4.0}));
         assert(S.mean() == 3 && S.stddev() == 5);
-        auto const D = wr::convolution(wr::normal({.mean = 1.0, .stddev = 3.0}), wr::affine(wr::normal({.mean = 2.0, .stddev = 4.0}), {.scale = -1}));
+        auto const D = wr::convolution(wr::normal({.mean = 1.0, .stddev = 3.0}), meas::pushforward(wr::normal({.mean = 2.0, .stddev = 4.0}), meas::affine({.scale = -1})));
         assert(D.mean() == -1 && D.stddev() == 5);
         auto const C = wr::convolution(wr::cauchy({.location = 1.0, .scale = 2.0}), wr::cauchy({.location = -3.0, .scale = 0.5}));
         assert(C.location() == -2 && C.scale() == 2.5);
@@ -408,16 +408,16 @@ int main()
         auto const [x, y, k] = wr::native(J, a);
         assert(x == wr::native(N, b) && y == wr::native(E, b) && k == wr::native(wr::poisson({.mean = 3.0}), b));
         // Image monotone : exp(N) est la log-normale ; 1/X, X gamma, la gamma inverse.
-        auto const L = wr::pushforward(N, wr::increasing([](double t) { return sp::exp(t); }, [](double t) { return sp::log(t); }, [](double t) { return 1 / t; }));
+        auto const L = meas::pushforward(N, meas::increasing([](double t) { return sp::exp(t); }, [](double t) { return sp::log(t); }, [](double t) { return 1 / t; }));
         wr::lognormal const LN({.log_mean = 0.0, .log_stddev = 1.0});
         for (double t : {0.1, 1.0, 2.0, 30.0})
             assert(close(wr::cdf(L, t), wr::cdf(LN, t), 1e-15) && close(wr::pdf(L, t), wr::pdf(LN, t), 1e-15) && close(wr::log_pdf(L, t), wr::log_pdf(LN, t), 1e-14));
         assert(close(wr::quantile(L, 0.9), wr::quantile(LN, 0.9), 1e-15) && L.median() == 1 && L.support().lower == 0 && kolmogorov_smirnov(L, g) < 1.95);
-        auto const I = wr::pushforward(wr::gamma({.rate = 2.0, .shape = 3.0}), wr::decreasing([](double t) { return 1 / t; }, [](double t) { return 1 / t; }, [](double t) { return -1 / (t * t); }));
+        auto const I = meas::pushforward(wr::gamma({.rate = 2.0, .shape = 3.0}), meas::decreasing([](double t) { return 1 / t; }, [](double t) { return 1 / t; }, [](double t) { return -1 / (t * t); }));
         assert(close(wr::cdf(I, 1.0), wr::ccdf(wr::gamma({.rate = 2.0, .shape = 3.0}), 1.0), 1e-15) && close(wr::quantile(I, 0.25), 1 / wr::cquantile(wr::gamma({.rate = 2.0, .shape = 3.0}), 0.25), 1e-15));
         assert(kolmogorov_smirnov(I, g) < 1.95 && wr::pdf(I, -1.0) == 0);
         // Fonction quelconque : tirage seul. N² est la loi du χ² à 1 degré.
-        auto const Q = wr::pushforward(N, [](double t) { return t * t; });
+        auto const Q = meas::pushforward(N, [](double t) { return t * t; });
         static_assert(!wr::has_cdf<decltype(Q)> && wr::probability_law<decltype(Q)>);
         std::vector<double> v;
         for (int i = 0; i < 20000; ++i)
@@ -436,7 +436,7 @@ int main()
     bool ok = true;
     {
         wr::xoshiro256pp x(42);
-        auto const Z = wr::affine(wr::student_t({.degrees_of_freedom = 5.0}), {.scale = -1.5, .shift = 2});
+        auto const Z = meas::pushforward(wr::student_t({.degrees_of_freedom = 5.0}), meas::affine({.scale = -1.5, .shift = 2}));
         auto const T = wr::truncate(wr::normal({.mean = 0.0, .stddev = 1.0}), {.lower = 3.0});     // inversion
         auto const R = wr::truncate(wr::laplace({.location = 0.0, .scale = 1.0}), {.lower = -1.0, .upper = 2.0}); // rejet, tirage de X exact
         wr::mixture const M(wr::weighted(0.3, wr::normal({.mean = -2.0, .stddev = 1.0})), wr::weighted(0.7, wr::gamma({.rate = 1.0, .shape = 3.0})));
@@ -452,7 +452,7 @@ int main()
         auto const PB = wr::convolution(wr::poisson({.mean = 3.5}), wr::binomial({.trials = 20, .p = 0.3}));
         auto const ST = wr::convolution(wr::student_t({.degrees_of_freedom = 3.0}), wr::uniform({.lower = 0.0, .upper = 1.0}));
         auto const J = meas::product(wr::normal({.mean = 0.0, .stddev = 1.0}), wr::gamma({.rate = 1.0, .shape = 2.0}));
-        auto const LP = wr::pushforward(wr::normal({.mean = 0.0, .stddev = 1.0}), wr::increasing([](double t) { return wsl::special_functions::detail::pinned_approximate::exp(t); }, [](double t) { return wsl::special_functions::detail::pinned_approximate::log(t); }));
+        auto const LP = meas::pushforward(wr::normal({.mean = 0.0, .stddev = 1.0}), meas::increasing([](double t) { return wsl::special_functions::detail::pinned_approximate::exp(t); }, [](double t) { return wsl::special_functions::detail::pinned_approximate::log(t); }));
         ok &= check("sum (discrète)", fingerprint([&] { return static_cast<std::uint64_t>(wr::native(PB, x)); }), 0xb95ba5ee227f675e, exact_draws(PB));
         ok &= check("sum (continue)", fingerprint([&] { return bits(wr::native(ST, x)); }), 0xa5686f02baa4b6f2, exact_draws(ST));
         ok &= check("independent", fingerprint([&] { auto const [u, w] = wr::native(J, x); return bits(u) ^ (bits(w) << 1); }), 0xf8b02c1c396edb9f, exact_draws(J));
@@ -493,7 +493,7 @@ int main()
         auto const K = wr::erlang({.scale = 3.0, .shape = 4});
         assert(K.mean() == 12 && K.scale() == 3 && kolmogorov_smirnov(K, g) < 1.95);
         // algèbre : c X et sommes, intensités exactes
-        auto const S = wr::affine(wr::gamma({.rate = 2.0, .shape = 3.0}), {.scale = 3});            // gamma(3, 2/3) exactement
+        auto const S = meas::pushforward(wr::gamma({.rate = 2.0, .shape = 3.0}), meas::affine({.scale = 3}));            // gamma(3, 2/3) exactement
         assert(S.cdf(1.0) == wr::gamma({.rate = wr::ratio(2, 3), .shape = 3.0}).cdf(1.0));
         auto const C = wr::convolution(wr::exponential({.scale = 3.0}), wr::gamma({.rate = wr::ratio(1, 3), .shape = 2.0}));
         assert(C.family() && *C.family() == wr::gamma({.scale = 3.0, .shape = 3.0}));

@@ -53,3 +53,18 @@ X(g); X(g, wsl::exact); meas::density(X, {0.1, 0.2, 0.3}); X.mean();
 Les capacités se propagent : densité (produit arrondi une fois), log-densité, répartition et
 survie jointes, moments, entropie, support, tirage (n tirages dans l'ordre, exact si celui de μ
 l'est). `meas::tensor_power<3>(meas::lebesgue)` n'a pas de tirage : l'appel ne compile pas.
+
+`meas::pushforward(μ, f)` : la mesure image f#μ ; ses capacités viennent de ce que l'application
+déclare.
+
+```cpp
+meas::pushforward(N, meas::affine({.scale = 3, .shift = -1}))   // laws::normal : famille fermée
+meas::pushforward(T, meas::affine({.scale = -2, .shift = 5}))   // densité, répartition, quantiles, moments
+meas::pushforward(N, meas::increasing(f, f_inverse, f_inverse_derivative))   // répartition, quantiles, densité
+meas::pushforward(N, [](double x) { return x * x; })            // tirage seul
+```
+
+Une famille fermée par image affine le déclare par `affine_closure(X, a, b)`, par changement
+d'échelle par `scale_closure(X, c)` (fonctions libres trouvées par ADL ; celles des lois de
+`probability` sont dans `<wsl/probability/closures>`). Référence de l'image affine ou monotone :
+Lebesgue (ou le comptage) si μ en a ; l'image elle-même pour une application quelconque.

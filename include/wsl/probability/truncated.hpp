@@ -21,7 +21,6 @@
 // Tirage : par rejet sur X si m >= 1/4 (au plus 4 tirages en moyenne, exact si celui
 // de X l'est) ; par inversion sinon (approché). Le type est donc marqué approximate.
 
-#include <wsl/probability/affine.hpp>
 #include <wsl/random/detail/arithmetic.hpp>
 #include <wsl/probability/law.hpp>
 #include <wsl/random/uniform.hpp>

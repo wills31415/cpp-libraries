@@ -19,6 +19,8 @@
 
 // Les noms de l'ancien wsl::random, réunis (refonte, étape 5a) : moteurs, primitives, lois,
 // processus, mesures de référence.
+namespace meas = wsl::measure_theory;
+
 namespace wr
 {
     using namespace wsl::random;
@@ -339,7 +341,7 @@ int main()
     }
     {
         // Lois construites : erreur de composition (design/random.md), bornes mesurées.
-        auto const Z = [](double nu) { return wr::affine(wr::student_t({.degrees_of_freedom = nu}), {.scale = -2, .shift = 5}); };
+        auto const Z = [](double nu) { return meas::pushforward(wr::student_t({.degrees_of_freedom = nu}), meas::affine({.scale = -2, .shift = 5})); };
         auto const N = [](double a, double b) { return wr::truncate(wr::normal({.mean = 0.0, .stddev = 1.0}), {.lower = a, .upper = b}); };
         wr::mixture const M(wr::weighted(0.3, wr::normal({.mean = -2.0, .stddev = 1.0})), wr::weighted(0.7, wr::gamma({.rate = 1.0, .shape = 3.0})));
         // Bornes : mesures arrondies au-dessus ; le quantile tronqué près d'un zéro du résultat.

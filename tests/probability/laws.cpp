@@ -1103,7 +1103,7 @@ int main()
         assert(throws_domain_error([] { (void)wr::normal({.stddev = 1.0, .variance = 1.0}); }) && throws_domain_error([] { (void)wr::normal({.variance = -1.0}); }));
         // algèbre : les variances s'additionnent exactement
         assert(wr::convolution(wr::normal(), wr::normal()) == wr::normal({.variance = 2.0}));
-        assert(wr::affine(wr::normal(), {.scale = 3}) == wr::normal({.stddev = 3.0}) && wr::affine(wr::normal({.variance = 2.0}), {.scale = 0.5}) == wr::normal({.variance = 0.5}));
+        assert(meas::pushforward(wr::normal(), meas::affine({.scale = 3})) == wr::normal({.stddev = 3.0}) && meas::pushforward(wr::normal({.variance = 2.0}), meas::affine({.scale = 0.5})) == wr::normal({.variance = 0.5}));
         // fonctions : à 1 ulp de celles de σ = √2 arrondi (l'écart de σ est sous 2^-53)
         wr::normal const R({.mean = 0.5, .stddev = wsl::special_functions::detail::pinned_approximate::sqrt(2.0)});
         for (double t = -8; t <= 8; t += 0.37)

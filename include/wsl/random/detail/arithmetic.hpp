@@ -8,6 +8,7 @@
 #include <wsl/random/detail/float_math.hpp>
 #include <wsl/special_functions/detail/extended.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <limits>
 
@@ -97,6 +98,25 @@ namespace wsl::inline WSL_DEFAULTS::random::detail
         if (l.hi > 1400)
             return std::numeric_limits<double>::infinity();
         return rounded(exp_scaled(l.hi, l.lo));
+    }
+
+    // μ ± t arrondi une fois, t > 0 à l'échelle (au-delà des doubles s'il le faut).
+    constexpr double affine_scaled(double mu, bool negative, scaled t) noexcept
+    {
+        if (mu == 0)
+            return negative ? -rounded(t) : rounded(t);
+        // Près du débordement, calcul à l'échelle 2^-k (exacte dans les deux sens :
+        // le résultat est arrondi une fois, à grande échelle).
+        int const k = std::max(t.e, sd::exponent_of(magnitude(mu))) - 1020;
+        if (k > 0)
+        {
+            t.e -= k;
+            mu = sd::scale_by_power_of_two(mu, -k);
+        }
+        auto const [t_hi, t_lo] = unscaled(t);
+        auto const [s, s_error] = sd::two_sum(mu, negative ? -t_hi : t_hi);
+        double const y = s + (s_error + (negative ? -t_lo : t_lo));
+        return k > 0 ? sd::scale_by_power_of_two(y, k) : y;
     }
 
     // a + b, a, b >= 0 à l'échelle (zéro : hi = 0).

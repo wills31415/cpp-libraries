@@ -7,7 +7,7 @@
 // sous-domaine wsl::probability::stochastic_processes.
 
 #include <wsl/probability/law.hpp>
-#include <wsl/probability/affine.hpp>
+#include <wsl/probability/closures.hpp>
 #include <wsl/probability/convolution.hpp>
 #include <wsl/probability/laws/arcsine.hpp>
 #include <wsl/probability/laws/basic.hpp>
@@ -56,7 +56,6 @@
 #include <wsl/probability/laws/zipf.hpp>
 #include <wsl/probability/mixture.hpp>
 #include <wsl/probability/multivariate.hpp>
-#include <wsl/probability/pushforward.hpp>
 #include <wsl/probability/truncated.hpp>
 #include <wsl/probability/variable.hpp>
 #include <wsl/probability/stochastic_processes.hpp>

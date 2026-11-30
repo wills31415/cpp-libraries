@@ -14,11 +14,11 @@
 // − ((ν + n)/2) log1p(q/ν), q = (x − μ)ᵀ Σ⁻¹ (x − μ), en double-double. Moyenne μ (ν > 1),
 // covariance ν/(ν − 2) Σ (ν > 2) ; NaN, ou +∞, sinon. Entropie ½ log det Σ
 // + log((νπ)^{n/2} Γ(ν/2)/Γ((ν + n)/2)) + ((ν + n)/2)(ψ((ν + n)/2) − ψ(ν/2)) ;
-// marginale i : √Σᵢᵢ T + μᵢ, T de Student (wsl::probability::affine_image).
+// marginale i : √Σᵢᵢ T + μᵢ, T de Student (meas::pushforward_measure<student_t<T>, meas::affine_map>).
 //
 // Tirage (approché, bit-exact) : z (normales exactes), puis V (gamma), dans cet ordre.
 
-#include <wsl/probability/affine.hpp>
+#include <wsl/measure_theory/pushforward.hpp>
 #include <wsl/random/detail/arithmetic.hpp>
 #include <wsl/probability/detail/loader.hpp>
 #include <wsl/probability/laws/gamma.hpp>
@@ -121,9 +121,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto h = detail::sum({-constant_.hi, -constant_.lo}, detail::mul(half_sum_, {d, 0.0}));
             return static_cast<T>(h.hi + h.lo);
         }
-        constexpr affine_image<student_t<T>> marginal(std::size_t i) const
+        constexpr measure_theory::pushforward_measure<student_t<T>, measure_theory::affine_map> marginal(std::size_t i) const
         {
-            return affine_image<student_t<T>>(student_t<T>({.degrees_of_freedom = nu_}), {.scale = wsl::random::detail::pm::sqrt(double(sigma_[i, i])), .shift = double(mu_[i])});
+            return measure_theory::pushforward_measure<student_t<T>, measure_theory::affine_map>(student_t<T>({.degrees_of_freedom = nu_}), {.scale = wsl::random::detail::pm::sqrt(double(sigma_[i, i])), .shift = double(mu_[i])});
         }
 
         constexpr double log_pdf(value_type const& x) const noexcept

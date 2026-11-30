@@ -40,21 +40,21 @@
 // dont densité, répartition et quantiles sont ceux de l'expression ; NaN sans identité.
 //
 // Fonctions : wsl::probability::apply(f, X, Y…) applique f (ou une bijection monotone déclarée,
-// increasing / decreasing de pushforward.hpp) ; exp, log, sqrt, cbrt, expm1, log1p, atan,
+// meas::increasing / meas::decreasing) ; exp, log, sqrt, cbrt, expm1, log1p, atan,
 // erf (monotones, déclarées comme telles), sin, cos, tan, abs, pow, hypot, atan2, min, max,
 // toutes de special_functions (bit-exactes). Calcul flottant ; law(f(X)), X variable de base :
-// pushforward(loi de X, f) (répartition, quantiles, densité si f est monotone).
+// meas::pushforward(loi de X, f) (répartition, quantiles, densité si f est monotone).
 //
 // Constantes : E, Var et Cov par linéarité sur la forme affine Σ aᵢ Xᵢ + b, les coefficients
 // d'une même variable regroupés (Var(X + X) = 4 Var X ; variables de base distinctes
 // indépendantes).
 
-#include <wsl/probability/affine.hpp>
+#include <wsl/probability/closures.hpp>
 #include <wsl/probability/convolution.hpp>
 #include <wsl/probability/detail/lazy_sum.hpp>
 #include <wsl/random/engines.hpp>
 #include <wsl/probability/law.hpp>
-#include <wsl/probability/pushforward.hpp>
+#include <wsl/measure_theory/pushforward.hpp>
 #include <wsl/probability/truncated.hpp>
 #include <wsl/random/detail/float_math.hpp>
 
@@ -283,7 +283,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
             F f;
             constexpr auto operator()(auto const&... a) const
             {
-                if constexpr (is_monotone_map<F>::value)
+                if constexpr (measure_theory::detail::is_monotone_map<F>::value)
                     return f.forward(a...);
                 else
                     return std::invoke(f, a...);
@@ -1321,7 +1321,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
             template <class F, class L>
             auto operator()(expression<apply_op<F>, variable<L>> const& z) const
             {
-                return pushforward(std::get<0>(z.arguments()).law(), z.operation().f);
+                return measure_theory::pushforward(std::get<0>(z.arguments()).law(), z.operation().f);
             }
             template <class Op, class... A>
             expression_law<expression<Op, A...>> operator()(expression<Op, A...> const& z) const { return expression_law<expression<Op, A...>>(z); }
@@ -1346,19 +1346,19 @@ namespace wsl::inline WSL_DEFAULTS::probability
     {
         namespace sp = wsl::random::detail::pm;
         // Bijections croissantes : f, f⁻¹, (f⁻¹)' (produits protégés de la contraction).
-        inline constexpr auto exp = increasing([](auto x) { return sp::exp(x); }, [](auto y) { return sp::log(y); }, [](auto y) { return 1 / y; });
-        inline constexpr auto log = increasing([](auto x) { return sp::log(x); }, [](auto y) { return sp::exp(y); }, [](auto y) { return sp::exp(y); });
-        inline constexpr auto sqrt = increasing([](auto x) { return sp::sqrt(x); }, [](auto y) { return decltype(y)(sd::unfused_mul(double(y), double(y))); },
+        inline constexpr auto exp = measure_theory::increasing([](auto x) { return sp::exp(x); }, [](auto y) { return sp::log(y); }, [](auto y) { return 1 / y; });
+        inline constexpr auto log = measure_theory::increasing([](auto x) { return sp::log(x); }, [](auto y) { return sp::exp(y); }, [](auto y) { return sp::exp(y); });
+        inline constexpr auto sqrt = measure_theory::increasing([](auto x) { return sp::sqrt(x); }, [](auto y) { return decltype(y)(sd::unfused_mul(double(y), double(y))); },
                                                 [](auto y) { return y + y; });
-        inline constexpr auto cbrt = increasing([](auto x) { return sp::cbrt(x); },
+        inline constexpr auto cbrt = measure_theory::increasing([](auto x) { return sp::cbrt(x); },
                                                 [](auto y) { return decltype(y)(sd::unfused_mul(sd::unfused_mul(double(y), double(y)), double(y))); },
                                                 [](auto y) { return decltype(y)(sd::unfused_mul(3.0, sd::unfused_mul(double(y), double(y)))); });
-        inline constexpr auto expm1 = increasing([](auto x) { return sp::expm1(x); }, [](auto y) { return sp::log1p(y); }, [](auto y) { return 1 / (1 + y); });
-        inline constexpr auto log1p = increasing([](auto x) { return sp::log1p(x); }, [](auto y) { return sp::expm1(y); }, [](auto y) { return sp::exp(y); });
-        inline constexpr auto atan = increasing([](auto x) { return sp::atan(x); }, [](auto y) { return sp::tan(y); },
+        inline constexpr auto expm1 = measure_theory::increasing([](auto x) { return sp::expm1(x); }, [](auto y) { return sp::log1p(y); }, [](auto y) { return 1 / (1 + y); });
+        inline constexpr auto log1p = measure_theory::increasing([](auto x) { return sp::log1p(x); }, [](auto y) { return sp::expm1(y); }, [](auto y) { return sp::exp(y); });
+        inline constexpr auto atan = measure_theory::increasing([](auto x) { return sp::atan(x); }, [](auto y) { return sp::tan(y); },
                                                 [](auto y) { auto const t = sp::tan(y); return decltype(y)(1 + sd::unfused_mul(double(t), double(t))); });
         // (erf⁻¹)'(y) = (√π/2) e^{erf⁻¹(y)²}
-        inline constexpr auto erf = increasing([](auto x) { return sp::erf(x); }, [](auto y) { return sp::erf_inv(y); },
+        inline constexpr auto erf = measure_theory::increasing([](auto x) { return sp::erf(x); }, [](auto y) { return sp::erf_inv(y); },
                                                [](auto y) {
                                                    double const u = double(sp::erf_inv(y));
                                                    return decltype(y)(sd::unfused_mul(0x1.c5bf891b4ef6bp-1, sp::exp(sd::unfused_mul(u, u))));

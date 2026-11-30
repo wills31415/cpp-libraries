@@ -254,6 +254,10 @@ namespace wsl::inline WSL_DEFAULTS::probability
         { wsl::probability::support(law) } -> std::same_as<interval<typename L::value_type>>;
     };
 
+    // Lois à valeurs réelles.
+    template <class L>
+    concept real_law = has_support<L> && std::floating_point<typename L::value_type>;
+
     // Constantes.
     template <class L> concept has_mean = requires(L const& law) { wsl::probability::mean(law); };
     template <class L> concept has_variance = requires(L const& law) { wsl::probability::variance(law); };

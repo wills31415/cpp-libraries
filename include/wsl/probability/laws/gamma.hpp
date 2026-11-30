@@ -351,7 +351,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return gamma(a, X.lambda_);
         }
 
-        // Identité de l'algèbre (voir affine.hpp) : c X, c > 0, est gamma(a, λ/c), λ/c exact ;
+        // Identité de l'algèbre (voir closures.hpp) : c X, c > 0, est gamma(a, λ/c), λ/c exact ;
         // vide si son dénominateur dépasse 2^53.
         friend constexpr std::optional<gamma> scale_closure(gamma const& X, double c) noexcept
         {
