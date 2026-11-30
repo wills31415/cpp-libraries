@@ -343,7 +343,7 @@ int main()
         // Lois construites : erreur de composition (design/random.md), bornes mesurées.
         auto const Z = [](double nu) { return meas::pushforward(wr::student_t({.degrees_of_freedom = nu}), meas::affine({.scale = -2, .shift = 5})); };
         auto const N = [](double a, double b) { return wr::truncate(wr::normal({.mean = 0.0, .stddev = 1.0}), {.lower = a, .upper = b}); };
-        wr::mixture const M(wr::weighted(0.3, wr::normal({.mean = -2.0, .stddev = 1.0})), wr::weighted(0.7, wr::gamma({.rate = 1.0, .shape = 3.0})));
+        auto const M = wr::mixture(meas::weighted(0.3, wr::normal({.mean = -2.0, .stddev = 1.0})), meas::weighted(0.7, wr::gamma({.rate = 1.0, .shape = 3.0})));
         // Bornes : mesures arrondies au-dessus ; le quantile tronqué près d'un zéro du résultat.
         check<double>("affine student pdf", d::affine_student_pdf_double, [&](double a, double, double y) { return wr::pdf(Z(a), y); }, 0.51);
         check<double>("affine student cdf", d::affine_student_cdf_double, [&](double a, double, double y) { return wr::cdf(Z(a), y); }, 0.51);
