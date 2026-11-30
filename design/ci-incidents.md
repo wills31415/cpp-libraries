@@ -50,6 +50,19 @@ Comportement :
 - Le résumé d'un job avertit quand un test dépasse la moitié de son délai : relever son
   `// Délai :` et consigner l'événement ici.
 
+## 2026-11-30 — délai par défaut trop court pour `probability.exact_rational`
+
+- **Où** : PR #100, run 46510799856, job Sanitizers · Apple Clang, étape Tests.
+- **Symptôme** : `probability.exact_rational` a atteint son délai de 120 s
+  (`***Timeout 120.42 sec`).
+- **Cause** :
+  - le relevé des durées par test venait du run hebdomadaire, antérieur à ce test (#93) ;
+  - dans les runs de #93 à #97, ce test prenait de 85 à 176 s sur Sanitizers · Apple Clang,
+    contre 2 à 15 s ailleurs.
+- **Action** : `// Délai : 600`. Pour relever les durées, prendre aussi les runs des PR
+  postérieures au dernier run complet.
+- **État** : clos.
+
 ## 2026-11-30 — téléchargement de ccache refusé (HTTP 618)
 
 - **Où** : PR #100, run 46510067971, job Sanitizers · Clang 18, étape ccache.
