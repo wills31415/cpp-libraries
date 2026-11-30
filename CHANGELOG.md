@@ -33,6 +33,8 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   `affine_closure` et `scale_closure`, trouvées par ADL ; composition des images affines),
   `meas::increasing(f, f⁻¹[, (f⁻¹)'])` et `meas::decreasing` ; mêmes calculs et mêmes tirages que
   les anciens `proba::affine` et `proba::pushforward`.
+- Nouveauté : `meas::weighted_sum(meas::weighted(w, μ)…)`, somme pondérée (`weighted_sum_measure`) :
+  masse totale, densité, répartition et survie Σ wᵢ fᵢ (un arrondi), référence commune.
 - Nouveauté : mesures de référence (provisoires, décision 55) `meas::dirac(x)`,
   `meas::sphere_surface<n>()` et `(n)`, `meas::simplex<n>()` et `(n)`,
   `meas::symmetric_matrices_measure`, `meas::hermitian_matrices_measure`.
@@ -49,6 +51,13 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   Wishart, inverse-Wishart, GOE : matrices symétriques ; GUE : matrices hermitiennes). Les lois
   de Haar, sans densité, n'ont pas de mesure de référence.
 - Nouveauté : `total_mass()` (1) sur toutes les lois.
+- Nouveauté : `proba::normalize(μ)` (`normalized_measure<M>`), mesure finie divisée par sa masse.
+- Rupture : `proba::mixture` devient un objet-fonction défini comme `normalize ∘ meas::weighted_sum` :
+  `auto M = proba::mixture(meas::weighted(0.3, N), meas::weighted(0.7, G))` (au lieu de
+  `proba::mixture M(proba::weighted(0.3, N), …)`) ; son type est
+  `proba::normalized_measure<meas::weighted_sum_measure<L...>>` (mêmes calculs, mêmes tirages,
+  `base()` rend la somme pondérée) ; `proba::weighted` → `meas::weighted` (membres `weight`,
+  `component`).
 - Rupture : `proba::affine(X, {.scale, .shift})` → `meas::pushforward(X, meas::affine({.scale, .shift}))` ;
   `proba::affine_image<L>` → `meas::pushforward_measure<L, meas::affine_map>` (accesseur `base()`
   au lieu de `law()`) ; `proba::pushforward`, `increasing`, `decreasing` → ceux de `meas` (membre

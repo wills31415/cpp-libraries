@@ -154,10 +154,10 @@ static_assert(wr::affine_closed<wr::logistic<>> && wr::scale_closed<wr::gamma<>>
 static_assert(!wr::has_mean<decltype(meas::pushforward(std::declval<wr::cauchy<>>(), meas::affine({.scale = 2.0})))>);
 static_assert(wr::has_mean<meas::pushforward_measure<wr::student_t<>, meas::affine_map>> && wr::has_cquantile<meas::pushforward_measure<wr::beta<>, meas::affine_map>>);
 static_assert(!wr::has_mean<wr::truncated<normal_t>> && wr::has_cquantile<wr::truncated<normal_t>>);
-static_assert(wr::probability_law<wr::mixture<normal_t, wr::gamma<>>> && wr::has_pmf<wr::mixture<wr::poisson<>, wr::binomial<>>>);
-static_assert(wr::mixture<normal_t, wr::exponential<>>::sampling == wr::exactness::exact);
-static_assert(wr::mixture<normal_t, wr::gamma<>>::sampling == wr::exactness::approximate);
-static_assert(!wr::has_pdf<wr::mixture<wr::poisson<>>> && wr::has_cdf<wr::mixture<wr::poisson<>>>);
+static_assert(wr::probability_law<wr::normalized_measure<meas::weighted_sum_measure<normal_t, wr::gamma<>>>> && wr::has_pmf<wr::normalized_measure<meas::weighted_sum_measure<wr::poisson<>, wr::binomial<>>>>);
+static_assert(wr::normalized_measure<meas::weighted_sum_measure<normal_t, wr::exponential<>>>::sampling == wr::exactness::exact);
+static_assert(wr::normalized_measure<meas::weighted_sum_measure<normal_t, wr::gamma<>>>::sampling == wr::exactness::approximate);
+static_assert(!wr::has_pdf<wr::normalized_measure<meas::weighted_sum_measure<wr::poisson<>>>> && wr::has_cdf<wr::normalized_measure<meas::weighted_sum_measure<wr::poisson<>>>>);
 // Évaluables à la compilation.
 static_assert(meas::pushforward(wr::normal({.mean = 1.0, .stddev = 2.0}), meas::affine({.scale = 3.0, .shift = -1.0})).mean() == 2.0);
 static_assert(wr::cdf(meas::pushforward(wr::exponential({.rate = 1.0}), meas::affine({.scale = 2.0})), 0.0) == 0.0);
@@ -274,8 +274,8 @@ int main()
     {
         wr::normal const A({.mean = -2.0, .stddev = 1.0});
         wr::gamma const B({.rate = 1.0, .shape = 3.0});
-        wr::mixture const M(wr::weighted(0.3, A), wr::weighted(0.7, B));
-        wr::mixture const M10(wr::weighted(3.0, A), wr::weighted(7.0, B));    // poids non normalisés
+        auto const M = wr::mixture(meas::weighted(0.3, A), meas::weighted(0.7, B));
+        auto const M10 = wr::mixture(meas::weighted(3.0, A), meas::weighted(7.0, B));    // poids non normalisés
         for (double x : {-3.0, 0.0, 0.5, 2.0, 10.0})
         {
             double const f = 0.3 * wr::pdf(A, x) + 0.7 * wr::pdf(B, x);
@@ -289,12 +289,12 @@ int main()
         assert(M.support().lower == -INFINITY && M.support().upper == INFINITY);
         assert(kolmogorov_smirnov(M, g) < 1.95);
         // Une composante : la loi elle-même.
-        wr::mixture const one(wr::weighted(0.7, B));
+        auto const one = wr::mixture(meas::weighted(0.7, B));
         for (double x : {0.5, 2.0, 9.0})
             assert(wr::pdf(one, x) == wr::pdf(B, x) && wr::cdf(one, x) == wr::cdf(B, x));
         // Choix exact des composantes : poids 1, 1, 2 ; χ² à 2 ddl.
-        wr::mixture const C(wr::weighted(1.0, wr::uniform({.lower = 0.0, .upper = 1.0})), wr::weighted(1.0, wr::uniform({.lower = 1.0, .upper = 2.0})),
-                             wr::weighted(2.0, wr::uniform({.lower = 2.0, .upper = 3.0})));
+        auto const C = wr::mixture(meas::weighted(1.0, wr::uniform({.lower = 0.0, .upper = 1.0})), meas::weighted(1.0, wr::uniform({.lower = 1.0, .upper = 2.0})),
+                             meas::weighted(2.0, wr::uniform({.lower = 2.0, .upper = 3.0})));
         int counts[3] = {};
         for (int i = 0; i < 40000; ++i)
             ++counts[static_cast<int>(wr::native(C, g))];
@@ -306,8 +306,8 @@ int main()
         }
         assert(chi < 13.8);                                                  // seuil de 0,1 %
         // Poids d'étendue immense : grands entiers ; la composante de poids 2^-1000 n'apparaît pas.
-        wr::mixture const H(wr::weighted(0x1p1000, wr::uniform({.lower = 0.0, .upper = 1.0})), wr::weighted(0x1p-1000, wr::uniform({.lower = 5.0, .upper = 6.0})),
-                             wr::weighted(0x1p999, wr::uniform({.lower = 1.0, .upper = 2.0})));
+        auto const H = wr::mixture(meas::weighted(0x1p1000, wr::uniform({.lower = 0.0, .upper = 1.0})), meas::weighted(0x1p-1000, wr::uniform({.lower = 5.0, .upper = 6.0})),
+                             meas::weighted(0x1p999, wr::uniform({.lower = 1.0, .upper = 2.0})));
         int above = 0;
         for (int i = 0; i < 30000; ++i)
         {
@@ -317,7 +317,7 @@ int main()
         }
         assert(std::abs(above / 30000.0 - 1.0 / 3) < 0.012);
         // Discret : masse, répartition, quantile exact de la répartition du mélange.
-        wr::mixture const D(wr::weighted(1.0, wr::poisson({.mean = 2.0})), wr::weighted(3.0, wr::poisson({.mean = 20.0})));
+        auto const D = wr::mixture(meas::weighted(1.0, wr::poisson({.mean = 2.0})), meas::weighted(3.0, wr::poisson({.mean = 20.0})));
         assert(close(wr::pmf(D, 2), 0.25 * wr::pmf(wr::poisson({.mean = 2.0}), 2) + 0.75 * wr::pmf(wr::poisson({.mean = 20.0}), 2), 1e-15));
         for (double p : {0.01, 0.2, 0.5, 0.99})
         {
@@ -325,8 +325,8 @@ int main()
             assert(wr::cdf(D, k) >= p && (k == 0 || wr::cdf(D, k - 1) < p));
         }
         assert(D.mean() == 15.5 && D.variance() == 76.25);
-        assert(throws_domain_error([&] { (void)wr::mixture(wr::weighted(0.0, A), wr::weighted(1.0, B)); }));
-        assert(throws_domain_error([&] { (void)wr::mixture(wr::weighted(-1.0, A)); }));
+        assert(throws_domain_error([&] { (void)wr::mixture(meas::weighted(0.0, A), meas::weighted(1.0, B)); }));
+        assert(throws_domain_error([&] { (void)wr::mixture(meas::weighted(-1.0, A)); }));
     }
 
     // ---- Sommes indépendantes ------------------------------------------------------
@@ -439,10 +439,10 @@ int main()
         auto const Z = meas::pushforward(wr::student_t({.degrees_of_freedom = 5.0}), meas::affine({.scale = -1.5, .shift = 2}));
         auto const T = wr::truncate(wr::normal({.mean = 0.0, .stddev = 1.0}), {.lower = 3.0});     // inversion
         auto const R = wr::truncate(wr::laplace({.location = 0.0, .scale = 1.0}), {.lower = -1.0, .upper = 2.0}); // rejet, tirage de X exact
-        wr::mixture const M(wr::weighted(0.3, wr::normal({.mean = -2.0, .stddev = 1.0})), wr::weighted(0.7, wr::gamma({.rate = 1.0, .shape = 3.0})));
-        wr::mixture const H(wr::weighted(0x1p600, wr::exponential({.rate = 1.0})), wr::weighted(0x1p-600, wr::normal({.mean = 0.0, .stddev = 1.0})),
-                             wr::weighted(0x1p599, wr::laplace({.location = 0.0, .scale = 1.0})));
-        wr::mixture const D(wr::weighted(1.0, wr::poisson({.mean = 2.0})), wr::weighted(3.0, wr::binomial({.trials = 40, .p = 0.5})));
+        auto const M = wr::mixture(meas::weighted(0.3, wr::normal({.mean = -2.0, .stddev = 1.0})), meas::weighted(0.7, wr::gamma({.rate = 1.0, .shape = 3.0})));
+        auto const H = wr::mixture(meas::weighted(0x1p600, wr::exponential({.rate = 1.0})), meas::weighted(0x1p-600, wr::normal({.mean = 0.0, .stddev = 1.0})),
+                             meas::weighted(0x1p599, wr::laplace({.location = 0.0, .scale = 1.0})));
+        auto const D = wr::mixture(meas::weighted(1.0, wr::poisson({.mean = 2.0})), meas::weighted(3.0, wr::binomial({.trials = 40, .p = 0.5})));
         ok &= check("affine", fingerprint([&] { return bits(wr::native(Z, x)); }), 0x44509b09b529826c, exact_draws(Z));
         ok &= check("truncated (inv.)", fingerprint([&] { return bits(T(x)); }), 0x398b1148ffa1462f);
         ok &= check("truncated (rejet)", fingerprint([&] { return bits(R(x)); }), 0x550c9bd3098ec373);

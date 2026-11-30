@@ -45,7 +45,9 @@ différer d'un arrondi (une décision de rejet peut alors basculer et décaler l
 ## Algèbre des lois et variables aléatoires
 
 Aux noms de la théorie de la mesure : `convolution` (qui reconnaît les familles : Poisson +
-Poisson = Poisson), `truncate`, `mixture`. L'image d'une loi et la loi jointe de lois
+Poisson = Poisson), `truncate`, `normalize` (mesure finie divisée par sa masse) et `mixture`,
+défini comme `normalize ∘ meas::weighted_sum` : `proba::mixture(meas::weighted(0.3, N),
+meas::weighted(0.7, G))`. L'image d'une loi et la loi jointe de lois
 indépendantes sont des constructions de `meas`, valables pour toutes les mesures
 ([measure_theory](../measure_theory/README.md)) : `meas::pushforward(N, meas::affine({.scale = 3,
 .shift = -1}))` (une normale : les familles fermées le déclarent par `affine_closure` et

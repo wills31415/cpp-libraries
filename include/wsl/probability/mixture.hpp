@@ -3,13 +3,20 @@
 #include <wsl/modes.hpp>
 #include <wsl/probability/detail/base.hpp>
 
-// Algèbre des lois : mélange fini de lois (voir design/random.md §4.6).
+// Normalisation d'une mesure finie et mélange fini de lois (design/interfaces.md, décision 53).
 //
-//   wsl::probability::mixture M(wsl::probability::weighted(0.3, wsl::probability::laws::normal({.mean = -2, .stddev = 1})),
-//                  wsl::probability::weighted(0.7, wsl::probability::laws::gamma({.rate = 1, .shape = 3})));
+//   proba::normalize(μ)                         // μ/μ(E), une mesure de probabilité
+//   auto M = proba::mixture(meas::weighted(0.3, laws::normal({.mean = -2, .stddev = 1})),
+//                           meas::weighted(0.7, laws::gamma({.rate = 1, .shape = 3})));
 //   M.pdf(0.5); M.cdf(1.0); M.quantile(0.9); M.mean(); M.variance(); M(g);
 //
-// Composantes de types quelconques, de même value_type (réel ou entier) ; poids > 0
+// proba::mixture est défini comme proba::normalize ∘ meas::weighted_sum : un seul type,
+// normalized_measure<meas::weighted_sum_measure<L...>>.
+//
+// normalize(μ), μ finie (total_mass) : densité, répartition et survie de μ divisées par sa
+// masse, arrondies une fois ; même mesure de référence.
+//
+// Mélange : composantes de types quelconques, de même value_type (réel ou entier) ; poids > 0
 // quelconques, normalisés par leur somme W. Densité (masse), répartition et survie
 // Σ wᵢ fᵢ / W en double-double, un arrondi final sur les valeurs des composantes ;
 // moyenne Σ wᵢ mᵢ/W, variance Σ wᵢ (vᵢ + (mᵢ − m)²)/W (sans compensation),
@@ -23,6 +30,7 @@
 // commun près : un entier uniforme sous leur somme, sur 64 bits ou en grands entiers),
 // puis tirée.
 
+#include <wsl/measure_theory/weighted_sum.hpp>
 #include <wsl/random/detail/arithmetic.hpp>
 #include <wsl/random/detail/big.hpp>
 #include <wsl/random/detail/choice.hpp>
@@ -46,16 +54,6 @@
 
 namespace wsl::inline WSL_DEFAULTS::probability
 {
-    // Composante pondérée d'un mélange.
-    template <probability_law L>
-    struct weighted
-    {
-        double weight;
-        L law;
-
-        constexpr weighted(double w, L const& l) : weight(w), law(l) {}
-    };
-
     namespace detail
     {
         // Clé entière croissante avec le flottant (−0 juste sous +0).
@@ -96,9 +94,40 @@ namespace wsl::inline WSL_DEFAULTS::probability
 
     }
 
+    // μ/μ(E), μ de masse finie > 0.
+    template <measure_theory::measure M>
+        requires measure_theory::has_total_mass<M>
+    class normalized_measure
+    {
+    public:
+        using value_type = typename M::value_type;
+
+        constexpr explicit normalized_measure(M const& m) : m_(m), mass_(measure_theory::total_mass(m))
+        {
+            if (!(mass_ > 0) || !detail::is_finite(mass_))
+                throw std::domain_error("wsl::probability::normalize : il faut une masse totale > 0, finie");
+        }
+
+        constexpr M const& base() const noexcept { return m_; }
+        constexpr auto reference_measure() const { return measure_theory::reference_measure(m_); }
+        static constexpr double total_mass() noexcept { return 1; }
+
+        constexpr double density(value_type const& x) const requires measure_theory::has_density<M> { return double(measure_theory::density(m_, x)) / mass_; }
+        constexpr double pdf(value_type const& x) const requires requires(M const& m, value_type const& v) { m.pdf(v); } { return double(m_.pdf(x)) / mass_; }
+        constexpr double pmf(value_type const& x) const requires requires(M const& m, value_type const& v) { m.pmf(v); } { return double(m_.pmf(x)) / mass_; }
+        constexpr double cdf(value_type const& x) const requires requires(M const& m, value_type const& v) { m.cdf(v); } { return double(m_.cdf(x)) / mass_; }
+        constexpr double ccdf(value_type const& x) const requires requires(M const& m, value_type const& v) { m.ccdf(v); } { return double(m_.ccdf(x)) / mass_; }
+
+        friend constexpr bool operator==(normalized_measure const&, normalized_measure const&) = default;
+
+    private:
+        M m_;
+        double mass_;
+    };
+
+    // Mélange : la somme pondérée de lois, normalisée.
     template <probability_law... L>
-        requires(sizeof...(L) >= 1)
-    class mixture : public law_interface
+    class normalized_measure<measure_theory::weighted_sum_measure<L...>> : public law_interface
     {
         using first = std::tuple_element_t<0, std::tuple<L...>>;
         static constexpr std::size_t n = sizeof...(L);
@@ -110,25 +139,26 @@ namespace wsl::inline WSL_DEFAULTS::probability
         using moment_type = std::conditional_t<continuous, value_type, double>;   // comme les lois de base
         static constexpr exactness sampling = ((L::sampling == exactness::exact) && ...) ? exactness::exact : exactness::approximate;
 
-        constexpr explicit mixture(weighted<L> const&... c) : laws_(c.law...), w_{c.weight...}
+        constexpr explicit normalized_measure(measure_theory::weighted_sum_measure<L...> const& s) : sum_(s)
         {
-            for (double const w : w_)
+            for (double const w : sum_.weights())
                 if (!(w > 0) || !detail::is_finite(w))
                     throw std::domain_error("wsl::probability::mixture : les poids doivent être > 0, finis");
             total_weight_ = {0.0, 0.0};
-            for (double const w : w_)
+            for (double const w : sum_.weights())
                 total_weight_ = detail::sum(total_weight_, {w, 0.0});
             integer_weights();
         }
 
         static constexpr std::size_t size() noexcept { return n; }
-        constexpr double weight(std::size_t i) const noexcept { return w_[i]; }   // poids donné (non normalisé)
+        constexpr double weight(std::size_t i) const noexcept { return sum_.weight(i); }   // poids donné (non normalisé)
+        constexpr measure_theory::weighted_sum_measure<L...> const& base() const noexcept { return sum_; }
         template <std::size_t I>
-        constexpr auto const& component() const noexcept { return std::get<I>(laws_); }
+        constexpr auto const& component() const noexcept { return std::get<I>(sum_.components()); }
 
         constexpr interval<value_type> support() const noexcept
         {
-            interval<value_type> s = std::get<0>(laws_).support();
+            interval<value_type> s = std::get<0>(sum_.components()).support();
             apply_all([&](auto const& c) {
                 auto const t = c.support();
                 s.lower = t.lower < s.lower ? t.lower : s.lower;
@@ -203,7 +233,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
                     l[i++] = li;
                     return;
                 }
-                auto const t = detail::sum({li, 0.0}, detail::log_precise(M.w_[i]));
+                auto const t = detail::sum({li, 0.0}, detail::log_precise(M.sum_.weights()[i]));
                 l[i++] = t.hi + t.lo;
             });
             double top = -std::numeric_limits<double>::infinity();
@@ -285,7 +315,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
             return M.visit(M.choose(g), [&g](auto const& c) { return static_cast<value_type>(wsl::probability::sample(c, g, wsl::approximate)); });
         }
 
-        friend constexpr bool operator==(mixture const& a, mixture const& b) noexcept { return a.laws_ == b.laws_ && a.w_ == b.w_; }
+        friend constexpr bool operator==(normalized_measure const& a, normalized_measure const& b) noexcept { return a.sum_ == b.sum_; }
 
     private:
         constexpr double mean_double() const noexcept
@@ -308,7 +338,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
         template <class F>
         constexpr void apply_all(F&& f) const
         {
-            std::apply([&](auto const&... c) { (f(c), ...); }, laws_);
+            std::apply([&](auto const&... c) { (f(c), ...); }, sum_.components());
         }
 
         template <class F>
@@ -316,7 +346,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
         {
             value_type r{};
             [&]<std::size_t... I>(std::index_sequence<I...>) {
-                ((i == I ? (void)(r = f(std::get<I>(laws_))) : void()), ...);
+                ((i == I ? (void)(r = f(std::get<I>(sum_.components()))) : void()), ...);
             }(std::index_sequence_for<L...>{});
             return r;
         }
@@ -329,7 +359,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
             std::size_t i = 0;
             apply_all([&](auto const& c) {
                 double const v = f(c);
-                s = detail::sum(s, detail::product(w_[i++], v));
+                s = detail::sum(s, detail::product(sum_.weights()[i++], v));
             });
             if (!detail::is_finite(s.hi))
                 return {s.hi, 0.0};
@@ -365,7 +395,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
             int low = std::numeric_limits<int>::max(), top = std::numeric_limits<int>::min();
             for (std::size_t i = 0; i < n; ++i)
             {
-                std::uint64_t const b = std::bit_cast<std::uint64_t>(w_[i]);
+                std::uint64_t const b = std::bit_cast<std::uint64_t>(sum_.weights()[i]);
                 int const biased = static_cast<int>(b >> 52);
                 std::uint64_t const f = b & 0x000fffffffffffff;
                 m[i] = biased == 0 ? f : f | 0x0010000000000000;
@@ -424,13 +454,36 @@ namespace wsl::inline WSL_DEFAULTS::probability
             }
         }
 
-        std::tuple<L...> laws_;
-        std::array<double, n> w_;
+        measure_theory::weighted_sum_measure<L...> sum_;
         detail::sd::double_double total_weight_{};
         std::array<std::uint64_t, n> cumulative_{};
         std::vector<detail::big> cumulative_big_;
     };
 
-    template <class... L>
-    mixture(weighted<L>...) -> mixture<L...>;
+    namespace detail::cpo
+    {
+        struct normalize_fn
+        {
+            template <measure_theory::measure M>
+                requires measure_theory::has_total_mass<M>
+            constexpr normalized_measure<M> operator()(M const& m) const
+            {
+                return normalized_measure<M>(m);
+            }
+        };
+        // mixture(c…) = normalize(weighted_sum(c…)).
+        struct mixture_fn
+        {
+            template <class L0, class... L>
+            constexpr auto operator()(measure_theory::weighted<L0> const& c0, measure_theory::weighted<L> const&... c) const
+            {
+                return normalize_fn{}(measure_theory::weighted_sum(c0, c...));
+            }
+        };
+    }
+    inline namespace operations
+    {
+        inline constexpr detail::cpo::normalize_fn normalize{};
+        inline constexpr detail::cpo::mixture_fn mixture{};
+    }
 }

@@ -9,3 +9,4 @@
 #include <wsl/measure_theory/pushforward.hpp>
 #include <wsl/measure_theory/reference_measures.hpp>
 #include <wsl/measure_theory/tensor_power.hpp>
+#include <wsl/measure_theory/weighted_sum.hpp>

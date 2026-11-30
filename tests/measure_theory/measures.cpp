@@ -169,6 +169,28 @@ namespace
         // Image d'une mesure sans tirage : pas de tirage.
         static_assert(!callable<decltype(meas::pushforward(meas::lebesgue, meas::affine({.scale = 2})))>);
     }
+
+    // Somme pondérée, normalisation, mélange = normalize ∘ weighted_sum.
+    void weighted_sums()
+    {
+        laws::normal const N({.mean = 0.0, .stddev = 1.0});
+        laws::gamma const G({.rate = 1.0, .shape = 3.0});
+        auto const S = meas::weighted_sum(meas::weighted(2.0, N), meas::weighted(3.0, G));
+        static_assert(std::is_same_v<meas::reference_measure_t<decltype(S)>, meas::lebesgue_measure<double>> && !proba::probability_law<decltype(S)>);
+        assert(meas::total_mass(S) == 5 && std::abs(meas::density(S, 0.5) / (2 * N.pdf(0.5) + 3 * G.pdf(0.5)) - 1) < 1e-15);
+        assert(std::abs(S.cdf(1.0) / (2 * N.cdf(1.0) + 3 * G.cdf(1.0)) - 1) < 1e-15);
+        // Références différentes : la somme est sa propre référence, sans densité.
+        auto const D = meas::weighted_sum(meas::weighted(1.0, meas::lebesgue), meas::weighted(1.0, meas::counting_measure<double>{}));
+        static_assert(std::is_same_v<meas::reference_measure_t<decltype(D)>, std::remove_const_t<decltype(D)>> && !meas::has_density<decltype(D)>);
+        // Normalisation d'une mesure finie quelconque.
+        auto const P = proba::normalize(meas::weighted_sum(meas::weighted(1.0, meas::dirac(1.0)), meas::weighted(3.0, meas::dirac(2.0))));
+        assert(meas::density(P, 2.0) == 0.75 && meas::total_mass(P) == 1 && meas::density(P, 5.0) == 0);
+        static_assert(std::is_same_v<meas::reference_measure_t<decltype(P)>, meas::counting_measure<double>>);
+        // Mélange : le même type que normalize(weighted_sum(…)).
+        auto const M = proba::mixture(meas::weighted(2.0, N), meas::weighted(3.0, G));
+        static_assert(std::is_same_v<std::remove_const_t<decltype(M)>, decltype(proba::normalize(S))> && proba::probability_law<std::remove_const_t<decltype(M)>>);
+        assert(std::abs(M.pdf(0.5) / (meas::density(S, 0.5) / 5) - 1) < 1e-15 && M.base() == S);
+    }
 }
 
 int main()
@@ -177,5 +199,6 @@ int main()
     tensor_power_of_laws();
     products();
     pushforwards();
+    weighted_sums();
     std::puts("measure_theory.measures : OK");
 }

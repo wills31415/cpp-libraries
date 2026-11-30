@@ -68,3 +68,8 @@ Une famille fermée par image affine le déclare par `affine_closure(X, a, b)`, 
 d'échelle par `scale_closure(X, c)` (fonctions libres trouvées par ADL ; celles des lois de
 `probability` sont dans `<wsl/probability/closures>`). Référence de l'image affine ou monotone :
 Lebesgue (ou le comptage) si μ en a ; l'image elle-même pour une application quelconque.
+
+`meas::weighted_sum(meas::weighted(w₁, μ₁), …)` : la somme pondérée Σ wᵢ μᵢ (poids >= 0), de masse
+Σ wᵢ μᵢ(E) ; densité, répartition et survie Σ wᵢ fᵢ quand les composantes ont la même référence
+(sinon, la somme est sa propre référence, sans densité). Pas de tirage : normalisée par
+`proba::normalize`, c'est un mélange (`proba::mixture`, de même type).
