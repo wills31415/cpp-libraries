@@ -1143,9 +1143,18 @@ namespace wsl::inline WSL_DEFAULTS
         {
             static_assert(!std::is_same_v<std::remove_cvref_t<T>, bool>,
                           "wsl::mdarray : somme de booléens (I10) ; écrire count(i)(…), any(i)(…) ou all(i)(…)");
-            static_assert(!std::is_same_v<default_algorithm, exact_t> || !std::is_floating_point_v<std::remove_cvref_t<T>>,
-                          "wsl::mdarray : sous WSL_EXACT, une contraction implicite n'a pas encore de version exacte ; "
-                          "écrire sum(j, wsl::exact)(…) ou sum(j, wsl::approximate)(…) (décision 52, #67)");
+        }
+
+        // Sous WSL_EXACT, une somme implicite de flottants est exacte (décision 52) : calculée par le
+        // chemin général (evaluate), jamais par le chemin à pas fixe, qui somme par paires.
+        template <class T>
+        inline constexpr bool exact_implicit_sum = std::is_same_v<default_algorithm, exact_t> && std::is_floating_point_v<std::remove_cvref_t<T>>;
+
+        template <class T>
+        constexpr void check_not_exact_strided_sum() noexcept
+        {
+            static_assert(!exact_implicit_sum<T>, "wsl::mdarray : somme implicite exacte calculée par le chemin à pas fixe "
+                                                  "(erreur interne, décision 52)");
         }
 
         // Longueur statique d'un axe dans une liste de static_length, ou dynamic_extent.
@@ -1416,6 +1425,7 @@ namespace wsl::inline WSL_DEFAULTS
                 constexpr std::size_t S = Summed::size, K = own::size;
                 auto body = strided_body<Ctx, tconcat_t<Summed, own>>(node, env);
                 check_not_bool_sum<decltype(body.value(positions<S + K>{}))>();
+                check_not_exact_strided_sum<decltype(body.value(positions<S + K>{}))>();
                 constexpr auto fixed = []<class... Ids>(tlist<Ids...>) {
                     return std::array<std::size_t, K>{static_length_in<Ids, typename Node::static_lengths>::value...};
                 }(own{});
@@ -1476,7 +1486,7 @@ namespace wsl::inline WSL_DEFAULTS
         template <class Ctx, class Summed, bool Root, class Node, class Env, std::size_t K>
         constexpr auto terms(Node const& node, Env& env, odometer<K>& wheels)
         {
-            if constexpr (strideable<Ctx, Node>::value)
+            if constexpr (strideable<Ctx, Node>::value && !(exact_implicit_sum<typename Node::value_type> && Ctx::summed::size > 0))
             {
                 auto term = [&] {
                     if constexpr (Root)
@@ -1518,7 +1528,27 @@ namespace wsl::inline WSL_DEFAULTS
                 std::size_t const n = wheels.size();
                 auto const at = terms<Ctx, own, true>(node, env, wheels);
                 using T = decltype(at(0) + at(0));
-                return pairwise<T>(at, 0, n, T{}, detail::mdarray::add_op{});
+                if constexpr (exact_implicit_sum<T>)
+                {
+                    // Sous WSL_EXACT : produits de deux facteurs sans erreur, accumulateur long.
+                    floating_point_arithmetic::detail::long_accumulator s;
+                    if constexpr (is_product_node<Node>)
+                    {
+                        auto const left = terms<Ctx, own, false>(std::get<0>(node.nodes), env, wheels);
+                        auto const right = terms<Ctx, own, false>(std::get<1>(node.nodes), env, wheels);
+                        for (std::size_t k = 0; k < n; ++k)
+                        {
+                            double const u = double(left(k));
+                            s.add_product(u, double(right(k)));
+                        }
+                    }
+                    else
+                        for (std::size_t k = 0; k < n; ++k)
+                            s.add(double(at(k)));
+                    return s.template rounded<T>();
+                }
+                else
+                    return pairwise<T>(at, 0, n, T{}, detail::mdarray::add_op{});
             }
         }
 
@@ -1685,7 +1715,8 @@ namespace wsl::inline WSL_DEFAULTS
                 odometer<K> wheels(axis_indices<axes>(lhs_axes{}), env);
                 std::size_t const n = wheels.size();
                 auto place = [&](std::size_t k) { wheels.set(k, env); };
-                if constexpr (strideable<ctx, Rhs>::value && strideable<ctx, leaf>::value)
+                if constexpr (strideable<ctx, Rhs>::value && strideable<ctx, leaf>::value
+                              && !(exact_implicit_sum<typename Rhs::value_type> && ctx::summed::size > 0))
                 {
                     // Accès à pas fixe : le plan est construit une fois pour l'instruction.
                     auto const value = make_strided<ctx, lhs_axes>(rhs, env);
