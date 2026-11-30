@@ -1,6 +1,7 @@
 #pragma once
 
 #include <wsl/modes.hpp>
+#include <wsl/floating_point_arithmetic/detail/primitives.hpp>
 
 // Accumulateur long (Kulisch) : somme exacte de doubles et de produits de doubles, arrondie une
 // seule fois à la fin (design/interfaces.md, décision 52). Le bit 0 vaut 2^-2148 : l'accumulateur
@@ -90,7 +91,7 @@ namespace wsl::inline WSL_DEFAULTS::floating_point_arithmetic::detail
                 xb = -1074;
             else
                 mb |= std::uint64_t{1} << 52;
-            unsigned __int128 const p = static_cast<unsigned __int128>(ma) * mb;
+            uint128 const p = static_cast<uint128>(ma) * mb;
             int const position = xa + xb + offset;      // >= 0 : xa + xb >= -2148
             add_at(static_cast<std::uint64_t>(p), position, negative);
             add_at(static_cast<std::uint64_t>(p >> 64), position + 64, negative);
@@ -219,7 +220,7 @@ namespace wsl::inline WSL_DEFAULTS::floating_point_arithmetic::detail
             if (v == 0)
                 return;
             int const i = position / 32, s = position % 32;
-            unsigned __int128 const u = static_cast<unsigned __int128>(v) << s;      // < 2^96
+            uint128 const u = static_cast<uint128>(v) << s;      // < 2^96
             auto const p0 = static_cast<std::int64_t>(static_cast<std::uint64_t>(u) & 0xffffffffu);
             auto const p1 = static_cast<std::int64_t>(static_cast<std::uint64_t>(u >> 32) & 0xffffffffu);
             auto const p2 = static_cast<std::int64_t>(static_cast<std::uint64_t>(u >> 64));

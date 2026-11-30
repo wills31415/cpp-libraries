@@ -15,6 +15,7 @@
 
 namespace
 {
+    __extension__ typedef __int128 int128;
     using wsl::floating_point_arithmetic::detail::long_accumulator;
 
     template <class T = double, class... X>
@@ -36,14 +37,14 @@ namespace
         {
             int const n = 1 + static_cast<int>(g() % 40);
             int const e = static_cast<int>(g() % 200) - 100;
-            __int128 total = 0;
+            int128 total = 0;
             long_accumulator s;
             for (int k = 0; k < n; ++k)
             {
                 std::int64_t const v = static_cast<std::int64_t>(g() >> (4 + g() % 50)) * ((g() & 1) ? 1 : -1);
                 // v · 2^e est un double exact si |v| < 2^53 ; sinon, on l'arrondit d'abord
                 double const x = std::ldexp(static_cast<double>(v), e);
-                total += static_cast<__int128>(static_cast<double>(v));
+                total += static_cast<int128>(static_cast<double>(v));
                 s.add(x);
             }
             double const want = std::ldexp(static_cast<double>(total), e);
@@ -57,13 +58,13 @@ namespace
         std::mt19937_64 g(7);
         for (int c = 0; c < 20000; ++c)
         {
-            __int128 total = 0;
+            int128 total = 0;
             long_accumulator s;
             for (int k = 0; k < 16; ++k)
             {
                 auto const a = static_cast<std::int64_t>(g() % (1 << 26)) - (1 << 25);
                 auto const b = static_cast<std::int64_t>(g() % (1 << 26)) - (1 << 25);
-                total += static_cast<__int128>(a) * b;
+                total += static_cast<int128>(a) * b;
                 s.add_product(std::ldexp(double(a), -40), std::ldexp(double(b), 30));
             }
             assert(same(s.rounded(), std::ldexp(static_cast<double>(total), -10)));
