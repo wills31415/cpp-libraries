@@ -2,6 +2,7 @@
 
 #include <wsl/modes.hpp>
 #include <wsl/probability/detail/base.hpp>
+#include <wsl/probability/detail/exact.hpp>
 
 // Premières lois : uniforme continue, uniforme discrète, Bernoulli.
 //
@@ -70,22 +71,26 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr interval<T> support(Mode...) const noexcept { return {low_, high_}; }
 
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T mean(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return ((detail::rational(low_) + detail::rational(high_)) / detail::rational(2.0)).template rounded<T>();
             double const a = low_, b = high_;
             return static_cast<T>(detail::is_finite(a + b) ? (a + b) * 0.5 : detail::sd::unfused_mul(a, 0.5) + detail::sd::unfused_mul(b, 0.5));
         }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
-        constexpr T median(Mode...) const noexcept { return mean(wsl::approximate); }
+            requires mode_set<Mode...>
+        constexpr T median(Mode...) const noexcept { if constexpr (detail::exact_requested_v<Mode...>) return ((detail::rational(low_) + detail::rational(high_)) / detail::rational(2.0)).template rounded<T>(); return mean(wsl::approximate); }
 
         // (b − a)² / 12, b − a en double-double, mis à l'échelle (débordement voulu
         // seulement si le résultat déborde).
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T variance(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return ((detail::rational(high_) - detail::rational(low_)) * (detail::rational(high_) - detail::rational(low_)) / detail::rational(12.0)).template rounded<T>();
             namespace sd = detail::sd;
             auto const [d, d_error, doubled] = width();
             int const e = sd::exponent_of(d);
@@ -95,11 +100,11 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(sd::scale_by_power_of_two(detail::divide(s, s_lo, 12.0, 0.0), 2 * (e + doubled)));
         }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T skewness(Mode...) const noexcept { return 0; }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
-        constexpr T excess_kurtosis(Mode...) const noexcept { return static_cast<T>(-1.2); }
+            requires mode_set<Mode...>
+        constexpr T excess_kurtosis(Mode...) const noexcept { if constexpr (detail::exact_requested_v<Mode...>) return (detail::rational(-6.0) / detail::rational(5.0)).template rounded<T>(); return static_cast<T>(-1.2); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
         constexpr T entropy(Mode...) const noexcept
@@ -253,22 +258,26 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr interval<I> support(Mode...) const noexcept { return {low_, high_}; }
 
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr double mean(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return ((detail::rational(low_) + detail::rational(high_)) / detail::rational(2.0)).template rounded<double>();
             double const a = static_cast<double>(low_), b = static_cast<double>(high_);
             return detail::is_finite(a + b) ? (a + b) * 0.5 : detail::sd::unfused_mul(a, 0.5) + detail::sd::unfused_mul(b, 0.5);
         }
         // Médiane inférieure (pour un nombre pair de valeurs, toute valeur entre
         // les deux du milieu en est une).
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr I median(Mode...) const noexcept { return static_cast<I>(low_ + static_cast<I>(span() / 2)); }
         // (n² − 1)/12, n = high − low + 1, en double-double.
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr double variance(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return [&] { auto const n = detail::rational(high_) - detail::rational(low_) + detail::rational(1.0); return ((n * n - detail::rational(1.0)) / detail::rational(12.0)).template rounded<double>(); }();
             namespace sd = detail::sd;
             auto const [n, n_lo] = count();
             if (n > 0x1p500)
@@ -278,7 +287,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return detail::divide(t, (t_error + s_error) + sd::unfused_mul(2.0, sd::unfused_mul(n, n_lo)), 12.0, 0.0);
         }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr double skewness(Mode...) const noexcept { return low_ == high_ ? std::numeric_limits<double>::quiet_NaN() : 0.0; }   // a = b : loi dégénérée, 0/0
         template <class... Mode>
             requires approximate_allowed<Mode...>
@@ -436,13 +445,15 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr interval<bool> support(Mode...) const noexcept { return {p_ == 1, p_ != 0}; }
 
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr double mean(Mode...) const noexcept { return p_; }
         // p (1 − p) = p − p², en double-double.
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr double variance(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return (detail::rational(p_) * (detail::rational(1.0) - detail::rational(p_))).template rounded<double>();
             namespace sd = detail::sd;
             if (p_ < 0x1p-480)                                               // p² sous le demi-ulp de p, et
                 return p_;                                                   // produit exact loin des sous-normaux

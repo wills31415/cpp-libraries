@@ -59,7 +59,8 @@ namespace
 int main()
 {
     // Refus par défaut, acceptation en clair (décision 57).
-    static_assert(!cdf_by_default<laws::normal<>> && !mean_by_default<laws::gamma<>> && exact_support<laws::normal<>>);
+    static_assert(!cdf_by_default<laws::normal<>> && !mean_by_default<laws::lognormal<>> && exact_support<laws::normal<>>);
+    static_assert(mean_by_default<laws::gamma<>> && mean_by_default<laws::binomial<>>);   // moments rationnels : exacts
     static_assert(proba::has_cdf<laws::normal<>> && proba::has_mean<laws::gamma<>>);   // la capacité, en approché
 
     wsl::random::engines::xoshiro256pp e(2);
@@ -157,5 +158,9 @@ int main()
     // Exactes, acceptées par défaut : supports, Dirac.
     laws::dirac<> const D({.point = 2.0});
     assert(N.support().lower == -INFINITY && D.mean() == 2 && D.cdf(2.0) == 1 && D.quantile(0.5, wsl::exact) == 2);
+    // Moments rationnels exacts, par défaut : un seul arrondi de la valeur exacte.
+    assert(G.mean() == 1.5 && G.variance() == 0.75 && laws::exponential({.rate = 3.0}).mean() == 1.0 / 3);
+    assert(laws::binomial({.trials = 10, .p = 0.1}).variance() == 0.9 && laws::uniform({.lower = 0.0, .upper = 1.0}).variance() == 1.0 / 12);
+    assert(laws::geometric({.p = 0.25}).variance() == 12 && laws::binomial({.trials = 9, .p = 0.5}).mode() == 5);
     std::printf("probability.exact_default : OK (%d lois)\n", count);
 }

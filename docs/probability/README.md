@@ -48,7 +48,9 @@ Une opération sans version exacte refuse `wsl::exact` par une contrainte (déte
 `requires { N.cdf(x, wsl::exact); }` est faux) ; sous `WSL_EXACT`, elle ne compile qu'avec
 `wsl::approximate` écrit en clair, et la bibliothèque l'écrit dans ses appels internes. Exactes
 aujourd'hui : les supports, la loi de Dirac, la moyenne et le support des lois uniformes sur
-O(n) ; les moments rationnels et les répartitions exactes viendront loi par loi.
+O(n), et les moments rationnels de l'exponentielle, de la gamma, des uniformes, de la binomiale,
+de la géométrique, de la bêta, de la χ²… (calculés en rationnels exacts, arrondis une fois) ; les
+répartitions exactes viendront loi par loi.
 
 ## Algèbre des lois et variables aléatoires
 

@@ -97,6 +97,15 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   ne compile plus sans `wsl::approximate` (les appels internes de la bibliothèque l'écrivent).
   Exactes : les supports, la loi de Dirac, la moyenne et le support des lois uniformes sur O(n).
   Les concepts `has_cdf`, `has_mean`… testent la capacité en approché, quel que soit le défaut.
+- Nouveauté : moments rationnels exacts (décision 57, point 2) : sur `wsl::exact` (et par défaut sous
+  `WSL_EXACT`), l'arrondi correct de la valeur exacte, calculée en rationnels exacts
+  (`detail::exact_rational`, grands entiers) : exponentielle (moyenne, variance), gamma (moyenne,
+  variance, mode, kurtosis), uniforme (moyenne, médiane, variance, kurtosis), uniforme discrète
+  (moyenne, variance), Bernoulli (variance), normale (variance), Laplace (variance), χ² (variance,
+  mode, kurtosis), binomiale (moyenne, variance, mode, kurtosis), géométrique (moyenne, variance,
+  kurtosis), bêta (moyenne, variance) ; constantes et paramètres rendus tels quels (moyennes de la
+  normale, de Laplace, de Poisson…) acceptés. Vérifiés au bit près contre les fractions exactes
+  (famille de références `moments`, 2 186 points, double et float). En approché, rien ne change.
 - Nouveauté : test `probability.exact_default`, sous `WSL_EXACT` : toutes les opérations de 79 lois,
   constructions et variables, en approché.
 - Nouveauté : `<wsl/probability/constructions>` : les règles de probabilités sur les constructions

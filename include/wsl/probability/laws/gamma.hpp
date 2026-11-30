@@ -2,6 +2,7 @@
 
 #include <wsl/modes.hpp>
 #include <wsl/probability/detail/base.hpp>
+#include <wsl/probability/detail/exact.hpp>
 
 // Loi gamma de forme a > 0, de taux λ > 0 ou d'échelle θ = 1/λ :
 // densité λ^a x^{a−1} e^{−λx} / Γ(a) sur [0, +∞).
@@ -137,18 +138,22 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             requires mode_set<Mode...>
         constexpr interval<T> support(Mode...) const noexcept { return {T(0), std::numeric_limits<T>::infinity()}; }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
-        constexpr T mean(Mode...) const noexcept { return static_cast<T>(detail::rounded(per_rate(detail::normalized(shape_, 0.0)))); }
+            requires mode_set<Mode...>
+        constexpr T mean(Mode...) const noexcept { if constexpr (detail::exact_requested_v<Mode...>) return (detail::rational(shape_) / detail::rational(lambda_)).template rounded<T>(); return static_cast<T>(detail::rounded(per_rate(detail::normalized(shape_, 0.0)))); }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T variance(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return (detail::rational(shape_) / (detail::rational(lambda_) * detail::rational(lambda_))).template rounded<T>();
             return static_cast<T>(detail::rounded(per_rate(per_rate(detail::normalized(shape_, 0.0)))));
         }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T mode(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return shape_ <= 1 ? T(0) : ((detail::rational(shape_) - detail::rational(1.0)) / detail::rational(lambda_)).template rounded<T>();
             double const nu = double(shape_) - 1;
             return nu <= 0 ? T(0) : static_cast<T>(detail::rounded(per_rate(detail::normalized(nu, 0.0))));
         }
@@ -156,8 +161,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             requires approximate_allowed<Mode...>
         constexpr T skewness(Mode...) const noexcept { return static_cast<T>(2 / wsl::random::detail::pm::sqrt(double(shape_))); }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
-        constexpr T excess_kurtosis(Mode...) const noexcept { return static_cast<T>(6 / double(shape_)); }
+            requires mode_set<Mode...>
+        constexpr T excess_kurtosis(Mode...) const noexcept { if constexpr (detail::exact_requested_v<Mode...>) return (detail::rational(6.0) / detail::rational(shape_)).template rounded<T>(); return static_cast<T>(6 / double(shape_)); }
 
         template <class... Mode>
             requires approximate_allowed<Mode...>

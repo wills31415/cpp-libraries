@@ -2,6 +2,7 @@
 
 #include <wsl/modes.hpp>
 #include <wsl/probability/detail/base.hpp>
+#include <wsl/probability/detail/exact.hpp>
 
 // Loi géométrique de paramètre p dans (0, 1] : nombre d'échecs avant le premier
 // succès d'épreuves de Bernoulli indépendantes, P(X = k) = p (1 − p)^k, k >= 0
@@ -60,24 +61,28 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         // (1 − p)/p.
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr double mean(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return p_ == 1 ? 0.0 : ((detail::rational(1.0) - detail::rational(p_)) / detail::rational(p_)).template rounded<double>();
             if (p_ == 1)
                 return 0;
             return detail::rounded(failure() / p_);
         }
         // (1 − p)/p².
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr double variance(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return p_ == 1 ? 0.0 : ((detail::rational(1.0) - detail::rational(p_)) / (detail::rational(p_) * detail::rational(p_))).template rounded<double>();
             if (p_ == 1)
                 return 0;
             return detail::rounded(failure() / p_ / p_);
         }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr I mode(Mode...) const noexcept { return 0; }
         template <class... Mode>
             requires approximate_allowed<Mode...>
@@ -91,9 +96,11 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return (2 - p_) / wsl::random::detail::pm::sqrt(1 - p_);
         }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr double excess_kurtosis(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return p_ == 1 ? std::numeric_limits<double>::quiet_NaN() : (detail::rational(6.0) + detail::rational(p_) * detail::rational(p_) / (detail::rational(1.0) - detail::rational(p_))).template rounded<double>();
             if (p_ == 1)
                 return std::numeric_limits<double>::quiet_NaN();
             return 6 + detail::sd::unfused_mul(p_, p_) / (1 - p_);
