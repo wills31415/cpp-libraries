@@ -27,7 +27,7 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
   (28), chemins, en-têtes sans extension, cibles, organisation du dépôt, paquet (29 à 33),
   identité du dépôt et sort des anciennes bibliothèques (34 à 36), découpage, barrières,
   mesures, processus, exactitude et lois (37 à 42), niveaux de garantie (50 : critère d'`exact`,
-  `WSL_EXACT` strict pour les preuves, `wsl::approximate` écrit en clair, `certified` à venir), retrait de l'axe de la reproductibilité (51 : reproductible à build égal), mode strict étendu aux lois et à mdarray, sommes exactes (52), algèbre des mesures dans `meas` (53), protocole des lois gardé dans `proba`, détecté par membres dans `meas` (54) ; discussions en suspens : fin du §6. Tout nouveau code la suit.
+  `WSL_EXACT` strict pour les preuves, `wsl::approximate` écrit en clair, `certified` à venir), retrait de l'axe de la reproductibilité (51 : reproductible à build égal), mode strict étendu aux lois et à mdarray, sommes exactes (52), algèbre des mesures dans `meas` (53), protocole des lois gardé dans `proba`, détecté par membres dans `meas` (54), mesures de référence (55, provisoire : à terme, coller le plus possible aux définitions mathématiques). Tout nouveau code la suit.
 - **Priorités de conception** : simple pour l'utilisateur, compatibilités vérifiées à la
   compilation, options les plus rapides, reproductibilité.
 - Objets mathématiques (algèbre linéaire, tenseurs, analyse) : vision, méthode et feuille
