@@ -84,6 +84,12 @@ namespace wsl::inline WSL_DEFAULTS
         requires(sizeof...(M) <= 1)
     using algorithm_of = typename detail::modes::select<M...>::type;
 
+    // Étiquettes acceptées par une opération sans version exacte (décision 57) : wsl::approximate,
+    // ou aucune hors de WSL_EXACT. Le refus est une contrainte, donc détectable :
+    // requires { sf::erf(x, wsl::exact); } est faux.
+    template <class... M>
+    concept approximate_allowed = mode_set<M...> && !std::same_as<algorithm_of<M...>, exact_t>;
+
     // Vrai si exact est demandé explicitement parmi les étiquettes M (une fonction qui ne
     // sait pas être exacte refuse alors l'appel, décision 25).
     template <mode... M>
