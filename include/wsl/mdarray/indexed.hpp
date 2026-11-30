@@ -520,6 +520,28 @@ namespace wsl::inline WSL_DEFAULTS
         {
         };
 
+        // Longue somme exacte (#71) : grand superaccumulateur, alloué sur le tas ; produits de deux
+        // facteurs par leurs termes (child_terms(facteur)).
+        template <class T, bool Product, class Node, class Env, class Wheels, class At, class ChildTerms>
+        T exact_long_sum(Node const& node, Env&, Wheels&, At const& at, std::size_t n, ChildTerms child_terms)
+        {
+            auto const s = std::make_unique<floating_point_arithmetic::detail::large_long_accumulator>();
+            if constexpr (Product)
+            {
+                auto const left = child_terms(std::get<0>(node.nodes));
+                auto const right = child_terms(std::get<1>(node.nodes));
+                for (std::size_t k = 0; k < n; ++k)
+                {
+                    double const u = double(left(k));
+                    s->add_product(u, double(right(k)));
+                }
+            }
+            else
+                for (std::size_t k = 0; k < n; ++k)
+                    s->add(double(at(k)));
+            return s->template rounded<T>();
+        }
+
         template <class N>
         inline constexpr bool is_product_node = false;
         template <class C1, class C2>
@@ -564,6 +586,9 @@ namespace wsl::inline WSL_DEFAULTS
                     using T = decltype(at(0) + at(0));
                     if constexpr (std::is_floating_point_v<T>)
                     {
+                        if (n >= large_sum && !std::is_constant_evaluated())
+                            return exact_long_sum<T, is_product_node<Child>>(child, env, wheels, at, n,
+                                [&](auto const& node) { return terms<Ctx, Bound, false>(node, env, wheels); });
                         floating_point_arithmetic::detail::long_accumulator s;
                         if constexpr (is_product_node<Child>)
                         {
@@ -1531,6 +1556,9 @@ namespace wsl::inline WSL_DEFAULTS
                 if constexpr (exact_implicit_sum<T>)
                 {
                     // Sous WSL_EXACT : produits de deux facteurs sans erreur, accumulateur long.
+                    if (n >= large_sum && !std::is_constant_evaluated())
+                        return exact_long_sum<T, is_product_node<Node>>(node, env, wheels, at, n,
+                            [&](auto const& c) { return terms<Ctx, own, false>(c, env, wheels); });
                     floating_point_arithmetic::detail::long_accumulator s;
                     if constexpr (is_product_node<Node>)
                     {

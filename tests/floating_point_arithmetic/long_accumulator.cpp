@@ -146,6 +146,22 @@ namespace
             assert(same(small.rounded(), large->rounded()) && std::bit_cast<std::uint32_t>(small.rounded<float>()) == std::bit_cast<std::uint32_t>(large->rounded<float>()));
             delete large;
         }
+        // Produits : mêmes bits que le petit, près des bornes (voie entière) comme loin (two_product).
+        for (int c = 0; c < 40; ++c)
+        {
+            long_accumulator small;
+            auto* large = new large_long_accumulator;
+            for (int k = 0; k < 5000; ++k)
+            {
+                int const span = c % 2 == 0 ? 40 : 1000;
+                double const a = std::ldexp(u(g), static_cast<int>(g() % span) - span / 2);
+                double const b = std::ldexp(u(g), static_cast<int>(g() % span) - span / 2);
+                small.add_product(a, b);
+                large->add_product(a, b);
+            }
+            assert(same(small.rounded(), large->rounded()));
+            delete large;
+        }
         auto* z = new large_long_accumulator;
         z->add(-0.0);
         assert(std::signbit(z->rounded()));

@@ -124,6 +124,16 @@ static void long_sum()
         s.add(x[k]);
     }
     assert(same(sum(x, wsl::exact), s.rounded()));
+    // Produits scalaires longs : grand accumulateur, produits par two_product quand ils sont exacts.
+    V y(x.size());
+    long_accumulator d;
+    for (std::size_t k = 0; k < x.size(); ++k)
+    {
+        y[k] = std::ldexp(u(g), static_cast<int>(g() % 100) - 50);
+        d.add_product(x[k], y[k]);
+    }
+    auto [i] = wsl::axis<1>();
+    assert(same(sum(x * y, wsl::exact), d.rounded()) && same(sum(i, wsl::exact)(x[i] * y[i]), d.rounded()));
 }
 
 int main()

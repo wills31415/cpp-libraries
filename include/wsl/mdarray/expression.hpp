@@ -795,8 +795,17 @@ namespace wsl::inline WSL_DEFAULTS
             floating_point_arithmetic::detail::long_accumulator s;
             std::size_t const n = x.size();
             if constexpr (detail::mdarray::flat<E>::direct && detail::mdarray::is_product_expression<E>)
+            {
+                if (n >= detail::mdarray::large_sum && !std::is_constant_evaluated())
+                {
+                    auto const large = std::make_unique<floating_point_arithmetic::detail::large_long_accumulator>();
+                    for (std::size_t k = 0; k < n; ++k)
+                        large->add_product(double(std::get<0>(a.leaves()).flat(k)), double(std::get<1>(a.leaves()).flat(k)));
+                    return large->template rounded<T>();
+                }
                 for (std::size_t k = 0; k < n; ++k)
                     s.add_product(double(std::get<0>(a.leaves()).flat(k)), double(std::get<1>(a.leaves()).flat(k)));
+            }
             else if (n >= detail::mdarray::large_sum && !std::is_constant_evaluated())
             {
                 // Longue somme : grand superaccumulateur (deux fois plus rapide ; mêmes bits, #71).
