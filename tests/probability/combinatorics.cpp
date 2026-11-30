@@ -1,3 +1,4 @@
+// Délai : 180
 // Objets combinatoires de wsl::random : permutations (uniformes, Ewens, Mallows),
 // sous-ensembles, combinaisons, mots, partitions d'entiers. Masses sommant à 1,
 // χ² contre la loi exacte sur tous les objets d'une petite taille (graines fixes),

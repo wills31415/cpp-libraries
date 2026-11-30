@@ -1,3 +1,4 @@
+// Délai : 360
 // Variables aléatoires (design/variables.md) : identité, évaluation couplée, constantes.
 
 #include <wsl/probability.hpp>

@@ -1,4 +1,5 @@
 // Étiquettes : precision long
+// Délai : 240
 // Précision des lois de wsl::random : erreur en ulp contre les valeurs de
 // référence de mpmath (tools/probability/law_references.py, engendrées par CMake).
 

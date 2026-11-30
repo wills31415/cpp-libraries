@@ -1,3 +1,4 @@
+// Délai : 180
 // Modes des tirages : refus à la compilation (design/interfaces.md, décisions 24 à 27, 41).
 #if CASE == 3 || CASE == 4
 #    define WSL_EXACT 1

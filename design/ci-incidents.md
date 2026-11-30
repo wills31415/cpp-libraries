@@ -26,6 +26,57 @@ Une entrée par incident, la plus récente en tête :
 Si un incident revient, on complète son entrée au lieu d'en créer une autre. On relit les entrées
 ouvertes et gardées à la fin de chaque chantier.
 
+## Délais de garde
+
+Règle : chaque délai vaut au moins trois fois la pire durée mesurée en CI sur un run réussi.
+- Le cache froid est compté.
+- Pour un test, la pire durée est prise sur toutes les configurations, en parallèle (`-j 4`).
+
+| Quoi | Délai | Pire durée mesurée (2026-11-30, 300 runs) |
+|---|---|---|
+| Test, par défaut | 120 s | moins de 40 s |
+| Test qui déclare `// Délai : N` | N | voir le fichier ; `probability.laws` : 225 s (Sanitizers · Apple Clang) |
+| Étape Configuration | 10 min | quelques secondes |
+| Étape Compilation | 120 min | 34 min (Release · Apple Clang, cache froid) |
+| Étape Tests | 15 min | 4 min (Sanitizers · Apple Clang) |
+| Job de compilation (Release, Sanitizers, FMA) | 150 min | 37 min |
+| Job Références | 45 min | 12,5 min |
+| Petits jobs (Chemins modifiés, Paquet CMake, Synthèse, Publication, autres workflows) | 10 min | 21 s |
+
+Comportement :
+- Un test arrivé à son délai échoue en se nommant, et le journal du job est gardé.
+- Une étape arrivée à son délai échoue, mais les étapes `if: always()` tournent encore :
+  les résumés, et l'enregistrement de ccache, qui sauve une compilation à froid inachevée.
+- Le résumé d'un job avertit quand un test dépasse la moitié de son délai : relever son
+  `// Délai :` et consigner l'événement ici.
+
+## 2026-11-30 — délai par défaut trop court pour `probability.exact_rational`
+
+- **Où** : PR #100, run 46510799856, job Sanitizers · Apple Clang, étape Tests.
+- **Symptôme** : `probability.exact_rational` a atteint son délai de 120 s
+  (`***Timeout 120.42 sec`).
+- **Cause** :
+  - le relevé des durées par test venait du run hebdomadaire, antérieur à ce test (#93) ;
+  - dans les runs de #93 à #97, ce test prenait de 85 à 176 s sur Sanitizers · Apple Clang,
+    contre 2 à 15 s ailleurs.
+- **Action** : `// Délai : 600`. Pour relever les durées, prendre aussi les runs des PR
+  postérieures au dernier run complet.
+- **État** : clos.
+
+## 2026-11-30 — téléchargement de ccache refusé (HTTP 618)
+
+- **Où** : PR #100, run 46510067971, job Sanitizers · Clang 18, étape ccache.
+- **Symptôme** :
+  - `curl: (22) The requested URL returned error: 618` sur l'archive de ccache 4.14.3, servie
+    par les releases GitHub ;
+  - 618 n'est pas un code HTTP standard ;
+  - le job a échoué en 13 s, alors que les huit autres jobs du même run avaient téléchargé la
+    même archive.
+- **Cause** : défaillance passagère du service de téléchargement de GitHub.
+- **Action** : `curl --retry 5 --retry-all-errors --retry-delay 10`.
+- **État** : gardé. Si l'incident revient malgré les relances, mettre l'archive en cache
+  (`actions/cache`).
+
 ## 2026-11-30 — branche locale refusée par `git branch -d` après fusion
 
 - **Où** : `proba/law-modes`, après la fusion de #92.
@@ -54,10 +105,7 @@ ouvertes et gardées à la fin de chaque chantier.
 - **Cause** : inconnue (test bloqué ou runner).
 - **Contexte** : le run suivant, sur la branche recalée, était vert ; ses tests ont duré 76 s.
 - **Action** :
-  - délai par test de 600 s (`execution.timeout` des presets de test) : un test bloqué échoue
-    en se nommant, et le journal est gardé ;
-  - délai de 30 min sur l'étape Tests ;
-  - délai de 60 min sur les jobs de compilation, et de 30 min sur Références et Paquet CMake.
-    Le défaut de GitHub est de 6 h.
-  - Pas de relance automatique d'un test arrivé à son délai : elle masquerait le diagnostic.
+  - délais de garde partout (section ci-dessus ; le défaut de GitHub est de 6 h) ;
+  - pas de relance automatique d'un test arrivé à son délai : elle masquerait le diagnostic.
+  Ici, le test bloqué aurait échoué au bout de 2 à 12 min, en se nommant.
 - **État** : gardé. S'il revient, l'entrée nommera le test.

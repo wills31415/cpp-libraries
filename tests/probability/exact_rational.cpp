@@ -1,3 +1,4 @@
+// Délai : 600
 // Rationnels exacts et leur arrondi correct (design/interfaces.md, décision 57). Référence
 // indépendante : la division, le produit, la somme IEEE et fma sont correctement arrondis (au
 // plus proche, pair), sous-normaux et débordements compris.

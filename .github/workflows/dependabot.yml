@@ -22,6 +22,7 @@ jobs:
   auto-merge:
     name: Fusion automatique
     if: github.event.pull_request.user.login == 'dependabot[bot]'
+    timeout-minutes: 10
     runs-on: ubuntu-24.04
     steps:
       - name: Titre et fusion automatique
@@ -37,6 +38,7 @@ jobs:
   rebase:
     name: Recalage des PR de Dependabot
     if: github.event_name == 'push'
+    timeout-minutes: 10
     runs-on: ubuntu-24.04
     steps:
       - name: Recalage et CI

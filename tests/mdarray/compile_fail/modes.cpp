@@ -1,3 +1,4 @@
+// Délai : 180
 // Modes des fonctions de mdarray (design/interfaces.md, décision 52) : wsl::exact refusé à la
 // compilation pour une fonction sans version exacte ; sous WSL_EXACT, le défaut est exact.
 #if CASE == 3 || CASE == 4 || CASE == 6
