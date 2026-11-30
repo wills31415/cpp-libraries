@@ -106,6 +106,10 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   kurtosis), bêta (moyenne, variance) ; constantes et paramètres rendus tels quels (moyennes de la
   normale, de Laplace, de Poisson…) acceptés. Vérifiés au bit près contre les fractions exactes
   (famille de références `moments`, 2 186 points, double et float). En approché, rien ne change.
+- Nouveauté : composées structurelles exactes (décision 57, point 4) : la moyenne et la variance
+  d'un produit ou d'une puissance tensorielle de lois recopient celles des composantes dans le mode
+  demandé, exactes si chacune l'est (`meas::product(N, G).mean(wsl::exact)`) ; les supports des
+  constructions prennent les étiquettes et sont exacts. Les opérations calculées restent approchées.
 - Nouveauté : test `probability.exact_default`, sous `WSL_EXACT` : toutes les opérations de 79 lois,
   constructions et variables, en approché.
 - Nouveauté : `<wsl/probability/constructions>` : les règles de probabilités sur les constructions

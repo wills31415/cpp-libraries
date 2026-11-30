@@ -96,7 +96,9 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
             return add_up(x, [](auto const& m, auto const& v) { return double(measure_theory::log_density(m, v, approximate)); });
         }
         // Le pavé des supports (intervalle du modèle de la première composante).
-        constexpr auto support() const requires(requires(M const& m) { m.support().lower; m.support().upper; } && ...)
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr auto support(Mode...) const requires(requires(M const& m) { m.support().lower; m.support().upper; } && ...)
         {
             using I = detail::rebind_interval_t<std::remove_cvref_t<decltype(std::get<0>(ms_).support())>, value_type>;
             return std::apply([](auto const&... m) { return I{value_type{m.support().lower...}, value_type{m.support().upper...}}; }, ms_);

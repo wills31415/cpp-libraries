@@ -142,7 +142,11 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
                 return convolution_measure<R1, R2>(measure_theory::reference_measure(x_), measure_theory::reference_measure(y_));   // ν₁ ∗ ν₂ (décision 56)
         }
 
-        constexpr auto support() const noexcept requires has_support<M1> && has_support<M2>
+        template <class... Mode>
+
+            requires mode_set<Mode...>
+
+        constexpr auto support(Mode...) const noexcept requires has_support<M1> && has_support<M2>
         {
             auto const a = x_.support(), b = y_.support();
             return std::remove_cvref_t<decltype(a)>{add(a.lower, b.lower), add(a.upper, b.upper)};

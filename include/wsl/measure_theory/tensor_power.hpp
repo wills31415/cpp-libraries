@@ -64,7 +64,9 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
             return total(x, [](M const& m, V const& v) { return double(measure_theory::log_density(m, v, approximate)); });
         }
         // Le pavé des supports.
-        constexpr auto support() const requires requires(M const& m) { m.support().lower; m.support().upper; }
+        template <class... Mode>
+            requires mode_set<Mode...>
+        constexpr auto support(Mode...) const requires requires(M const& m) { m.support().lower; m.support().upper; }
         {
             auto const s = m_.support();
             return detail::rebind_interval_t<std::remove_cvref_t<decltype(s)>, value_type>{repeated(s.lower), repeated(s.upper)};
