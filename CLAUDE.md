@@ -163,6 +163,21 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
   dans tous les jobs (un tirage exact n'a qu'un résultat, avec ou sans fma) ; l'approché, sans fma
   seulement. Toute nouvelle empreinte de tirage natif d'une loi exacte la porte.
 
+## measure_theory
+
+- Concept `meas::measure` (`value_type`, `reference_measure()`), objets-fonctions `meas::density`,
+  `log_density`, `total_mass`, `reference_measure` (membres seuls, décision 54). Mesures de
+  référence typées et provisoires (décision 55). Constructions : `product`, `tensor_power`,
+  `pushforward` (`affine`, `increasing`, `decreasing`), `weighted_sum`, `convolution` ; elles
+  lisent les membres des composantes (dont le tirage de `proba` : `sample(g)`, `sampling`) sans
+  nommer de type de `proba`. Les identités des familles de lois (`affine_closure`,
+  `scale_closure`, `sum_closure`) sont des fonctions libres trouvées par ADL, dans
+  `<wsl/probability/closures>`. `proba::normalize`, et `proba::mixture` = `normalize ∘ weighted_sum`.
+- Une loi déduit sa référence par `law_interface` (`pmf` : comptage, `pdf` sur un réel :
+  Lebesgue) ; une loi à densité sur un autre espace la déclare (`reference_measure()`).
+- Les tests de `probability` n'importent pas `wsl::measure_theory` en bloc (`density` y serait
+  ambigu) : `namespace meas = wsl::measure_theory;`.
+
 ## random, probability
 
 - Conception : `design/random.md`. Algorithmes fixés ; tirages bit-exacts à build égal, et
@@ -227,9 +242,10 @@ l'ancien `wsl::special` et de l'ancien `wsl::random` en domaines (décision 37),
 retirées, documentation (`docs/`, `examples/`). cpp-init (dépôt à part) n'est pas géré d'ici.
 
 La feuille de route est en tickets sur GitHub (`gh issue list`), un par chantier, avec ses
-sous-tickets, dans l'ordre : #18 lois dans les deux modes et algèbre des
-lois dans `measure_theory` (décisions 38, 39, 42) ; #22 interface publique de
+sous-tickets, dans l'ordre : #50 (1) étiquettes de mode sur les opérations des lois (décision 52) ;
+#22 interface publique de
 `floating_point_arithmetic` ; #23 référence engendrée et langue de la documentation ; #24 lot 2
 de mdarray, puis les objets mathématiques de `design/algebra.md` ; #41 niveau `certified`
 (encadrements rigoureux, décision 50), plus tard. Faits : #4 circuit de déploiement (v0.2.0), #11 arrondi
-correct de toutes les fonctions de `ef` (Ziv, décisions 41 et 50 ; v0.4.0).
+correct de toutes les fonctions de `ef` (Ziv, décisions 41 et 50 ; v0.4.0), #18 et #21 algèbre des
+mesures dans `measure_theory` (décisions 53 à 55).
