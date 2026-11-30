@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.28)
 
 project(wsl
-        VERSION 0.5.0
+        VERSION 0.6.0
         DESCRIPTION "Bibliothèque scientifique C++23 en en-têtes seuls (nom provisoire)"
         LANGUAGES CXX)
 
