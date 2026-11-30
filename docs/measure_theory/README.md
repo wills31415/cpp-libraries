@@ -29,7 +29,7 @@ mesure dite.
 |---|---|---|
 | `meas::lebesgue` | `lebesgue_measure<T>` | λ sur la droite réelle |
 | — | `counting_measure<T>` | comptage (entiers, permutations, graphes…) |
-| `meas::dirac(x)` | `dirac_measure<T>` | δₓ |
+| `meas::dirac(x)` | `dirac_measure<T>` | δₓ (sa propre référence ; ce n'est pas le comptage) |
 | `meas::sphere_surface<n>()`, `(n)` | `sphere_surface_measure<T, N>` | surface de Sⁿ⁻¹ |
 | `meas::simplex<n>()`, `(n)` | `simplex_measure<T, N>` | λⁿ⁻¹ sur les n − 1 premières coordonnées du simplexe |
 | — | `symmetric_matrices_measure<V, N>` | Π_{i<=j} dXᵢⱼ |
@@ -67,12 +67,12 @@ meas::pushforward(N, [](double x) { return x * x; })            // tirage seul
 Une famille fermée le déclare par le membre `X.pushforward(f)`, qui rend une mesure (identité
 toujours vraie : `a·N + b` est une normale) ou un `std::optional` (vraie sous condition :
 changement d'échelle positif de l'exponentielle, de la gamma…) ; règle des opérateurs de la
-bibliothèque standard (décision 56) : un objet principal et des paramètres, donc un membre. Référence de l'image affine ou monotone :
-Lebesgue (ou le comptage) si μ en a ; l'image elle-même pour une application quelconque.
+bibliothèque standard (décision 56) : un objet principal et des paramètres, donc un membre. Référence (décision 56) : l'image f#ν de la référence ν de μ, simplifiée en Lebesgue (ou en comptage)
+pour une image affine ou monotone quand ν en est un.
 
 `meas::weighted_sum(meas::weighted(w₁, μ₁), …)` : la somme pondérée Σ wᵢ μᵢ (poids >= 0), de masse
 Σ wᵢ μᵢ(E) ; densité, répartition et survie Σ wᵢ fᵢ quand les composantes ont la même référence
-(sinon, la somme est sa propre référence, sans densité). Pas de tirage : normalisée par
+(sinon, Σ νᵢ à poids 1, sans densité : la référence de 0,5 λ + 0,5 δ₀ est λ + δ₀). Pas de tirage : normalisée par
 `proba::normalize`, c'est un mélange (`proba::mixture`, de même type).
 
 `meas::convolution(μ, ν)` : μ ∗ ν, l'image de μ ⊗ ν par la somme (pour des lois, la loi de X + Y,
