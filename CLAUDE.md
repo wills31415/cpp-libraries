@@ -251,12 +251,11 @@ l'ancien `wsl::special` et de l'ancien `wsl::random` en domaines (décision 37),
 retirées, documentation (`docs/`, `examples/`). cpp-init (dépôt à part) n'est pas géré d'ici.
 
 La feuille de route est en tickets sur GitHub (`gh issue list`), un par chantier, avec ses
-sous-tickets, dans l'ordre : #83 révision de l'algèbre des mesures (décision 56), puis #50 (1)
-étiquettes de mode sur les opérations des lois (décisions 52 et 57, refus par `requires` dans `ef` et
-`sf` d'abord) ; **v0.6.0 à la fin de ces trois chantiers** (décision de l'utilisateur, 2026-11-30 :
-une seule migration ; un résultat faux reste corrigé aussitôt par un 0.5.x) ; #22 interface publique de
+sous-tickets, dans l'ordre : #22 interface publique de
 `floating_point_arithmetic` ; #23 référence engendrée et langue de la documentation ; #24 lot 2
 de mdarray, puis les objets mathématiques de `design/algebra.md` ; #41 niveau `certified`
 (encadrements rigoureux, décision 50), plus tard. Faits : #4 circuit de déploiement (v0.2.0), #11 arrondi
 correct de toutes les fonctions de `ef` (Ziv, décisions 41 et 50 ; v0.4.0), #18 et #21 algèbre des
-mesures dans `measure_theory` (décisions 53 à 55).
+mesures dans `measure_theory` (décisions 53 à 55), #83 révision de l'algèbre des mesures
+(décision 56) et #50 étiquettes de mode sur les opérations des lois (décision 57 ; v0.6.0, suite
+dans #96).
