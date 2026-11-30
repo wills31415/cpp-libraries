@@ -61,6 +61,20 @@ namespace
         std::fflush(stdout);
         failed |= wrong != 0;
     }
+    // De même, troisième paramètre dans x.
+    template <class T, class F>
+    void exact_point_check(char const* name, std::span<point<T> const> points, F f)
+    {
+        std::size_t wrong = 0;
+        for (auto const& r : points)
+        {
+            T const y = f(r.a, r.b, r.x);
+            wrong += !(y == r.rounded && std::signbit(y) == std::signbit(r.rounded));
+        }
+        std::printf("%-28s %5zu points : %zu faux (exact)\n", name, points.size(), wrong);
+        std::fflush(stdout);
+        failed |= wrong != 0;
+    }
 
     // Erreur de f(a, b, x) en ulp de l'arrondi correct : |f − valeur exacte| / ulp.
     template <class T, class F>
@@ -491,36 +505,54 @@ int main()
 
     // Moments rationnels exacts (décision 57) : wsl::exact, au bit près.
 #define WSL_EXACT_MOMENTS(T)                                                                                       \
-    exact_check<T>("exponential mean " #T, d::exponential_mean_##T, [](double a, double) { return wr::exponential<T>({.rate = T(a)}).mean(wsl::exact); }); \
-    exact_check<T>("exponential variance " #T, d::exponential_variance_##T, [](double a, double) { return wr::exponential<T>({.rate = T(a)}).variance(wsl::exact); }); \
-    exact_check<T>("gamma mean " #T, d::gamma_mean_##T, [](double a, double b) { return wr::gamma<T>({.rate = T(a), .shape = T(b)}).mean(wsl::exact); }); \
-    exact_check<T>("gamma variance " #T, d::gamma_variance_##T, [](double a, double b) { return wr::gamma<T>({.rate = T(a), .shape = T(b)}).variance(wsl::exact); }); \
-    exact_check<T>("gamma excess_kurtosis " #T, d::gamma_excess_kurtosis_##T, [](double a, double b) { return wr::gamma<T>({.rate = T(a), .shape = T(b)}).excess_kurtosis(wsl::exact); }); \
-    exact_check<T>("gamma mode " #T, d::gamma_mode_##T, [](double a, double b) { return wr::gamma<T>({.rate = T(a), .shape = T(b)}).mode(wsl::exact); }); \
-    exact_check<T>("uniform mean " #T, d::uniform_mean_##T, [](double a, double b) { return wr::uniform<T>({.lower = T(a), .upper = T(b)}).mean(wsl::exact); }); \
-    exact_check<T>("uniform variance " #T, d::uniform_variance_##T, [](double a, double b) { return wr::uniform<T>({.lower = T(a), .upper = T(b)}).variance(wsl::exact); }); \
-    exact_check<T>("normal variance " #T, d::normal_variance_##T, [](double, double b) { return wr::normal<T>({.mean = T(0), .stddev = T(b)}).variance(wsl::exact); }); \
-    exact_check<T>("laplace variance " #T, d::laplace_variance_##T, [](double, double b) { return wr::laplace<T>({.location = T(0), .scale = T(b)}).variance(wsl::exact); }); \
-    exact_check<T>("chi_squared variance " #T, d::chi_squared_variance_##T, [](double a, double) { return wr::chi_squared<T>({.degrees_of_freedom = T(a)}).variance(wsl::exact); }); \
-    exact_check<T>("chi_squared kurtosis " #T, d::chi_squared_excess_kurtosis_##T, [](double a, double) { return wr::chi_squared<T>({.degrees_of_freedom = T(a)}).excess_kurtosis(wsl::exact); }); \
-    exact_check<T>("chi_squared mode " #T, d::chi_squared_mode_##T, [](double a, double) { return wr::chi_squared<T>({.degrees_of_freedom = T(a)}).mode(wsl::exact); });
+    exact_check<T>("exponential mean " #T, d::exact_exponential_mean_##T, [](double a, double) { return wr::exponential<T>({.rate = T(a)}).mean(wsl::exact); }); \
+    exact_check<T>("exponential variance " #T, d::exact_exponential_variance_##T, [](double a, double) { return wr::exponential<T>({.rate = T(a)}).variance(wsl::exact); }); \
+    exact_check<T>("gamma mean " #T, d::exact_gamma_mean_##T, [](double a, double b) { return wr::gamma<T>({.rate = T(a), .shape = T(b)}).mean(wsl::exact); }); \
+    exact_check<T>("gamma variance " #T, d::exact_gamma_variance_##T, [](double a, double b) { return wr::gamma<T>({.rate = T(a), .shape = T(b)}).variance(wsl::exact); }); \
+    exact_check<T>("gamma excess_kurtosis " #T, d::exact_gamma_excess_kurtosis_##T, [](double a, double b) { return wr::gamma<T>({.rate = T(a), .shape = T(b)}).excess_kurtosis(wsl::exact); }); \
+    exact_check<T>("gamma mode " #T, d::exact_gamma_mode_##T, [](double a, double b) { return wr::gamma<T>({.rate = T(a), .shape = T(b)}).mode(wsl::exact); }); \
+    exact_check<T>("uniform mean " #T, d::exact_uniform_mean_##T, [](double a, double b) { return wr::uniform<T>({.lower = T(a), .upper = T(b)}).mean(wsl::exact); }); \
+    exact_check<T>("uniform variance " #T, d::exact_uniform_variance_##T, [](double a, double b) { return wr::uniform<T>({.lower = T(a), .upper = T(b)}).variance(wsl::exact); }); \
+    exact_check<T>("normal variance " #T, d::exact_normal_variance_##T, [](double, double b) { return wr::normal<T>({.mean = T(0), .stddev = T(b)}).variance(wsl::exact); }); \
+    exact_check<T>("laplace variance " #T, d::exact_laplace_variance_##T, [](double, double b) { return wr::laplace<T>({.location = T(0), .scale = T(b)}).variance(wsl::exact); }); \
+    exact_check<T>("chi_squared variance " #T, d::exact_chi_squared_variance_##T, [](double a, double) { return wr::chi_squared<T>({.degrees_of_freedom = T(a)}).variance(wsl::exact); }); \
+    exact_check<T>("chi_squared kurtosis " #T, d::exact_chi_squared_excess_kurtosis_##T, [](double a, double) { return wr::chi_squared<T>({.degrees_of_freedom = T(a)}).excess_kurtosis(wsl::exact); }); \
+    exact_check<T>("chi_squared mode " #T, d::exact_chi_squared_mode_##T, [](double a, double) { return wr::chi_squared<T>({.degrees_of_freedom = T(a)}).mode(wsl::exact); }); \
+    exact_check<T>("student_t variance " #T, d::exact_student_t_variance_##T, [](double a, double) { return wr::student_t<T>({.degrees_of_freedom = T(a)}).variance(wsl::exact); }); \
+    exact_check<T>("student_t kurtosis " #T, d::exact_student_t_excess_kurtosis_##T, [](double a, double) { return wr::student_t<T>({.degrees_of_freedom = T(a)}).excess_kurtosis(wsl::exact); }); \
+    exact_check<T>("fisher_f mean " #T, d::exact_fisher_f_mean_##T, [](double a, double b) { return wr::fisher_f<T>({.d1 = T(a), .d2 = T(b)}).mean(wsl::exact); }); \
+    exact_check<T>("fisher_f variance " #T, d::exact_fisher_f_variance_##T, [](double a, double b) { return wr::fisher_f<T>({.d1 = T(a), .d2 = T(b)}).variance(wsl::exact); }); \
+    exact_check<T>("fisher_f mode " #T, d::exact_fisher_f_mode_##T, [](double a, double b) { return wr::fisher_f<T>({.d1 = T(a), .d2 = T(b)}).mode(wsl::exact); }); \
+    exact_check<T>("pareto mean " #T, d::exact_pareto_mean_##T, [](double a, double b) { return wr::pareto<T>({.scale = T(a), .shape = T(b)}).mean(wsl::exact); }); \
+    exact_check<T>("pareto variance " #T, d::exact_pareto_variance_##T, [](double a, double b) { return wr::pareto<T>({.scale = T(a), .shape = T(b)}).variance(wsl::exact); }); \
+    exact_check<T>("pareto kurtosis " #T, d::exact_pareto_excess_kurtosis_##T, [](double a, double b) { return wr::pareto<T>({.scale = T(a), .shape = T(b)}).excess_kurtosis(wsl::exact); }); \
+    exact_point_check<T>("triangular mean " #T, d::exact_triangular_mean_##T, [](double a, double b, double c) { return wr::triangular<T>({.lower = T(a), .mode = T(c), .upper = T(b)}).mean(wsl::exact); }); \
+    exact_point_check<T>("triangular variance " #T, d::exact_triangular_variance_##T, [](double a, double b, double c) { return wr::triangular<T>({.lower = T(a), .mode = T(c), .upper = T(b)}).variance(wsl::exact); });
     WSL_EXACT_MOMENTS(double)
     WSL_EXACT_MOMENTS(float)
 #undef WSL_EXACT_MOMENTS
     {
         using I = std::int64_t;
-        exact_check<double>("binomial mean", d::binomial_mean_double, [](double a, double b) { return wr::binomial<I>({.trials = I(a), .p = b}).mean(wsl::exact); });
-        exact_check<double>("binomial variance", d::binomial_variance_double, [](double a, double b) { return wr::binomial<I>({.trials = I(a), .p = b}).variance(wsl::exact); });
-        exact_check<double>("binomial excess_kurtosis", d::binomial_excess_kurtosis_double, [](double a, double b) { return wr::binomial<I>({.trials = I(a), .p = b}).excess_kurtosis(wsl::exact); });
-        exact_check<double>("binomial mode", d::binomial_mode_double, [](double a, double b) { return double(wr::binomial<I>({.trials = I(a), .p = b}).mode(wsl::exact)); });
-        exact_check<double>("geometric mean", d::geometric_mean_double, [](double a, double) { return wr::geometric<I>({.p = a}).mean(wsl::exact); });
-        exact_check<double>("geometric variance", d::geometric_variance_double, [](double a, double) { return wr::geometric<I>({.p = a}).variance(wsl::exact); });
-        exact_check<double>("geometric excess_kurtosis", d::geometric_excess_kurtosis_double, [](double a, double) { return wr::geometric<I>({.p = a}).excess_kurtosis(wsl::exact); });
-        exact_check<double>("bernoulli variance", d::bernoulli_variance_double, [](double a, double) { return wr::bernoulli({.p = a}).variance(wsl::exact); });
-        exact_check<double>("beta mean", d::beta_mean_double, [](double a, double b) { return wr::beta<double>({.alpha = a, .beta = b}).mean(wsl::exact); });
-        exact_check<double>("beta variance", d::beta_variance_double, [](double a, double b) { return wr::beta<double>({.alpha = a, .beta = b}).variance(wsl::exact); });
-        exact_check<double>("discrete_uniform mean", d::discrete_uniform_mean_double, [](double a, double b) { return wr::discrete_uniform<I>({.lower = I(a), .upper = I(b)}).mean(wsl::exact); });
-        exact_check<double>("discrete_uniform variance", d::discrete_uniform_variance_double, [](double a, double b) { return wr::discrete_uniform<I>({.lower = I(a), .upper = I(b)}).variance(wsl::exact); });
+        exact_check<double>("binomial mean", d::exact_binomial_mean_double, [](double a, double b) { return wr::binomial<I>({.trials = I(a), .p = b}).mean(wsl::exact); });
+        exact_check<double>("binomial variance", d::exact_binomial_variance_double, [](double a, double b) { return wr::binomial<I>({.trials = I(a), .p = b}).variance(wsl::exact); });
+        exact_check<double>("binomial excess_kurtosis", d::exact_binomial_excess_kurtosis_double, [](double a, double b) { return wr::binomial<I>({.trials = I(a), .p = b}).excess_kurtosis(wsl::exact); });
+        exact_check<double>("binomial mode", d::exact_binomial_mode_double, [](double a, double b) { return double(wr::binomial<I>({.trials = I(a), .p = b}).mode(wsl::exact)); });
+        exact_check<double>("geometric mean", d::exact_geometric_mean_double, [](double a, double) { return wr::geometric<I>({.p = a}).mean(wsl::exact); });
+        exact_check<double>("geometric variance", d::exact_geometric_variance_double, [](double a, double) { return wr::geometric<I>({.p = a}).variance(wsl::exact); });
+        exact_check<double>("geometric excess_kurtosis", d::exact_geometric_excess_kurtosis_double, [](double a, double) { return wr::geometric<I>({.p = a}).excess_kurtosis(wsl::exact); });
+        exact_check<double>("bernoulli variance", d::exact_bernoulli_variance_double, [](double a, double) { return wr::bernoulli({.p = a}).variance(wsl::exact); });
+        exact_check<double>("beta mean", d::exact_beta_mean_double, [](double a, double b) { return wr::beta<double>({.alpha = a, .beta = b}).mean(wsl::exact); });
+        exact_check<double>("beta variance", d::exact_beta_variance_double, [](double a, double b) { return wr::beta<double>({.alpha = a, .beta = b}).variance(wsl::exact); });
+        exact_check<double>("discrete_uniform mean", d::exact_discrete_uniform_mean_double, [](double a, double b) { return wr::discrete_uniform<I>({.lower = I(a), .upper = I(b)}).mean(wsl::exact); });
+        exact_check<double>("negative_binomial mean", d::exact_negative_binomial_mean_double, [](double a, double b) { return wr::negative_binomial<I>({.successes = a, .p = b}).mean(wsl::exact); });
+        exact_check<double>("negative_binomial variance", d::exact_negative_binomial_variance_double, [](double a, double b) { return wr::negative_binomial<I>({.successes = a, .p = b}).variance(wsl::exact); });
+        exact_check<double>("negative_binomial kurtosis", d::exact_negative_binomial_excess_kurtosis_double, [](double a, double b) { return wr::negative_binomial<I>({.successes = a, .p = b}).excess_kurtosis(wsl::exact); });
+        exact_point_check<double>("hypergeometric mean", d::exact_hypergeometric_mean_double, [](double a, double b, double x) { return wr::hypergeometric<I>({.population = I(a), .successes = I(b), .draws = I(x)}).mean(wsl::exact); });
+        exact_point_check<double>("hypergeometric variance", d::exact_hypergeometric_variance_double, [](double a, double b, double x) { return wr::hypergeometric<I>({.population = I(a), .successes = I(b), .draws = I(x)}).variance(wsl::exact); });
+        exact_check<double>("skellam kurtosis", d::exact_skellam_excess_kurtosis_double, [](double a, double b) { return wr::skellam<I>({.mean1 = a, .mean2 = b}).excess_kurtosis(wsl::exact); });
+        exact_point_check<double>("beta_binomial mean", d::exact_beta_binomial_mean_double, [](double a, double b, double x) { return wr::beta_binomial<I>({.trials = I(x), .alpha = a, .beta = b}).mean(wsl::exact); });
+        exact_point_check<double>("beta_binomial variance", d::exact_beta_binomial_variance_double, [](double a, double b, double x) { return wr::beta_binomial<I>({.trials = I(x), .alpha = a, .beta = b}).variance(wsl::exact); });
+        exact_check<double>("discrete_uniform variance", d::exact_discrete_uniform_variance_double, [](double a, double b) { return wr::discrete_uniform<I>({.lower = I(a), .upper = I(b)}).variance(wsl::exact); });
     }
 
     // Quantile de la géométrique : exact.

@@ -2,6 +2,7 @@
 
 #include <wsl/modes.hpp>
 #include <wsl/probability/detail/base.hpp>
+#include <wsl/probability/detail/exact.hpp>
 
 // Loi logistique de position μ et d'échelle s > 0 : P(X <= x) = 1/(1 + e^{−z}),
 // z = (x − μ)/s.
@@ -85,13 +86,13 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return {-std::numeric_limits<T>::infinity(), std::numeric_limits<T>::infinity()};
         }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T mean(Mode...) const noexcept { return mu_; }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T median(Mode...) const noexcept { return mu_; }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T mode(Mode...) const noexcept { return mu_; }
         // s² π²/3
         template <class... Mode>
@@ -102,11 +103,11 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(detail::rounded(s * s * detail::normalized(detail::pi_squared_over_3_hi, detail::pi_squared_over_3_lo)));
         }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T skewness(Mode...) const noexcept { return 0; }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
-        constexpr T excess_kurtosis(Mode...) const noexcept { return static_cast<T>(1.2); }
+            requires mode_set<Mode...>
+        constexpr T excess_kurtosis(Mode...) const noexcept { if constexpr (detail::exact_requested_v<Mode...>) return (detail::rational(6.0) / detail::rational(5.0)).template rounded<T>(); return static_cast<T>(1.2); }
         // log s + 2
         template <class... Mode>
             requires approximate_allowed<Mode...>

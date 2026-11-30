@@ -2,6 +2,7 @@
 
 #include <wsl/modes.hpp>
 #include <wsl/probability/detail/base.hpp>
+#include <wsl/probability/detail/exact.hpp>
 
 // Loi de Pareto (type I) d'échelle x_m > 0 et de forme α > 0 : P(X > x) = (x_m/x)^α,
 // x >= x_m.
@@ -56,9 +57,11 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         // α x_m/(α − 1), α > 1
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T mean(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return alpha_ <= 1 ? std::numeric_limits<T>::infinity() : (detail::rational(alpha_) * detail::rational(xm_) / (detail::rational(alpha_) - detail::rational(1.0))).template rounded<T>();
             double const a = alpha_;
             if (a <= 1)
                 return std::numeric_limits<T>::infinity();
@@ -67,9 +70,11 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
         // x_m² α / ((α − 1)² (α − 2)), α > 2
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T variance(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return alpha_ <= 1 ? std::numeric_limits<T>::quiet_NaN() : alpha_ <= 2 ? std::numeric_limits<T>::infinity() : (detail::rational(xm_) * detail::rational(xm_) * detail::rational(alpha_) / ((detail::rational(alpha_) - detail::rational(1.0)) * (detail::rational(alpha_) - detail::rational(1.0)) * (detail::rational(alpha_) - detail::rational(2.0)))).template rounded<T>();
             double const a = alpha_;
             if (a <= 1)                                                     // moyenne infinie : variance indéfinie
                 return std::numeric_limits<T>::quiet_NaN();
@@ -89,7 +94,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(scaled_exp(l));
         }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T mode(Mode...) const noexcept { return xm_; }
         template <class... Mode>
             requires approximate_allowed<Mode...>
@@ -103,9 +108,11 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(detail::sd::unfused_mul(2 * (1 + a) / (a - 3), wsl::random::detail::pm::sqrt((a - 2) / a)));
         }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T excess_kurtosis(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return alpha_ <= 2 ? std::numeric_limits<T>::quiet_NaN() : alpha_ <= 4 ? std::numeric_limits<T>::infinity() : [&] { auto const a = detail::rational(alpha_); return (detail::rational(6.0) * (a * a * a + a * a - detail::rational(6.0) * a - detail::rational(2.0)) / (a * (a - detail::rational(3.0)) * (a - detail::rational(4.0)))).template rounded<T>(); }();
             namespace fp = detail::sd;
             double const a = alpha_;
             if (a <= 2)

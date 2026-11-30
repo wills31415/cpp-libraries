@@ -2,6 +2,7 @@
 
 #include <wsl/modes.hpp>
 #include <wsl/probability/detail/base.hpp>
+#include <wsl/probability/detail/exact.hpp>
 
 // Loi de Student à ν > 0 degrés de liberté : densité
 //   Γ((ν + 1)/2) / (√(νπ) Γ(ν/2)) · (1 + t²/ν)^{−(ν+1)/2}.
@@ -67,19 +68,21 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return {-std::numeric_limits<T>::infinity(), std::numeric_limits<T>::infinity()};
         }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T mean(Mode...) const noexcept { return nu_ > 1 ? T(0) : std::numeric_limits<T>::quiet_NaN(); }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T median(Mode...) const noexcept { return 0; }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T mode(Mode...) const noexcept { return 0; }
         // ν/(ν − 2) (ν > 2), +∞ (1 < ν <= 2).
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T variance(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return nu_ <= 1 ? std::numeric_limits<T>::quiet_NaN() : nu_ <= 2 ? std::numeric_limits<T>::infinity() : (detail::rational(nu_) / (detail::rational(nu_) - detail::rational(2.0))).template rounded<T>();
             double const v = nu_;
             if (v <= 1)
                 return std::numeric_limits<T>::quiet_NaN();
@@ -89,12 +92,14 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(detail::rounded(detail::normalized(v, 0.0) / detail::normalized(d_hi, d_lo)));
         }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T skewness(Mode...) const noexcept { return nu_ > 3 ? T(0) : std::numeric_limits<T>::quiet_NaN(); }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr T excess_kurtosis(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return nu_ <= 2 ? std::numeric_limits<T>::quiet_NaN() : nu_ <= 4 ? std::numeric_limits<T>::infinity() : (detail::rational(6.0) / (detail::rational(nu_) - detail::rational(4.0))).template rounded<T>();
             double const v = nu_;
             if (v <= 2)
                 return std::numeric_limits<T>::quiet_NaN();

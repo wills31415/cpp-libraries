@@ -2,6 +2,7 @@
 
 #include <wsl/modes.hpp>
 #include <wsl/probability/detail/base.hpp>
+#include <wsl/probability/detail/exact.hpp>
 
 // Loi bêta-binomiale : binomiale de n épreuves dont le paramètre suit une loi bêta(α, β),
 // P(X = k) = C(n, k) B(k + α, n − k + β)/B(α, β), 0 <= k <= n.
@@ -64,9 +65,11 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr interval<I> support(Mode...) const noexcept { return {I(0), n_}; }
         // n α/(α + β)
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr double mean(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return n_ == 0 ? 0.0 : (detail::rational(n_) * detail::rational(a_) / (detail::rational(a_) + detail::rational(b_))).template rounded<double>();
             if (n_ == 0)
                 return 0;
             auto const [s, s_error] = detail::sd::two_sum(a_, b_);
@@ -74,9 +77,11 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
         // n α β (α + β + n)/((α + β)² (α + β + 1))
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr double variance(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return n_ == 0 ? 0.0 : [&] { auto const s = detail::rational(a_) + detail::rational(b_); return (detail::rational(n_) * detail::rational(a_) * detail::rational(b_) * (s + detail::rational(n_)) / (s * s * (s + detail::rational(1.0)))).template rounded<double>(); }();
             if (n_ == 0)
                 return 0;
             auto const s = detail::sum({a_, 0.0}, {b_, 0.0});

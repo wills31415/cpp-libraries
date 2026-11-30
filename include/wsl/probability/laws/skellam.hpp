@@ -2,6 +2,7 @@
 
 #include <wsl/modes.hpp>
 #include <wsl/probability/detail/base.hpp>
+#include <wsl/probability/detail/exact.hpp>
 
 // Loi de Skellam : K = N₁ − N₂, N₁ ~ Poisson(μ₁) et N₂ ~ Poisson(μ₂) indépendantes, sur ℤ.
 // P(K = k) = e^{−(μ₁ + μ₂)} (μ₁/μ₂)^{k/2} I_|k|(2√(μ₁μ₂)).
@@ -67,10 +68,10 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr interval<I> support(Mode...) const noexcept { return {std::numeric_limits<I>::min(), std::numeric_limits<I>::max()}; }
 
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr double mean(Mode...) const noexcept { return mu1_ - mu2_; }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr double variance(Mode...) const noexcept { return mu1_ + mu2_; }
         // (μ₁ − μ₂)/(μ₁ + μ₂)^{3/2}
         template <class... Mode>
@@ -87,9 +88,11 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return negative ? -r : r;
         }
         template <class... Mode>
-            requires approximate_allowed<Mode...>
+            requires mode_set<Mode...>
         constexpr double excess_kurtosis(Mode...) const noexcept
         {
+            if constexpr (detail::exact_requested_v<Mode...>)
+                return (detail::rational(1.0) / (detail::rational(mu1_) + detail::rational(mu2_))).template rounded<double>();
             return detail::rounded(detail::normalized(1.0, 0.0) / detail::normalized(-minus_s_.hi, -minus_s_.lo));
         }
         template <class... Mode>
