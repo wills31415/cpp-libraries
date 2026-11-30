@@ -26,6 +26,13 @@ A[i, i] = 1;
 - **Modes** (décision 52) : `exp(x)` suit le défaut du projet, `exp(x, wsl::exact)` exige l'arrondi
   correct élément par élément, `erf(x, wsl::approximate)` l'approché ; une fonction sans version
   exacte refuse `wsl::exact` à la compilation, et sous `WSL_EXACT` exige `wsl::approximate` écrit.
+- **Sommes exactes** (décision 52) : `sum(x, wsl::exact)`, `sum(j, wsl::exact)(A[i, j] * x[j])` rendent
+  l'arrondi correct de la somme exacte (produits de deux facteurs sans erreur, accumulateur long),
+  indépendant de l'ordre des termes. Sous `WSL_EXACT`, `sum(x)` et `sum(j)(…)` sont exactes ; une
+  contraction implicite (`y[i] = A[i, j] * x[j]`) n'a pas encore de version exacte et y est refusée :
+  l'écrire `sum(j, wsl::exact)(…)` ou `sum(j, wsl::approximate)(…)` (#67). `prod` est approché
+  (`prod(x, wsl::approximate)` sous `WSL_EXACT`). Coût mesuré (Intel, `-O3 -march=native`) : de 13 à
+  35 fois une somme approchée, de 20 à 45 fois pour un produit scalaire ; à réduire (#67).
 
 Feuille de route (vues, algèbre linéaire, tenseurs) : [design/mdarray.md](../../design/mdarray.md)
 et [design/algebra.md](../../design/algebra.md). Exemple :
