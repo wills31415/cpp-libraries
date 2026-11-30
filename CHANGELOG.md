@@ -6,6 +6,8 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+## [0.6.0] — 2026-11-30
+
 ### modes
 - Nouveauté : le concept `wsl::approximate_allowed<M...>` (étiquettes acceptées par une opération sans
   version exacte, décision 57).
@@ -923,7 +925,8 @@ Première version : regroupement des bibliothèques existantes.
 ### elo, progress
 - Reprise de cpp-traversal, namespace `wsl`.
 
-[Non publié]: https://github.com/wills31415/cpp-libraries/compare/v0.5.0...HEAD
+[Non publié]: https://github.com/wills31415/cpp-libraries/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/wills31415/cpp-libraries/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/wills31415/cpp-libraries/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/wills31415/cpp-libraries/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/wills31415/cpp-libraries/compare/v0.2.0...v0.3.0
