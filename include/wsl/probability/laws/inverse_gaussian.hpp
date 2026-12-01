@@ -41,12 +41,12 @@
 #include <random>
 #include <stdexcept>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
 }
 
 // Outils internes : dans wsl::probability::detail (un seul « detail » visible depuis probability).
-namespace wsl::inline WSL_DEFAULTS::probability::detail
+namespace wsl::probability::detail
 {
         inline constexpr int mills_order = 90;                              // départ de Miller
 
@@ -218,7 +218,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         }
 }
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
 
     template <law_real T = double>
@@ -290,7 +290,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        constexpr T median(Mode...) const noexcept { return wsl::probability::quantile(*this, 0.5, wsl::approximate); }
+        constexpr T median(Mode...) const noexcept { return wsl::probability::quantile(*this, 0.5); }
 
         template <class... Mode>
             requires approximate_allowed<Mode...>

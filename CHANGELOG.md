@@ -6,6 +6,27 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+### modes
+- Rupture : `WSL_EXACT` (macro et option CMake) et l'étiquette `wsl::approximate` sont retirés
+  (design/interfaces.md, décision 63). Une seule étiquette reste, `wsl::exact`, sur les types
+  approchés : l'arrondi correct d'une opération prise isolément. Sans étiquette : l'approché.
+  Retirés aussi : `wsl::approximate_t`, `wsl::default_algorithm`, `wsl::algorithm_mode`,
+  `wsl::is_requirement`, `wsl::provides` (décision 65), et l'espace de noms en ligne
+  `wsl::defaults_approximate` (les entités sont directement dans `wsl::`). Remplacer
+  `f(x, wsl::approximate)` par `f(x)`.
+
+### elementary_functions, special_functions
+- Rupture : `wsl::approximate` n'est plus accepté (décision 63) ; sans étiquette, l'approché.
+
+### mdarray
+- Rupture : sans `WSL_EXACT`, les contractions implicites et `sum(j)(…)` sont toujours approchées ;
+  `sum(…, wsl::exact)` reste exacte ; `prod(…, wsl::approximate)` s'écrit `prod(…)` (décision 63).
+
+### probability, measure_theory, random
+- Rupture : `wsl::approximate` n'est plus accepté par les tirages et les opérations des lois
+  (`N(g, wsl::approximate)` → `N(g)`, `N.cdf(x, wsl::approximate)` → `N.cdf(x)`) ; le tirage par
+  défaut reste approché, `wsl::exact` le tirage exact (décision 63).
+
 ## [0.6.0] — 2026-11-30
 
 ### modes

@@ -27,13 +27,13 @@
 #include <wsl/elementary_functions/detail/pinned_approximate.hpp>
 
 // Couches du dessous : primitives flottantes et fonctions élémentaires.
-namespace wsl::inline WSL_DEFAULTS::special_functions::detail
+namespace wsl::special_functions::detail
 {
     using namespace floating_point_arithmetic::detail;
     using namespace elementary_functions::detail;
 }
-// Fonctions élémentaires figées en mode approché (pas de bascule sous WSL_EXACT).
-namespace wsl::inline WSL_DEFAULTS::special_functions::detail::extended
+// Fonctions élémentaires approchées (noms courts).
+namespace wsl::special_functions::detail::extended
 {
     using elementary_functions::detail::pinned_approximate::sqrt;
     using elementary_functions::detail::pinned_approximate::cbrt;
@@ -53,7 +53,7 @@ namespace wsl::inline WSL_DEFAULTS::special_functions::detail::extended
     using elementary_functions::detail::pinned_approximate::atan2;
 }
 
-namespace wsl::inline WSL_DEFAULTS::special_functions::detail::extended
+namespace wsl::special_functions::detail::extended
 {
     namespace sd = wsl::special_functions::detail;
 
@@ -144,7 +144,7 @@ namespace wsl::inline WSL_DEFAULTS::special_functions::detail::extended
     // log(hi + lo), hi > 0 : log(hi) + lo/hi, à moins d'un ulp.
     constexpr double log_dd(double hi, double lo) noexcept
     {
-        return wsl::elementary_functions::log(hi, wsl::approximate) + lo / hi;
+        return wsl::elementary_functions::log(hi) + lo / hi;
     }
 
     // ---------------------------------------------------------------------
@@ -317,7 +317,7 @@ namespace wsl::inline WSL_DEFAULTS::special_functions::detail::extended
             a.lo = a.lo * 2.0;
             --a.e;
         }
-        double const s = wsl::elementary_functions::sqrt(a.hi, wsl::approximate);
+        double const s = wsl::elementary_functions::sqrt(a.hi);
         auto const [p, p_error] = sd::two_product(s, s);
         auto const [hi, lo] = sd::fast_two_sum(s, (((a.hi - p) - p_error) + a.lo) / (s + s));
         return normalized(hi, lo, a.e / 2);

@@ -29,7 +29,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace wsl::inline WSL_DEFAULTS::measure_theory
+namespace wsl::measure_theory
 {
     namespace detail
     {
@@ -87,13 +87,13 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
             requires approximate_allowed<Mode...>
         constexpr double density(value_type const& x, Mode...) const requires(has_density<M> && ...)
         {
-            return multiply(x, [](auto const& m, auto const& v) { return double(measure_theory::density(m, v, approximate)); });
+            return multiply(x, [](auto const& m, auto const& v) { return double(measure_theory::density(m, v)); });
         }
         template <class... Mode>
             requires approximate_allowed<Mode...>
         constexpr double log_density(value_type const& x, Mode...) const requires(has_log_density<M> && ...)
         {
-            return add_up(x, [](auto const& m, auto const& v) { return double(measure_theory::log_density(m, v, approximate)); });
+            return add_up(x, [](auto const& m, auto const& v) { return double(measure_theory::log_density(m, v)); });
         }
         // Le pavé des supports (intervalle du modèle de la première composante).
         template <class... Mode>

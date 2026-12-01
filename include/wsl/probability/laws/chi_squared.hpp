@@ -19,7 +19,7 @@
 #include <random>
 #include <stdexcept>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
     template <law_real T = double>
     class chi_squared : public law_interface
@@ -49,35 +49,35 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr T variance(Mode...) const noexcept { if constexpr (detail::exact_requested_v<Mode...>) return (detail::rational(2.0) * detail::rational(k_)).template rounded<T>(); return static_cast<T>(detail::sd::unfused_mul(2.0, double(k_))); }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr T mode(Mode...) const noexcept { if constexpr (detail::exact_requested_v<Mode...>) return k_ <= 2 ? T(0) : (detail::rational(k_) - detail::rational(2.0)).template rounded<T>(); return g_.mode(wsl::approximate); }
+        constexpr T mode(Mode...) const noexcept { if constexpr (detail::exact_requested_v<Mode...>) return k_ <= 2 ? T(0) : (detail::rational(k_) - detail::rational(2.0)).template rounded<T>(); return g_.mode(); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        constexpr T skewness(Mode...) const noexcept { return g_.skewness(wsl::approximate); }
+        constexpr T skewness(Mode...) const noexcept { return g_.skewness(); }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr T excess_kurtosis(Mode...) const noexcept { if constexpr (detail::exact_requested_v<Mode...>) return (detail::rational(12.0) / detail::rational(k_)).template rounded<T>(); return g_.excess_kurtosis(wsl::approximate); }
+        constexpr T excess_kurtosis(Mode...) const noexcept { if constexpr (detail::exact_requested_v<Mode...>) return (detail::rational(12.0) / detail::rational(k_)).template rounded<T>(); return g_.excess_kurtosis(); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        constexpr T entropy(Mode...) const noexcept { return g_.entropy(wsl::approximate); }
+        constexpr T entropy(Mode...) const noexcept { return g_.entropy(); }
 
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        constexpr T pdf(T x, Mode...) const noexcept { auto const& X = *this; return wsl::probability::pdf(X.g_, x, wsl::approximate); }
+        constexpr T pdf(T x, Mode...) const noexcept { auto const& X = *this; return wsl::probability::pdf(X.g_, x); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        constexpr T log_pdf(T x, Mode...) const noexcept { auto const& X = *this; return wsl::probability::log_pdf(X.g_, x, wsl::approximate); }
+        constexpr T log_pdf(T x, Mode...) const noexcept { auto const& X = *this; return wsl::probability::log_pdf(X.g_, x); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        constexpr T cdf(T x, Mode...) const noexcept { auto const& X = *this; return wsl::probability::cdf(X.g_, x, wsl::approximate); }
+        constexpr T cdf(T x, Mode...) const noexcept { auto const& X = *this; return wsl::probability::cdf(X.g_, x); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        constexpr T ccdf(T x, Mode...) const noexcept { auto const& X = *this; return wsl::probability::ccdf(X.g_, x, wsl::approximate); }
+        constexpr T ccdf(T x, Mode...) const noexcept { auto const& X = *this; return wsl::probability::ccdf(X.g_, x); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        constexpr T quantile(double p, Mode...) const { auto const& X = *this; return wsl::probability::quantile(X.g_, p, wsl::approximate); }
+        constexpr T quantile(double p, Mode...) const { auto const& X = *this; return wsl::probability::quantile(X.g_, p); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        constexpr T cquantile(double q, Mode...) const { auto const& X = *this; return wsl::probability::cquantile(X.g_, q, wsl::approximate); }
+        constexpr T cquantile(double q, Mode...) const { auto const& X = *this; return wsl::probability::cquantile(X.g_, q); }
 
         template <std::uniform_random_bit_generator G>
         constexpr T sample(G& g) const

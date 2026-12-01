@@ -13,7 +13,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace wsl::inline WSL_DEFAULTS::measure_theory::detail
+namespace wsl::measure_theory::detail
 {
     namespace rd = wsl::random::detail;
 

@@ -12,7 +12,7 @@
 #include <concepts>
 #include <type_traits>
 
-namespace wsl::inline WSL_DEFAULTS
+namespace wsl
 {
     namespace detail::mdarray
     {

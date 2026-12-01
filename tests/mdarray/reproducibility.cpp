@@ -100,12 +100,12 @@ namespace
             x[p] = 0.37 * double(p) - 1.1;
         a = exp(x);
         e = exp(x, wsl::exact) + pow(x * x, 0.5, wsl::exact);
-        w[i] = hypot(x[i], 2.0, wsl::exact) - erf(x[i], wsl::approximate);
+        w[i] = hypot(x[i], 2.0, wsl::exact) - erf(x[i]);
         namespace ef = wsl::elementary_functions;
         namespace sf = wsl::special_functions;
         for (std::size_t p = 0; p < 9; ++p)
             if (a[p] != ef::exp(x[p]) || e[p] != ef::exp(x[p], wsl::exact) + ef::pow(x[p] * x[p], 0.5, wsl::exact)
-                || w[p] != ef::hypot(x[p], 2.0, wsl::exact) - sf::erf(x[p], wsl::approximate))
+                || w[p] != ef::hypot(x[p], 2.0, wsl::exact) - sf::erf(x[p]))
                 return false;
         return true;
     }

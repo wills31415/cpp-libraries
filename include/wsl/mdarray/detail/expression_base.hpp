@@ -8,7 +8,7 @@
 #include <cstddef>
 #include <type_traits>
 
-namespace wsl::inline WSL_DEFAULTS::detail::mdarray
+namespace wsl::detail::mdarray
 {
     struct expression_tag
     {

@@ -21,7 +21,7 @@
 #    endif
 #endif
 
-namespace wsl::inline WSL_DEFAULTS::detail::mdarray
+namespace wsl::detail::mdarray
 {
     // Non constexpr exprès : l'appeler pendant une évaluation constante la rend
     // invalide, d'où l'erreur de compilation.

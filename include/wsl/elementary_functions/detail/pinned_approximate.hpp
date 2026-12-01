@@ -1,20 +1,21 @@
 #pragma once
 
-// Les fonctions élémentaires figées en mode approché, pour le code qui ne doit pas basculer
-// en exact sous WSL_EXACT : les lois de probability (#50) et mdarray.
+// Les fonctions élémentaires approchées, sous un nom court pour le code interne (les lois de
+// probability, mdarray). Historique : elles empêchaient la bascule en exact sous WSL_EXACT,
+// retiré (décision 63) ; ce sont désormais les appels sans étiquette.
 
 #include <wsl/elementary_functions/algebraic.hpp>
 #include <wsl/elementary_functions/exponential.hpp>
 #include <wsl/elementary_functions/trigonometric.hpp>
 #include <wsl/modes.hpp>
 
-namespace wsl::inline WSL_DEFAULTS::elementary_functions::detail::pinned_approximate
+namespace wsl::elementary_functions::detail::pinned_approximate
 {
 #define WSL_EF_PINNED(name)                                                                                    \
     template <class... A>                                                                                      \
-    constexpr auto name(A... a) noexcept -> decltype(elementary_functions::name(a..., wsl::approximate))         \
+    constexpr auto name(A... a) noexcept -> decltype(elementary_functions::name(a...))         \
     {                                                                                                          \
-        return elementary_functions::name(a..., wsl::approximate);                                                \
+        return elementary_functions::name(a...);                                                \
     }
     WSL_EF_PINNED(exp)
     WSL_EF_PINNED(exp2)

@@ -10,7 +10,7 @@
 #include <wsl/probability/detail/trigonometry.hpp>
 #include <wsl/random/detail/float_math.hpp>
 
-namespace wsl::inline WSL_DEFAULTS::probability::detail
+namespace wsl::probability::detail
 {
     // Gauss–Legendre à 12 nœuds sur [−1, 1] (6 nœuds positifs et leurs poids), en
     // double-double : Newton sur P₁₂ (récurrence de Bonnet), à la compilation.

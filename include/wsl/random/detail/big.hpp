@@ -19,7 +19,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace wsl::inline WSL_DEFAULTS::random::detail
+namespace wsl::random::detail
 {
     class big
     {

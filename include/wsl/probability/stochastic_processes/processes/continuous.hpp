@@ -59,7 +59,7 @@
 #include <utility>
 #include <vector>
 
-namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
+namespace wsl::probability::stochastic_processes::processes
 {
     struct grid_step
     {
@@ -69,7 +69,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
 }
 
 // Outils internes : dans wsl::probability::detail (un seul « detail » visible depuis probability).
-namespace wsl::inline WSL_DEFAULTS::probability::detail
+namespace wsl::probability::detail
 {
         // √x arrondi une fois, x dyadique exact > 0.
         constexpr double sqrt_of(dyadic_value const& x)
@@ -115,7 +115,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         }
 }
 
-namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
+namespace wsl::probability::stochastic_processes::processes
 {
 
     // -----------------------------------------------------------------------
@@ -229,7 +229,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
             return {parameters{mu_, sigma_, x0_}, detail::to_dyadic(s.step), s.step};
         }
 
-        // Variante rapide (wsl::approximate) : accroissements par la ziggourat, somme double-double.
+        // Variante rapide () : accroissements par la ziggourat, somme double-double.
         struct fast_walker_type
         {
             double mu, sigma, h, c;
@@ -270,7 +270,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
         return process_view<brownian_motion::walker_type, G>(b.walker(s), g);
     }
     template <std::uniform_random_bit_generator G>
-    constexpr auto trajectory(brownian_motion const& b, G& g, grid_step s, approximate_t)
+    constexpr auto trajectory(brownian_motion const& b, G& g, grid_step s, wsl::detail::approximate_t)
     {
         return process_view<brownian_motion::fast_walker_type, G>(b.fast_walker(s), g);
     }
@@ -496,7 +496,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
         constexpr laws::lognormal<> at(double t) const
         {
             auto const n = log_.at(t);
-            return laws::lognormal<>({.log_mean = wsl::random::detail::pm::log(s0_) + n.mean(wsl::approximate), .log_stddev = n.stddev()});
+            return laws::lognormal<>({.log_mean = wsl::random::detail::pm::log(s0_) + n.mean(), .log_stddev = n.stddev()});
         }
 
         class grid_law : public law_interface
@@ -578,7 +578,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
             template <class G>
             constexpr double next(G& g)
             {
-                t = detail::sum(t, {wsl::probability::sample(laws::exponential<double>({.rate = lambda}), g, wsl::approximate), 0.0});
+                t = detail::sum(t, {wsl::probability::sample(laws::exponential<double>({.rate = lambda}), g), 0.0});
                 return t.hi + t.lo;
             }
         };
@@ -621,7 +621,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
     };
 
     template <std::uniform_random_bit_generator G>
-    constexpr auto trajectory(poisson_process const& p, G& g, approximate_t)
+    constexpr auto trajectory(poisson_process const& p, G& g, wsl::detail::approximate_t)
     {
         return process_view<poisson_process::fast_walker_type, G>({p.rate()}, g);
     }
@@ -724,13 +724,13 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
         // E[S(t)] = λ t E[J], Var S(t) = λ t E[J²]
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        constexpr double mean(double t, Mode...) const requires has_mean<L> { return detail::sd::unfused_mul(detail::sd::unfused_mul(lambda_, t), double(jump_.mean(wsl::approximate))); }
+        constexpr double mean(double t, Mode...) const requires has_mean<L> { return detail::sd::unfused_mul(detail::sd::unfused_mul(lambda_, t), double(jump_.mean())); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
         constexpr double variance(double t, Mode...) const requires has_mean<L> && has_variance<L>
         {
-            double const m = jump_.mean(wsl::approximate);
-            return detail::sd::unfused_mul(detail::sd::unfused_mul(lambda_, t), double(jump_.variance(wsl::approximate)) + detail::sd::unfused_mul(m, m));
+            double const m = jump_.mean();
+            return detail::sd::unfused_mul(detail::sd::unfused_mul(lambda_, t), double(jump_.variance()) + detail::sd::unfused_mul(m, m));
         }
 
         struct walker_type

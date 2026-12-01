@@ -49,7 +49,7 @@
 #include <utility>
 #include <vector>
 
-namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
+namespace wsl::probability::stochastic_processes::processes
 {
     // ±1 : P(+1) = p, P(−1) = 1 − p (pas de la marche simple).
     class rademacher : public law_interface
@@ -109,7 +109,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
 }
 
 // Outils internes : dans wsl::probability::detail (un seul « detail » visible depuis probability).
-namespace wsl::inline WSL_DEFAULTS::probability::detail
+namespace wsl::probability::detail
 {
         // Loi d'une trajectoire finie : les n + 1 premiers états du marcheur de P.
         template <class P>
@@ -162,7 +162,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         };
 }
 
-namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
+namespace wsl::probability::stochastic_processes::processes
 {
 
     // -----------------------------------------------------------------------
@@ -189,10 +189,10 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
         // E[X_n] = start + n E[pas], Var X_n = n Var pas.
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        constexpr double mean(std::size_t n, Mode...) const noexcept requires has_mean<L> { return double(start_) + detail::sd::unfused_mul(double(n), double(step_.mean(wsl::approximate))); }
+        constexpr double mean(std::size_t n, Mode...) const noexcept requires has_mean<L> { return double(start_) + detail::sd::unfused_mul(double(n), double(step_.mean())); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        constexpr double variance(std::size_t n, Mode...) const noexcept requires has_variance<L> { return detail::sd::unfused_mul(double(n), double(step_.variance(wsl::approximate))); }
+        constexpr double variance(std::size_t n, Mode...) const noexcept requires has_variance<L> { return detail::sd::unfused_mul(double(n), double(step_.variance())); }
 
         // Pas entiers : somme entière (saturée). Pas réels : somme paresseuse exacte, arrondie
         // une fois (pas tirés paresseusement si la loi le permet, sinon pas arrondis sommés
@@ -231,7 +231,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
             detail::sd::double_double l{0.0, 0.0};
             for (std::size_t k = 1; k < path.size(); ++k)
             {
-                double const p = wsl::probability::pmf(step_, static_cast<state_type>(path[k] - path[k - 1]), wsl::approximate);
+                double const p = wsl::probability::pmf(step_, static_cast<state_type>(path[k] - path[k - 1]));
                 if (!(p > 0))
                     return none;
                 l = detail::sum(l, detail::log_precise(p));
@@ -278,7 +278,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
 
         constexpr std::size_t size() const noexcept { return p_.extent(0); }
         constexpr square_matrix<double> const& transition() const noexcept { return p_; }
-        constexpr double probability(std::size_t i, std::size_t j) const noexcept { return wsl::probability::pmf(rows_[i], j, wsl::approximate); }
+        constexpr double probability(std::size_t i, std::size_t j) const noexcept { return wsl::probability::pmf(rows_[i], j); }
         constexpr bool is_absorbing(std::size_t i) const noexcept { return probability(i, i) == 1; }
 
         // Loi de X_n : π₀ Pⁿ (carrés successifs de P, produits en double-double).
@@ -351,7 +351,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
             constexpr detail::sd::double_double none{-std::numeric_limits<double>::infinity(), 0.0};
             if (path.empty() || path[0] >= size())
                 return none;
-            double const p0 = wsl::probability::pmf(initial_law_, path[0], wsl::approximate);
+            double const p0 = wsl::probability::pmf(initial_law_, path[0]);
             if (!(p0 > 0))
                 return none;
             auto l = detail::log_precise(p0);
@@ -413,7 +413,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
         {
             std::vector<double> v(size());
             for (std::size_t i = 0; i < size(); ++i)
-                v[i] = wsl::probability::pmf(initial_law_, i, wsl::approximate);
+                v[i] = wsl::probability::pmf(initial_law_, i);
             return v;
         }
         static constexpr std::vector<double> times(std::vector<double> const& v, square_matrix<double> const& m)
@@ -689,7 +689,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
 }
 
 // Outils internes : dans wsl::probability::detail (un seul « detail » visible depuis probability).
-namespace wsl::inline WSL_DEFAULTS::probability::detail
+namespace wsl::probability::detail
 {
         // Tirage exact du client suivant : d = 0, un client précédent uniforme (O(1)) ;
         // sinon poids entiers (grands entiers), O(K).
@@ -757,7 +757,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         };
 }
 
-namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes::processes
+namespace wsl::probability::stochastic_processes::processes
 {
 
     class ewens_partition : public law_interface

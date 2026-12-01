@@ -14,7 +14,7 @@
 // Entropie (n/2)(1 + log 2π) + Σ log Lᵢᵢ ; marginale i : N(μᵢ, √Σᵢᵢ).
 //
 // Tirage (approché, bit-exact) : μ + L z, z de composantes normales centrées réduites
-// tirées exactement (wsl::approximate : ziggourat), dans l'ordre ; chaque composante arrondie
+// tirées exactement (variante approchée, le défaut : ziggourat), dans l'ordre ; chaque composante arrondie
 // une fois.
 
 #include <wsl/random/detail/arithmetic.hpp>
@@ -28,7 +28,7 @@
 #include <random>
 #include <stdexcept>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
     template <law_real T = double, std::size_t N = dynamic>
     class multivariate_normal : public law_interface
@@ -135,7 +135,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return X.transform(z);
         }
         template <std::uniform_random_bit_generator G>
-        constexpr value_type sample(G& g, approximate_t) const
+        constexpr value_type sample(G& g, wsl::detail::approximate_t) const
         {
             auto const& X = *this;
             auto z = detail::make_vector<double, N>(X.dimension());

@@ -41,7 +41,7 @@
 #    pragma clang diagnostic ignored "-Wpass-failed"
 #endif
 
-namespace wsl::inline WSL_DEFAULTS
+namespace wsl
 {
     namespace detail::mdarray
     {

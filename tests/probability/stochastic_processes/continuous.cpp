@@ -187,7 +187,7 @@ int main()
         for (int i = 0; i < n; ++i)
         {
             double last = 0;
-            for (auto [t, v] : wr::trajectory(B, g, {.step = 0.5}, wsl::approximate) | std::views::take(3))
+            for (auto [t, v] : wr::trajectory(B, g, {.step = 0.5}) | std::views::take(3))
                 last = v;
             fast.push_back(last);
         }

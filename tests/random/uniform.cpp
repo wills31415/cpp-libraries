@@ -185,8 +185,8 @@ int main()
         for (int i = 0; i < 100000; ++i)
         {
             float const u = wsl::random::uniform_real<float>(g, wsl::exact);
-            double const v = wsl::random::uniform_real(g, wsl::approximate);
-            float const w = wsl::random::uniform_real<float>(g, wsl::approximate);
+            double const v = wsl::random::uniform_real(g);
+            float const w = wsl::random::uniform_real<float>(g);
             assert(u >= 0 && u < 1 && v >= 0 && v < 1 && w >= 0 && w < 1);
             assert(v * 0x1p53 == std::floor(v * 0x1p53));                   // multiples de 2^-53
         }
@@ -245,7 +245,7 @@ int main()
         ok &= check("uniform_int", fingerprint([&] { return static_cast<std::uint64_t>(wsl::random::uniform_int(-50, 50, x)); }), 0xe68e1093afb2279b);
         ok &= check("uniform_real double", fingerprint([&] { return std::bit_cast<std::uint64_t>(wsl::random::uniform_real(x, wsl::exact)); }), 0x3dac0cd7502899fb);
         ok &= check("uniform_real float", fingerprint([&] { return std::uint64_t{std::bit_cast<std::uint32_t>(wsl::random::uniform_real<float>(x, wsl::exact))}; }), 0x4713094695c22526);
-        ok &= check("uniform_real_fast", fingerprint([&] { return std::bit_cast<std::uint64_t>(wsl::random::uniform_real(x, wsl::approximate)); }), 0xf767bee0632d4554);
+        ok &= check("uniform_real_fast", fingerprint([&] { return std::bit_cast<std::uint64_t>(wsl::random::uniform_real(x)); }), 0xf767bee0632d4554);
         ok &= check("bernoulli", fingerprint([&] { return std::uint64_t{wsl::random::bernoulli_trial(0.3, x)}; }), 0xb356cd399bd84ee4);
         ok &= check("shuffle", fingerprint([&] {
             std::array<std::uint64_t, 52> deck{};

@@ -33,7 +33,7 @@
 #include <random>
 #include <stdexcept>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
     template <law_real T = double>
     class student_t : public law_interface
@@ -210,8 +210,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             if (!(q >= 0 && q <= 1))
                 throw std::domain_error("wsl::probability::cquantile : q doit être dans [0, 1]");
             if (q >= 0.5)
-                return wsl::probability::quantile(X, 1.0 - q, wsl::approximate);                                // 1 − q exact
-            return -wsl::probability::quantile(X, q, wsl::approximate);                                         // loi symétrique
+                return wsl::probability::quantile(X, 1.0 - q);                                // 1 − q exact
+            return -wsl::probability::quantile(X, q);                                         // loi symétrique
         }
 
         template <std::uniform_random_bit_generator G>

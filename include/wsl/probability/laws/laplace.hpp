@@ -27,7 +27,7 @@
 #include <random>
 #include <stdexcept>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
     template <law_real T = double>
     class laplace : public law_interface
@@ -156,7 +156,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             if (!(q >= 0 && q <= 1))
                 throw std::domain_error("wsl::probability::cquantile : q doit être dans [0, 1]");
             if (q >= 0.5)
-                return wsl::probability::quantile(X, 1.0 - q, wsl::approximate);                                // 1 − q exact
+                return wsl::probability::quantile(X, 1.0 - q);                                // 1 − q exact
             if (q == 0)
                 return std::numeric_limits<T>::infinity();
             auto const [l_hi, l_lo] = detail::log_precise(detail::sd::unfused_mul(q, 2.0));   // μ − b log(2q)

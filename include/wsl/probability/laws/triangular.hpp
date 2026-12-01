@@ -27,7 +27,7 @@
 #include <random>
 #include <stdexcept>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
     template <law_real T = double>
     class triangular : public law_interface
@@ -143,7 +143,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr T log_pdf(T x, Mode...) const noexcept
         {
             auto const& X = *this;
-            T const f = wsl::probability::pdf(X, x, wsl::approximate);
+            T const f = wsl::probability::pdf(X, x);
             if (!(f > 0))
                 return f == f ? -std::numeric_limits<T>::infinity() : f;
             double const v = x;

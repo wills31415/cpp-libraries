@@ -2,7 +2,7 @@
 
 // Fonctions élément par élément (design/mdarray.md, I11 ; design/interfaces.md, décisions 51
 // et 52), une seule liste pour les deux mondes (tableaux entiers, axes) : X(nom). Chacune prend
-// le mode de l'algorithme M (le défaut du projet sans étiquette : exp(x), exp(x, wsl::exact)).
+// le mode de l'algorithme M (approché sans étiquette : exp(x) ; exp(x, wsl::exact)).
 // Celles que wsl calcule viennent de wsl::elementary_functions et wsl::special_functions
 // (constexpr, indépendantes de la libm), qui refusent wsl::exact quand elles n'ont pas de
 // version exacte ; celles de <cmath> (asin, acos, fonctions hyperboliques : #57) sont
@@ -23,7 +23,7 @@
 
 #define WSL_MDARRAY_BINARY_FUNCTIONS(X) X(pow) X(atan2) X(hypot) X(fmod) X(fmin) X(fmax) X(copysign)
 
-namespace wsl::inline WSL_DEFAULTS::detail::mdarray::element_functions
+namespace wsl::detail::mdarray::element_functions
 {
     template <class T>
     constexpr auto as_floating(T const& x) noexcept
@@ -40,21 +40,31 @@ namespace wsl::inline WSL_DEFAULTS::detail::mdarray::element_functions
 // ef et sf refusent wsl::exact par contrainte (décision 57) : le message est redit ici.
 #define WSL_MDARRAY_WSL_UNARY(domain, name)                                                                            \
     template <class M, class T>                                                                                        \
-        requires requires(T const& x) { domain::name(as_floating(x), approximate); }                                   \
+        requires requires(T const& x) { domain::name(as_floating(x)); }                                   \
     constexpr auto name(T const& x) noexcept                                                                           \
     {                                                                                                                  \
-        static_assert(requires { domain::name(as_floating(x), M{}); },                                                 \
-                      "wsl::mdarray : " #name " : pas de version exacte (écrire wsl::approximate)");                   \
-        return domain::name(as_floating(x), M{});                                                                      \
+        if constexpr (std::is_same_v<M, exact_t>)                                                                      \
+        {                                                                                                              \
+            static_assert(requires { domain::name(as_floating(x), exact); },                                           \
+                          "wsl::mdarray : " #name " : pas de version exacte (design/interfaces.md, décision 63)");      \
+            return domain::name(as_floating(x), exact);                                                                \
+        }                                                                                                              \
+        else                                                                                                           \
+            return domain::name(as_floating(x));                                                                       \
     }
 #define WSL_MDARRAY_WSL_BINARY(domain, name)                                                                           \
     template <class M, class T, class U, class C = common_floating<T, U>>                                              \
-        requires requires(T const& x, U const& y) { domain::name(static_cast<C>(x), static_cast<C>(y), approximate); } \
+        requires requires(T const& x, U const& y) { domain::name(static_cast<C>(x), static_cast<C>(y)); } \
     constexpr auto name(T const& x, U const& y) noexcept                                                               \
     {                                                                                                                  \
-        static_assert(requires { domain::name(static_cast<C>(x), static_cast<C>(y), M{}); },                           \
-                      "wsl::mdarray : " #name " : pas de version exacte (écrire wsl::approximate)");                   \
-        return domain::name(static_cast<C>(x), static_cast<C>(y), M{});                                                \
+        if constexpr (std::is_same_v<M, exact_t>)                                                                      \
+        {                                                                                                              \
+            static_assert(requires { domain::name(static_cast<C>(x), static_cast<C>(y), exact); },                     \
+                          "wsl::mdarray : " #name " : pas de version exacte (design/interfaces.md, décision 63)");      \
+            return domain::name(static_cast<C>(x), static_cast<C>(y), exact);                                          \
+        }                                                                                                              \
+        else                                                                                                           \
+            return domain::name(static_cast<C>(x), static_cast<C>(y));                                                 \
     }
 // <cmath>, approchée (sans borne documentée) : wsl::exact refusé.
 #define WSL_MDARRAY_CMATH_APPROXIMATE(name)                                                                            \
@@ -62,8 +72,8 @@ namespace wsl::inline WSL_DEFAULTS::detail::mdarray::element_functions
     constexpr auto name(T const& x) noexcept -> decltype(std::name(x))                                                 \
     {                                                                                                                  \
         static_assert(!std::is_same_v<M, exact_t>, "wsl::mdarray : " #name " vient de <cmath> et n'a pas de version "  \
-                                                   "exacte ; wsl::approximate pour l'accepter (design/interfaces.md, " \
-                                                   "décision 52 ; ticket #57)");                                        \
+                                                   "exacte (design/interfaces.md, décision 63 ; "  \
+                                                   "ticket #57)");                                                      \
         return std::name(x);                                                                                           \
     }
 // Exactes par nature (résultat représentable, ou arrondi correct imposé par IEEE 754).

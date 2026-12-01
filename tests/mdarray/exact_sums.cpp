@@ -25,7 +25,7 @@ namespace
         x[1] = 1.0;
         x[2] = -1e308;
         x[3] = 0x1p-60;
-        assert(sum(x, wsl::exact) == 1.0 && sum(x, wsl::approximate) != 1.0);
+        assert(sum(x, wsl::exact) == 1.0 && sum(x) != 1.0);
         auto [j] = wsl::axis<1>();
         assert(sum(j, wsl::exact)(x[j]) == 1.0);
         static_assert([] {

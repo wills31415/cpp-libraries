@@ -28,7 +28,7 @@
 #include <limits>
 #include <type_traits>
 
-namespace wsl::inline WSL_DEFAULTS::floating_point_arithmetic::detail
+namespace wsl::floating_point_arithmetic::detail
 {
     class long_accumulator
     {

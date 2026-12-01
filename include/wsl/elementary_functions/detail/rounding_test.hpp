@@ -9,7 +9,7 @@
 #include <bit>
 #include <cstdint>
 
-namespace wsl::inline WSL_DEFAULTS::elementary_functions::detail
+namespace wsl::elementary_functions::detail
 {
     using namespace floating_point_arithmetic::detail;
 

@@ -44,12 +44,12 @@
 #include <stdexcept>
 #include <vector>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
 }
 
 // Outils internes : dans wsl::probability::detail (un seul « detail » visible depuis probability).
-namespace wsl::inline WSL_DEFAULTS::probability::detail
+namespace wsl::probability::detail
 {
         // Éléments strictement croissants de {0, …, n − 1}.
         constexpr bool is_subset(std::vector<std::size_t> const& s, std::size_t n) noexcept
@@ -81,7 +81,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         }
 }
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
 
     class uniform_subset : public law_interface
@@ -253,7 +253,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr double log_pmf(value_type const& s, Mode...) const noexcept
         {
             auto const& C = *this;
-            return s.size() == C.k_ && detail::is_subset(s, C.n_) ? -C.entropy(wsl::approximate) : -std::numeric_limits<double>::infinity();
+            return s.size() == C.k_ && detail::is_subset(s, C.n_) ? -C.entropy() : -std::numeric_limits<double>::infinity();
         }
         template <class... Mode>
             requires approximate_allowed<Mode...>
@@ -323,7 +323,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr double log_pmf(value_type const& w, Mode...) const noexcept
         {
             auto const& W = *this;
-            return W.valid(w) ? -W.entropy(wsl::approximate) : -std::numeric_limits<double>::infinity();
+            return W.valid(w) ? -W.entropy() : -std::numeric_limits<double>::infinity();
         }
         template <class... Mode>
             requires approximate_allowed<Mode...>
@@ -403,7 +403,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr double log_pmf(value_type const& a, Mode...) const noexcept
         {
             auto const& P = *this;
-            return P.valid(a) ? -P.entropy(wsl::approximate) : -std::numeric_limits<double>::infinity();
+            return P.valid(a) ? -P.entropy() : -std::numeric_limits<double>::infinity();
         }
         template <class... Mode>
             requires approximate_allowed<Mode...>
@@ -492,7 +492,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr double log_pmf(value_type const& c, Mode...) const noexcept
         {
             auto const& C = *this;
-            return C.valid(c) ? -C.entropy(wsl::approximate) : -std::numeric_limits<double>::infinity();
+            return C.valid(c) ? -C.entropy() : -std::numeric_limits<double>::infinity();
         }
         template <class... Mode>
             requires approximate_allowed<Mode...>
@@ -588,7 +588,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr double log_pmf(value_type const& parts, Mode...) const noexcept
         {
             auto const& P = *this;
-            return P.valid(parts) ? -P.entropy(wsl::approximate) : -std::numeric_limits<double>::infinity();
+            return P.valid(parts) ? -P.entropy() : -std::numeric_limits<double>::infinity();
         }
         template <class... Mode>
             requires approximate_allowed<Mode...>

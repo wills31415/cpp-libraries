@@ -15,13 +15,13 @@
 #include <wsl/random/engines.hpp>
 #include <wsl/random/uniform.hpp>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
 }
 
 // Les outils internes de probability voient ceux de random, et les lois (types et concepts
 // qu'ils manipulent).
-namespace wsl::inline WSL_DEFAULTS::probability::detail
+namespace wsl::probability::detail
 {
     using namespace random::detail;
     using namespace random::engines;

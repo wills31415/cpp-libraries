@@ -5,7 +5,7 @@
 
 // Tables de la fonction de Bessel modifiée I_ν (voir bessel.hpp).
 
-namespace wsl::inline WSL_DEFAULTS::special_functions::detail
+namespace wsl::special_functions::detail
 {
     inline constexpr double bessel_debye_from = 50;
     inline constexpr int bessel_debye_terms = 28;

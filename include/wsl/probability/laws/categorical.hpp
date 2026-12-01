@@ -34,7 +34,7 @@
 #include <stdexcept>
 #include <vector>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
     template <law_integer I = std::size_t>
     class categorical : public law_interface
@@ -82,7 +82,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             requires approximate_allowed<Mode...>
         constexpr double variance(Mode...) const noexcept
         {
-            double const m = mean(wsl::approximate);
+            double const m = mean();
             auto const s = average([m](std::size_t i) { double const d = double(i) - m; return detail::sd::unfused_mul(d, d); });
             return s.hi + s.lo;
         }
@@ -127,7 +127,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr double log_pmf(I k, Mode...) const noexcept
         {
             auto const& C = *this;
-            double const p = wsl::probability::pmf(C, k, wsl::approximate);
+            double const p = wsl::probability::pmf(C, k);
             if (!(p > 0))
                 return -std::numeric_limits<double>::infinity();
             auto const l = detail::sum(detail::log_precise(C.w_[static_cast<std::size_t>(k)]), [&] { auto const t = detail::log(detail::normalized(C.total_.hi, C.total_.lo)); return detail::sd::double_double{-t.hi, -t.lo}; }());

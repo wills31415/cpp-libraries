@@ -29,12 +29,12 @@
 #include <type_traits>
 
 // Couche du dessous : les primitives flottantes.
-namespace wsl::inline WSL_DEFAULTS::elementary_functions::detail
+namespace wsl::elementary_functions::detail
 {
     using namespace floating_point_arithmetic::detail;
 }
 
-namespace wsl::inline WSL_DEFAULTS::elementary_functions
+namespace wsl::elementary_functions
 {
     namespace detail
     {
@@ -958,8 +958,8 @@ namespace wsl::inline WSL_DEFAULTS::elementary_functions
     }
     }
 
-    // exp, exp2, expm1… dans le mode des étiquettes (design/interfaces.md, décisions 24 à 27,
-    // 41, 51) : approché par défaut (erreur < 0,51 ulp), wsl::exact : correctement arrondies
+    // exp, exp2, expm1… (design/interfaces.md, décisions 41, 51 et 63) :
+    // approché sans étiquette (erreur < 0,51 ulp), wsl::exact : correctement arrondies
     // (mêmes bits partout).
     WSL_EF_UNARY_EXACT(exp, detail::to_float)
     WSL_EF_UNARY_EXACT(exp2, detail::to_float)

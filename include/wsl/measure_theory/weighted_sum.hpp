@@ -26,7 +26,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace wsl::inline WSL_DEFAULTS::measure_theory
+namespace wsl::measure_theory
 {
     // Composante pondérée : w μ.
     template <measure M>
@@ -85,7 +85,7 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
             requires approximate_allowed<Mode...>
         constexpr double density(value_type const& x, Mode...) const requires same_reference && has_density<M0> && (has_density<M> && ...)
         {
-            return weighted_total([&x](auto const& m) { return double(measure_theory::density(m, x, approximate)); });
+            return weighted_total([&x](auto const& m) { return double(measure_theory::density(m, x)); });
         }
         friend constexpr bool operator==(weighted_sum_measure const&, weighted_sum_measure const&) = default;
 

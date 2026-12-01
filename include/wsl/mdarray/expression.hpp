@@ -35,7 +35,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace wsl::inline WSL_DEFAULTS
+namespace wsl
 {
     namespace detail::mdarray
     {
@@ -561,12 +561,11 @@ namespace wsl::inline WSL_DEFAULTS
 
     // --- Fonctions élément par élément (I11) -----------------------------------------
 
-// Le mode de l'algorithme (décision 52) : exp(x) suit le défaut du projet, exp(x, wsl::exact)
-// l'exige.
+// L'algorithme (décision 63) : exp(x) approché, exp(x, wsl::exact) correctement arrondi.
 #define WSL_MDARRAY_UNARY_FUNCTION(name)                                                                               \
     namespace detail::mdarray                                                                                          \
     {                                                                                                                  \
-        template <class M = default_algorithm>                                                                         \
+        template <class M = wsl::detail::approximate_t>                                                                         \
         struct name##_op                                                                                               \
         {                                                                                                              \
             static constexpr bool is_function = true;                                                                  \
@@ -593,7 +592,7 @@ namespace wsl::inline WSL_DEFAULTS
 #define WSL_MDARRAY_BINARY_FUNCTION(name)                                                                              \
     namespace detail::mdarray                                                                                          \
     {                                                                                                                  \
-        template <class M = default_algorithm>                                                                         \
+        template <class M = wsl::detail::approximate_t>                                                                         \
         struct name##_op                                                                                               \
         {                                                                                                              \
             static constexpr bool is_function = true;                                                                  \
@@ -773,8 +772,8 @@ namespace wsl::inline WSL_DEFAULTS
         using value_of = std::remove_cvref_t<decltype(std::declval<flat<A>>()(0))>;
     }
 
-    // Somme de tous les éléments : approchée, dans l'ordre fixé d'I9 ; exacte sur wsl::exact (et
-    // par défaut sous WSL_EXACT) : arrondi correct de la somme exacte, produits x·y d'un
+    // Somme de tous les éléments : approchée, dans l'ordre fixé d'I9 ; exacte sur wsl::exact :
+    // arrondi correct de la somme exacte, produits x·y d'un
     // sum(x * y) sans erreur (design/interfaces.md, décision 52).
     namespace detail::mdarray
     {
@@ -825,11 +824,15 @@ namespace wsl::inline WSL_DEFAULTS
     template <detail::mdarray::reducible A>
     constexpr auto sum(A&& source)
     {
-        return sum(std::forward<A>(source), default_algorithm{});
+        auto&& a = detail::mdarray::reduction_operand(std::forward<A>(source));
+        using E = std::remove_cvref_t<decltype(a)>;
+        detail::mdarray::flat<E> x(a);
+        using V = detail::mdarray::value_of<E>;
+        using T = decltype(std::declval<V>() + std::declval<V>());
+        return detail::mdarray::pairwise<T>(x, 0, x.size(), T{}, detail::mdarray::add_op{});
     }
 
-    // Produit de tous les éléments, approché (pas de version exacte : refusée, et sous
-    // WSL_EXACT, prod(x, wsl::approximate) l'écrit en clair).
+    // Produit de tous les éléments, approché (pas de version exacte : wsl::exact refusé).
     template <detail::mdarray::reducible A, mode M>
     constexpr auto prod(A&& source, M)
     {
@@ -838,14 +841,18 @@ namespace wsl::inline WSL_DEFAULTS
         using V = detail::mdarray::value_of<std::remove_cvref_t<decltype(a)>>;
         using T = decltype(std::declval<V>() * std::declval<V>());
         static_assert(!std::is_same_v<M, exact_t> || !std::is_floating_point_v<T>,
-                      "wsl::mdarray : prod n'a pas de version exacte ; wsl::approximate pour l'accepter "
-                      "(design/interfaces.md, décision 52)");
+                      "wsl::mdarray : prod n'a pas de version exacte "
+                      "(design/interfaces.md, décision 63)");
         return detail::mdarray::pairwise<T>(x, 0, x.size(), T{1}, detail::mdarray::multiply_op{});
     }
     template <detail::mdarray::reducible A>
     constexpr auto prod(A&& source)
     {
-        return prod(std::forward<A>(source), default_algorithm{});
+        auto&& a = detail::mdarray::reduction_operand(std::forward<A>(source));
+        detail::mdarray::flat<std::remove_cvref_t<decltype(a)>> x(a);
+        using V = detail::mdarray::value_of<std::remove_cvref_t<decltype(a)>>;
+        using T = decltype(std::declval<V>() * std::declval<V>());
+        return detail::mdarray::pairwise<T>(x, 0, x.size(), T{1}, detail::mdarray::multiply_op{});
     }
 
     // min, max d'un tableau entier (précondition : non vide), NaN propagé.

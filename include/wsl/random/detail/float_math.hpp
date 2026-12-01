@@ -15,7 +15,7 @@
 #include <wsl/special_functions/detail/loader.hpp>
 #include <wsl/special_functions/detail/pinned_approximate.hpp>
 
-namespace wsl::inline WSL_DEFAULTS::random::detail
+namespace wsl::random::detail
 {
     namespace sd
     {

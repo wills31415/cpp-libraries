@@ -30,7 +30,7 @@
 #include <random>
 #include <stdexcept>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
     template <law_integer I = std::int64_t>
     class geometric : public law_interface
@@ -86,7 +86,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr I mode(Mode...) const noexcept { return 0; }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        constexpr I median(Mode...) const noexcept { return wsl::probability::quantile(*this, 0.5, wsl::approximate); }
+        constexpr I median(Mode...) const noexcept { return wsl::probability::quantile(*this, 0.5); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
         constexpr double skewness(Mode...) const noexcept

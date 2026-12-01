@@ -29,7 +29,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes
+namespace wsl::probability::stochastic_processes
 {
     template <class W, std::uniform_random_bit_generator G>
     class process_view : public std::ranges::view_interface<process_view<W, G>>
@@ -116,7 +116,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes
 }
 
 // Outils internes : dans wsl::probability::detail (un seul « detail » visible depuis probability).
-namespace wsl::inline WSL_DEFAULTS::probability::detail
+namespace wsl::probability::detail
 {
         // Marcheur des tirages indépendants : chaque état est un tirage de la loi.
         template <class L>
@@ -136,7 +136,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         };
 }
 
-namespace wsl::inline WSL_DEFAULTS::probability::stochastic_processes
+namespace wsl::probability::stochastic_processes
 {
 
     // Tirages indépendants de X, en vue paresseuse (même contrat que trajectory : une valeur

@@ -1,9 +1,8 @@
 #pragma once
 
-// Interfaces publiques des fonctions élémentaires dans le mode des étiquettes (design/
-// interfaces.md, décisions 24 à 27, 51) :
-// wsl::approximate accepté. wsl::exact n'est accepté que par les fonctions correctement
-// arrondies (EXACT vrai) : les autres le refusent à la compilation (décision 25).
+// Interfaces publiques des fonctions élémentaires (design/interfaces.md,
+// décisions 51 et 63) : approchées sans étiquette ; wsl::exact n'est accepté que par les
+// fonctions correctement arrondies (EXACT vrai) : les autres le refusent à la compilation.
 //
 //   WSL_EF_UNARY(nom, conversion_float, EXACT)   nom(double, M...), nom(float, M...), nom(entier, M...)
 //   WSL_EF_BINARY(nom, EXACT)                    nom(double, double, M...), nom(float, float, M...),
@@ -16,7 +15,7 @@
 #include <concepts>
 #include <type_traits>
 
-// Refus d'exact (demandé par une étiquette, ou par le défaut du projet sous WSL_EXACT) pour une
+// Refus de wsl::exact pour une
 // fonction sans version exacte (EXACT faux) : la contrainte approximate_allowed (décision 57),
 // détectable.
 

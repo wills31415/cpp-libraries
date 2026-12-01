@@ -33,7 +33,7 @@
 #include <random>
 #include <stdexcept>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
     template <law_integer I = std::int64_t>
     class negative_binomial : public law_interface

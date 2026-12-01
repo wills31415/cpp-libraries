@@ -28,7 +28,7 @@
 #include <random>
 #include <stdexcept>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
     template <law_integer I = std::int64_t>
     class skellam : public law_interface
@@ -97,7 +97,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        constexpr I median(Mode...) const noexcept { return quantile(0.5, wsl::approximate); }
+        constexpr I median(Mode...) const noexcept { return quantile(0.5); }
 
         template <class... Mode>
             requires approximate_allowed<Mode...>
@@ -156,7 +156,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         {
             if (!(q >= 0 && q <= 1))
                 throw std::domain_error("wsl::probability::cquantile : q doit être dans [0, 1]");
-            return quantile(1 - q, wsl::approximate);
+            return quantile(1 - q);
         }
 
         template <std::uniform_random_bit_generator G>
@@ -168,11 +168,11 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return a - b;
         }
         template <std::uniform_random_bit_generator G>
-        constexpr I sample(G& g, approximate_t) const
+        constexpr I sample(G& g, wsl::detail::approximate_t) const
         {
             auto const& X = *this;
-            I const a = wsl::probability::sample(poisson<I>({.mean = X.mu1_}), g, wsl::approximate);
-            I const b = wsl::probability::sample(poisson<I>({.mean = X.mu2_}), g, wsl::approximate);
+            I const a = wsl::probability::sample(poisson<I>({.mean = X.mu1_}), g);
+            I const b = wsl::probability::sample(poisson<I>({.mean = X.mu2_}), g);
             return a - b;
         }
 

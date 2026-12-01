@@ -30,7 +30,7 @@
 #include <iosfwd>
 #include <type_traits>
 
-namespace wsl::inline WSL_DEFAULTS::random::engines
+namespace wsl::random::engines
 {
     namespace detail
     {
@@ -532,7 +532,7 @@ namespace wsl::inline WSL_DEFAULTS::random::engines
 
 // Transition (refonte, étape 5a) : les outils internes des moteurs restent visibles comme
 // wsl::random::detail, où les emploient les primitives et les tirages exacts.
-namespace wsl::inline WSL_DEFAULTS::random::detail
+namespace wsl::random::detail
 {
     using namespace engines::detail;
 }

@@ -39,12 +39,12 @@
 #include <random>
 #include <stdexcept>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
 }
 
 // Outils internes : dans wsl::probability::detail (un seul « detail » visible depuis probability).
-namespace wsl::inline WSL_DEFAULTS::probability::detail
+namespace wsl::probability::detail
 {
         // Entropie de la loi bêta(a, b), en double-double (voir beta::entropy).
         constexpr sd::double_double beta_entropy(double a, double b) noexcept
@@ -82,7 +82,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         }
 }
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
 
     template <law_real T = double>
@@ -215,7 +215,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             if (!(q >= 0 && q <= 1))
                 throw std::domain_error("wsl::probability::cquantile : q doit être dans [0, 1]");
             if (q >= 0.5)
-                return wsl::probability::quantile(X, 1.0 - q, wsl::approximate);                                // 1 − q exact
+                return wsl::probability::quantile(X, 1.0 - q);                                // 1 − q exact
             return static_cast<T>(wsl::random::detail::pm::ibetac_inv(double(X.a_), double(X.b_), q));
         }
 

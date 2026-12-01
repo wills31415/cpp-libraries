@@ -433,7 +433,7 @@ int main()
         ok &= check("dirichlet", fingerprint([&](fnv1a& h) { for (double v : D(x)) h.add(bits(v)); }), 0xd64c83a93edccedb);
         ok &= check("multinomial", fingerprint([&](fnv1a& h) { for (auto v : wr::native(M, x)) h.add(static_cast<std::uint64_t>(v)); }), 0x9160e76ae8ecf5e9, exact_draws(M));
         ok &= check("multivariate_normal", fingerprint([&](fnv1a& h) { for (double v : wr::native(X, x)) h.add(bits(v)); }), 0x3b220932212ad366, exact_draws(X));
-        ok &= check("mvn (fast)", fingerprint([&](fnv1a& h) { for (double v : wr::sample(X, x, wsl::approximate)) h.add(bits(v)); }), 0x885b367a151c3b43);
+        ok &= check("mvn (fast)", fingerprint([&](fnv1a& h) { for (double v : wr::sample(X, x)) h.add(bits(v)); }), 0x885b367a151c3b43);
         ok &= check("uniform_sphere", fingerprint([&](fnv1a& h) { for (double v : S(x)) h.add(bits(v)); }), 0xd472b57b4039a242);
         ok &= check("uniform_ball", fingerprint([&](fnv1a& h) { for (double v : wr::native(B, x)) h.add(bits(v)); }), 0x9a77e07637a1c221, exact_draws(B));
         wr::multivariate_student_t<double, 2> const T2({.location = {1, 0}, .scale = {{2, -0.4}, {-0.4, 1}}, .degrees_of_freedom = 3.5});

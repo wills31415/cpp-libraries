@@ -19,7 +19,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace wsl::inline WSL_DEFAULTS::random::detail
+namespace wsl::random::detail
 {
     // Entier uniforme sur [0, n), n > 0 en grand entier : k = bit_length(n) bits
     // tirés (mot de tête d'abord), rejetés s'ils dépassent n (moins de 2 essais en moyenne).

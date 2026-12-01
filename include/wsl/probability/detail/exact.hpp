@@ -20,7 +20,7 @@
 #include <limits>
 #include <type_traits>
 
-namespace wsl::inline WSL_DEFAULTS::probability::detail
+namespace wsl::probability::detail
 {
     struct exact_rational
     {

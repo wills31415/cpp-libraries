@@ -142,8 +142,8 @@ int main()
         // voie rapide : calcul flottant sur les tirages rapides des lois, mêmes valeurs
         wr::xoshiro256pp a(5), b(5);
         wr::variable const Y{wr::exponential()};
-        double const f = (2 * X + Y)(a, wsl::approximate);
-        double const fx = wr::normal({.mean = 0.5, .stddev = 3.0})(b, wsl::approximate), fy = wr::exponential()(b, wsl::approximate);
+        double const f = (2 * X + Y)(a);
+        double const fx = wr::normal({.mean = 0.5, .stddev = 3.0})(b), fy = wr::exponential()(b);
         assert(f == 2 * fx + fy && a == b);
     }
     // ---- Lot 1c : loi d'une expression (V4) ----------------------------------------------------

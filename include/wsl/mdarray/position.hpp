@@ -33,7 +33,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace wsl::inline WSL_DEFAULTS
+namespace wsl
 {
     template <std::size_t N, class IndexType = std::size_t>
     class mdposition;
@@ -732,7 +732,7 @@ struct std::hash<wsl::mddisplacement<N, D>>
 };
 
 // Formatage (D27) : « (2, 1) », les options s'appliquent à chaque composante.
-namespace wsl::inline WSL_DEFAULTS::detail::mdarray
+namespace wsl::detail::mdarray
 {
     template <class Tuple, class T>
     struct tuple_formatter
@@ -773,7 +773,7 @@ struct std::formatter<wsl::mddisplacement<N, D>, char> : wsl::detail::mdarray::t
 
 // Définies dans l'espace de noms de leur déclaration : GCC ne rattache pas une définition
 // qualifiée wsl::operator<< à une déclaration de l'espace de noms en ligne (WSL_DEFAULTS).
-namespace wsl::inline WSL_DEFAULTS
+namespace wsl
 {
     template <std::size_t N, class I>
     std::ostream& operator<<(std::ostream& out, mdposition<N, I> const& p)

@@ -22,7 +22,7 @@
 #include <stdexcept>
 #include <type_traits>
 
-namespace wsl::inline WSL_DEFAULTS::probability
+namespace wsl::probability
 {
     namespace laws
     {

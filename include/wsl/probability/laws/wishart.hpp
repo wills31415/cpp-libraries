@@ -38,12 +38,12 @@
 #include <stdexcept>
 #include <vector>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
 }
 
 // Outils internes : dans wsl::probability::detail (un seul « detail » visible depuis probability).
-namespace wsl::inline WSL_DEFAULTS::probability::detail
+namespace wsl::probability::detail
 {
         // Bartlett : A triangulaire inférieure, Aᵢᵢ² ~ χ²(n − i), Aᵢⱼ ~ N(0, 1).
         template <std::size_t N, class G>
@@ -124,7 +124,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         };
 }
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
 
     template <law_real T = double, std::size_t N = dynamic>

@@ -27,7 +27,7 @@
 #include <stdexcept>
 #include <type_traits>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
     template <class T>
     concept law_real = std::same_as<T, float> || std::same_as<T, double>;
@@ -81,7 +81,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr T median(Mode...) const noexcept { if constexpr (detail::exact_requested_v<Mode...>) return ((detail::rational(low_) + detail::rational(high_)) / detail::rational(2.0)).template rounded<T>(); return mean(wsl::approximate); }
+        constexpr T median(Mode...) const noexcept { if constexpr (detail::exact_requested_v<Mode...>) return ((detail::rational(low_) + detail::rational(high_)) / detail::rational(2.0)).template rounded<T>(); return mean(); }
 
         // (b − a)² / 12, b − a en double-double, mis à l'échelle (débordement voulu
         // seulement si le résultat déborde).
@@ -130,7 +130,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto const& X = *this;
             if (!(x >= X.low_ && x < X.high_))
                 return -std::numeric_limits<T>::infinity();
-            return -X.entropy(wsl::approximate);
+            return -X.entropy();
         }
         template <class... Mode>
             requires approximate_allowed<Mode...>
@@ -176,7 +176,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             if (!(q >= 0 && q <= 1))
                 throw std::domain_error("wsl::probability::cquantile : q doit être dans [0, 1]");
             if (q >= 0.5)
-                return wsl::probability::quantile(X, 1.0 - q, wsl::approximate);                                // 1 − q exact
+                return wsl::probability::quantile(X, 1.0 - q);                                // 1 − q exact
             if (q == 0)
                 return X.high_;
             return X.clamp(-detail::interpolate(-X.high_, -X.low_, q));     // b − q (b − a), un arrondi
@@ -314,7 +314,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto const& X = *this;
             if (k < X.low_ || k > X.high_)
                 return -std::numeric_limits<double>::infinity();
-            return -X.entropy(wsl::approximate);
+            return -X.entropy();
         }
         // P(X <= k) = (k − low + 1)/n.
         template <class... Mode>

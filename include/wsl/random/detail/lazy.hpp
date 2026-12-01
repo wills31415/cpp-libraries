@@ -39,7 +39,7 @@
 #include <utility>
 #include <vector>
 
-namespace wsl::inline WSL_DEFAULTS::random::detail
+namespace wsl::random::detail
 {
     // Le premier mot est rangé sur place (sans allocation) : presque tous les
     // réels paresseux s'en contentent.

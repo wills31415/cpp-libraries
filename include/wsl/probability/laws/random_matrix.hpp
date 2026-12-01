@@ -37,12 +37,12 @@
 #include <random>
 #include <stdexcept>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
 }
 
 // Outils internes : dans wsl::probability::detail (un seul « detail » visible depuis probability).
-namespace wsl::inline WSL_DEFAULTS::probability::detail
+namespace wsl::probability::detail
 {
         // Gram–Schmidt réorthogonalisé, colonnes réelles (Re) ou complexes (Re, Im).
         // a : n colonnes de n coefficients (re[j][i], im[j][i]).
@@ -119,7 +119,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         }
 }
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
 
     struct matrix_dimension
@@ -302,7 +302,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
     };
 }
 
-namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
+namespace wsl::probability::detail::rules
 {
     template <class T, std::size_t N>
     struct sampling_of<mt::orthogonal_group_haar_measure<square_matrix<T, N>, N, domain>>

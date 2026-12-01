@@ -39,7 +39,7 @@
 #include <utility>
 #include <vector>
 
-namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
+namespace wsl::probability::detail::rules
 {
     namespace mt = measure_theory;
     namespace rd = random::detail;
@@ -80,7 +80,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
     struct approximate_t_
     {
         template <class L, class G>
-        constexpr auto operator()(L const& law, G& g) const { return wsl::probability::sample(law, g, wsl::approximate); }
+        constexpr auto operator()(L const& law, G& g) const { return wsl::probability::sample(law, g); }
     };
 
     // Chaque composante, dans l'ordre (accolades : ordre d'évaluation garanti).
@@ -165,16 +165,16 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
 
     // P(X₁ <= x₁, …) et P(X₁ > x₁, …)
     template <class S>
-        requires requires(S const& s, typename S::value_type const& x) { multiply(s, x, [](auto const& c, auto const& v) { return double(wsl::probability::cdf(c, v, wsl::approximate)); }); }
+        requires requires(S const& s, typename S::value_type const& x) { multiply(s, x, [](auto const& c, auto const& v) { return double(wsl::probability::cdf(c, v)); }); }
     constexpr double cdf(S const& s, typename S::value_type const& x)
     {
-        return multiply(s, x, [](auto const& c, auto const& v) { return double(wsl::probability::cdf(c, v, wsl::approximate)); });
+        return multiply(s, x, [](auto const& c, auto const& v) { return double(wsl::probability::cdf(c, v)); });
     }
     template <class S>
-        requires requires(S const& s, typename S::value_type const& x) { multiply(s, x, [](auto const& c, auto const& v) { return double(wsl::probability::ccdf(c, v, wsl::approximate)); }); }
+        requires requires(S const& s, typename S::value_type const& x) { multiply(s, x, [](auto const& c, auto const& v) { return double(wsl::probability::ccdf(c, v)); }); }
     constexpr double ccdf(S const& s, typename S::value_type const& x)
     {
-        return multiply(s, x, [](auto const& c, auto const& v) { return double(wsl::probability::ccdf(c, v, wsl::approximate)); });
+        return multiply(s, x, [](auto const& c, auto const& v) { return double(wsl::probability::ccdf(c, v)); });
     }
 
     // Structurelles (décision 57) : recopie des moyennes et variances des composantes, dans le
@@ -196,9 +196,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
         requires(has_entropy<M> && ...)
     constexpr auto entropy(mt::product_measure<M...> const& s)
     {
-        using R = std::common_type_t<decltype(wsl::probability::entropy(std::declval<M const&>(), wsl::approximate))...>;
+        using R = std::common_type_t<decltype(wsl::probability::entropy(std::declval<M const&>()))...>;
         mt::detail::compensated_sum h;
-        std::apply([&](auto const&... c) { (h.add(double(wsl::probability::entropy(c, wsl::approximate))), ...); }, s.components());
+        std::apply([&](auto const&... c) { (h.add(double(wsl::probability::entropy(c))), ...); }, s.components());
         return static_cast<R>(h.result());
     }
 
@@ -221,8 +221,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
         requires has_entropy<M>
     constexpr auto entropy(mt::tensor_power_measure<M, N> const& s)
     {
-        using R = decltype(wsl::probability::entropy(s.base(), wsl::approximate));
-        return static_cast<R>(double(s.dimension()) * double(wsl::probability::entropy(s.base(), wsl::approximate)));
+        using R = decltype(wsl::probability::entropy(s.base()));
+        return static_cast<R>(double(s.dimension()) * double(wsl::probability::entropy(s.base())));
     }
 
     // ---- Image affine -------------------------------------------------------------------------
@@ -235,9 +235,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
     {
         if constexpr (mt::detail::conditionally_pushforward_closed<M, mt::affine_map>)
             if (Y.family())
-                return wsl::probability::cdf(*Y.family(), y, wsl::approximate);
+                return wsl::probability::cdf(*Y.family(), y);
         auto const z = Y.preimage(y);
-        return Y.scale() > 0 ? wsl::probability::cdf(Y.base(), z, wsl::approximate) : wsl::probability::ccdf(Y.base(), z, wsl::approximate);
+        return Y.scale() > 0 ? wsl::probability::cdf(Y.base(), z) : wsl::probability::ccdf(Y.base(), z);
     }
     template <class M>
         requires has_cdf<M> && has_ccdf<M>
@@ -245,9 +245,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
     {
         if constexpr (mt::detail::conditionally_pushforward_closed<M, mt::affine_map>)
             if (Y.family())
-                return wsl::probability::ccdf(*Y.family(), y, wsl::approximate);
+                return wsl::probability::ccdf(*Y.family(), y);
         auto const z = Y.preimage(y);
-        return Y.scale() > 0 ? wsl::probability::ccdf(Y.base(), z, wsl::approximate) : wsl::probability::cdf(Y.base(), z, wsl::approximate);
+        return Y.scale() > 0 ? wsl::probability::ccdf(Y.base(), z) : wsl::probability::cdf(Y.base(), z);
     }
     template <class M>
         requires has_quantile<M> && has_cquantile<M>
@@ -255,8 +255,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
     {
         if constexpr (mt::detail::conditionally_pushforward_closed<M, mt::affine_map>)
             if (Y.family())
-                return wsl::probability::quantile(*Y.family(), p, wsl::approximate);
-        return Y.image(Y.scale() > 0 ? wsl::probability::quantile(Y.base(), p, wsl::approximate) : wsl::probability::cquantile(Y.base(), p, wsl::approximate));
+                return wsl::probability::quantile(*Y.family(), p);
+        return Y.image(Y.scale() > 0 ? wsl::probability::quantile(Y.base(), p) : wsl::probability::cquantile(Y.base(), p));
     }
     template <class M>
         requires has_quantile<M> && has_cquantile<M>
@@ -264,26 +264,26 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
     {
         if constexpr (mt::detail::conditionally_pushforward_closed<M, mt::affine_map>)
             if (Y.family())
-                return wsl::probability::cquantile(*Y.family(), q, wsl::approximate);
-        return Y.image(Y.scale() > 0 ? wsl::probability::cquantile(Y.base(), q, wsl::approximate) : wsl::probability::quantile(Y.base(), q, wsl::approximate));
+                return wsl::probability::cquantile(*Y.family(), q);
+        return Y.image(Y.scale() > 0 ? wsl::probability::cquantile(Y.base(), q) : wsl::probability::quantile(Y.base(), q));
     }
 
 // Constante de la famille quand l'identité tient, sinon expr.
 #define WSL_PROBA_FAMILY_OR(name, expr)                                                              \
     if constexpr (mt::detail::conditionally_pushforward_closed<M, mt::affine_map>)                   \
         if (Y.family())                                                                              \
-            return wsl::probability::name(*Y.family(), wsl::approximate);                             \
+            return wsl::probability::name(*Y.family());                             \
     return expr;
 
     template <class M>
         requires has_mean<M>
-    constexpr typename M::value_type mean(affine_image<M> const& Y) { WSL_PROBA_FAMILY_OR(mean, Y.image(wsl::probability::mean(Y.base(), wsl::approximate))) }
+    constexpr typename M::value_type mean(affine_image<M> const& Y) { WSL_PROBA_FAMILY_OR(mean, Y.image(wsl::probability::mean(Y.base()))) }
     template <class M>
         requires has_median<M>
-    constexpr typename M::value_type median(affine_image<M> const& Y) { WSL_PROBA_FAMILY_OR(median, Y.image(wsl::probability::median(Y.base(), wsl::approximate))) }
+    constexpr typename M::value_type median(affine_image<M> const& Y) { WSL_PROBA_FAMILY_OR(median, Y.image(wsl::probability::median(Y.base()))) }
     template <class M>
         requires has_mode<M>
-    constexpr typename M::value_type mode(affine_image<M> const& Y) { WSL_PROBA_FAMILY_OR(mode, Y.image(wsl::probability::mode(Y.base(), wsl::approximate))) }
+    constexpr typename M::value_type mode(affine_image<M> const& Y) { WSL_PROBA_FAMILY_OR(mode, Y.image(wsl::probability::mode(Y.base()))) }
     // a² v, arrondi une fois.
     template <class M>
         requires has_variance<M>
@@ -292,8 +292,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
         using T = typename M::value_type;
         if constexpr (mt::detail::conditionally_pushforward_closed<M, mt::affine_map>)
             if (Y.family())
-                return wsl::probability::variance(*Y.family(), wsl::approximate);
-        double const v = wsl::probability::variance(Y.base(), wsl::approximate);
+                return wsl::probability::variance(*Y.family());
+        double const v = wsl::probability::variance(Y.base());
         if (!(v > 0) || !rd::is_finite(v))
             return static_cast<T>(v);
         rd::scaled const s = rd::normalized(rd::magnitude(Y.scale()), 0.0);
@@ -303,12 +303,12 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
         requires has_skewness<M>
     constexpr typename M::value_type skewness(affine_image<M> const& Y)
     {
-        auto const s = wsl::probability::skewness(Y.base(), wsl::approximate);
+        auto const s = wsl::probability::skewness(Y.base());
         return Y.scale() > 0 || s == 0 ? s : -s;
     }
     template <class M>
         requires has_excess_kurtosis<M>
-    constexpr typename M::value_type excess_kurtosis(affine_image<M> const& Y) { return wsl::probability::excess_kurtosis(Y.base(), wsl::approximate); }
+    constexpr typename M::value_type excess_kurtosis(affine_image<M> const& Y) { return wsl::probability::excess_kurtosis(Y.base()); }
     // H + log|a|.
     template <class M>
         requires has_entropy<M>
@@ -317,8 +317,8 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
         using T = typename M::value_type;
         if constexpr (mt::detail::conditionally_pushforward_closed<M, mt::affine_map>)
             if (Y.family())
-                return wsl::probability::entropy(*Y.family(), wsl::approximate);
-        auto const h = rd::sum({double(wsl::probability::entropy(Y.base(), wsl::approximate)), 0.0}, rd::log_precise(rd::magnitude(Y.scale())));
+                return wsl::probability::entropy(*Y.family());
+        auto const h = rd::sum({double(wsl::probability::entropy(Y.base())), 0.0}, rd::log_precise(rd::magnitude(Y.scale())));
         return static_cast<T>(h.hi + h.lo);
     }
 #undef WSL_PROBA_FAMILY_OR
@@ -333,7 +333,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
     {
         using V = typename monotone_image<M, I, F, G, D>::value_type;
         auto const x = Y.preimage(y);
-        return static_cast<V>(I ? wsl::probability::cdf(Y.base(), x, wsl::approximate) : wsl::probability::ccdf(Y.base(), x, wsl::approximate));
+        return static_cast<V>(I ? wsl::probability::cdf(Y.base(), x) : wsl::probability::ccdf(Y.base(), x));
     }
     template <class M, bool I, class F, class G, class D>
         requires has_cdf<M> && has_ccdf<M>
@@ -341,23 +341,23 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
     {
         using V = typename monotone_image<M, I, F, G, D>::value_type;
         auto const x = Y.preimage(y);
-        return static_cast<V>(I ? wsl::probability::ccdf(Y.base(), x, wsl::approximate) : wsl::probability::cdf(Y.base(), x, wsl::approximate));
+        return static_cast<V>(I ? wsl::probability::ccdf(Y.base(), x) : wsl::probability::cdf(Y.base(), x));
     }
     template <class M, bool I, class F, class G, class D>
         requires has_quantile<M> && has_cquantile<M>
     constexpr auto quantile(monotone_image<M, I, F, G, D> const& Y, double p)
     {
-        return Y.image(I ? wsl::probability::quantile(Y.base(), p, wsl::approximate) : wsl::probability::cquantile(Y.base(), p, wsl::approximate));
+        return Y.image(I ? wsl::probability::quantile(Y.base(), p) : wsl::probability::cquantile(Y.base(), p));
     }
     template <class M, bool I, class F, class G, class D>
         requires has_quantile<M> && has_cquantile<M>
     constexpr auto cquantile(monotone_image<M, I, F, G, D> const& Y, double q)
     {
-        return Y.image(I ? wsl::probability::cquantile(Y.base(), q, wsl::approximate) : wsl::probability::quantile(Y.base(), q, wsl::approximate));
+        return Y.image(I ? wsl::probability::cquantile(Y.base(), q) : wsl::probability::quantile(Y.base(), q));
     }
     template <class M, bool I, class F, class G, class D>
         requires has_median<M>
-    constexpr auto median(monotone_image<M, I, F, G, D> const& Y) { return Y.image(wsl::probability::median(Y.base(), wsl::approximate)); }
+    constexpr auto median(monotone_image<M, I, F, G, D> const& Y) { return Y.image(wsl::probability::median(Y.base())); }
 
     // ---- Convolution --------------------------------------------------------------------------
     template <class M1, class M2>
@@ -368,9 +368,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
 // Constante de la famille quand l'identité conditionnelle tient.
 #define WSL_PROBA_SUM_FAMILY(name)                                                                   \
     if constexpr (sum_of<M1, M2>::has_family)                                                        \
-        if constexpr (requires(typename sum_of<M1, M2>::family_type const& F) { wsl::probability::name(F, wsl::approximate); }) \
+        if constexpr (requires(typename sum_of<M1, M2>::family_type const& F) { wsl::probability::name(F); }) \
             if (S.family())                                                                          \
-                return static_cast<moment_of<M1, M2>>(wsl::probability::name(*S.family(), wsl::approximate));
+                return static_cast<moment_of<M1, M2>>(wsl::probability::name(*S.family()));
 
     // Cumulants : κ₁ et κ₂ s'ajoutent…
     template <class M1, class M2>
@@ -378,14 +378,14 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
     constexpr moment_of<M1, M2> mean(sum_of<M1, M2> const& S)
     {
         WSL_PROBA_SUM_FAMILY(mean)
-        return static_cast<moment_of<M1, M2>>(double(wsl::probability::mean(S.first(), wsl::approximate)) + double(wsl::probability::mean(S.second(), wsl::approximate)));
+        return static_cast<moment_of<M1, M2>>(double(wsl::probability::mean(S.first())) + double(wsl::probability::mean(S.second())));
     }
     template <class M1, class M2>
         requires has_variance<M1> && has_variance<M2>
     constexpr moment_of<M1, M2> variance(sum_of<M1, M2> const& S)
     {
         WSL_PROBA_SUM_FAMILY(variance)
-        return static_cast<moment_of<M1, M2>>(double(wsl::probability::variance(S.first(), wsl::approximate)) + double(wsl::probability::variance(S.second(), wsl::approximate)));
+        return static_cast<moment_of<M1, M2>>(double(wsl::probability::variance(S.first())) + double(wsl::probability::variance(S.second())));
     }
     // … ainsi que κ₃ = γ₁ σ³ et κ₄ = γ₂ σ⁴.
     template <class M1, class M2>
@@ -395,9 +395,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
         namespace fp = rd::sd;
         namespace pm = rd::pm;
         WSL_PROBA_SUM_FAMILY(skewness)
-        double const v1 = wsl::probability::variance(S.first(), wsl::approximate), v2 = wsl::probability::variance(S.second(), wsl::approximate), v = v1 + v2;
-        double const k3 = fp::unfused_mul(double(wsl::probability::skewness(S.first(), wsl::approximate)), fp::unfused_mul(v1, pm::sqrt(v1)))
-                        + fp::unfused_mul(double(wsl::probability::skewness(S.second(), wsl::approximate)), fp::unfused_mul(v2, pm::sqrt(v2)));
+        double const v1 = wsl::probability::variance(S.first()), v2 = wsl::probability::variance(S.second()), v = v1 + v2;
+        double const k3 = fp::unfused_mul(double(wsl::probability::skewness(S.first())), fp::unfused_mul(v1, pm::sqrt(v1)))
+                        + fp::unfused_mul(double(wsl::probability::skewness(S.second())), fp::unfused_mul(v2, pm::sqrt(v2)));
         return static_cast<moment_of<M1, M2>>(k3 / (v * pm::sqrt(v)));
     }
     template <class M1, class M2>
@@ -406,9 +406,9 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
     {
         namespace fp = rd::sd;
         WSL_PROBA_SUM_FAMILY(excess_kurtosis)
-        double const v1 = wsl::probability::variance(S.first(), wsl::approximate), v2 = wsl::probability::variance(S.second(), wsl::approximate), v = v1 + v2;
-        double const k4 = fp::unfused_mul(double(wsl::probability::excess_kurtosis(S.first(), wsl::approximate)), fp::unfused_mul(v1, v1))
-                        + fp::unfused_mul(double(wsl::probability::excess_kurtosis(S.second(), wsl::approximate)), fp::unfused_mul(v2, v2));
+        double const v1 = wsl::probability::variance(S.first()), v2 = wsl::probability::variance(S.second()), v = v1 + v2;
+        double const k4 = fp::unfused_mul(double(wsl::probability::excess_kurtosis(S.first())), fp::unfused_mul(v1, v1))
+                        + fp::unfused_mul(double(wsl::probability::excess_kurtosis(S.second())), fp::unfused_mul(v2, v2));
         return static_cast<moment_of<M1, M2>>(k4 / fp::unfused_mul(v, v));
     }
 #undef WSL_PROBA_SUM_FAMILY
@@ -422,14 +422,14 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
     constexpr auto cdf(sum_of<M1, M2> const& S, typename M1::value_type x)
     {
         using V = typename M1::value_type;
-        return S.family() ? static_cast<V>(wsl::probability::cdf(*S.family(), x, wsl::approximate)) : std::numeric_limits<V>::quiet_NaN();
+        return S.family() ? static_cast<V>(wsl::probability::cdf(*S.family(), x)) : std::numeric_limits<V>::quiet_NaN();
     }
     template <class M1, class M2>
         requires continuous_family_sum<M1, M2> && has_ccdf<typename sum_of<M1, M2>::family_type>
     constexpr auto ccdf(sum_of<M1, M2> const& S, typename M1::value_type x)
     {
         using V = typename M1::value_type;
-        return S.family() ? static_cast<V>(wsl::probability::ccdf(*S.family(), x, wsl::approximate)) : std::numeric_limits<V>::quiet_NaN();
+        return S.family() ? static_cast<V>(wsl::probability::ccdf(*S.family(), x)) : std::numeric_limits<V>::quiet_NaN();
     }
     template <class M1, class M2>
         requires continuous_family_sum<M1, M2> && has_quantile<typename sum_of<M1, M2>::family_type>
@@ -437,7 +437,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
     {
         if (!S.family())
             throw std::domain_error("wsl::probability::quantile : somme indépendante sans forme connue");
-        return static_cast<typename M1::value_type>(wsl::probability::quantile(*S.family(), p, wsl::approximate));
+        return static_cast<typename M1::value_type>(wsl::probability::quantile(*S.family(), p));
     }
     template <class M1, class M2>
         requires continuous_family_sum<M1, M2> && has_cquantile<typename sum_of<M1, M2>::family_type>
@@ -445,7 +445,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
     {
         if (!S.family())
             throw std::domain_error("wsl::probability::cquantile : somme indépendante sans forme connue");
-        return static_cast<typename M1::value_type>(wsl::probability::cquantile(*S.family(), q, wsl::approximate));
+        return static_cast<typename M1::value_type>(wsl::probability::cquantile(*S.family(), q));
     }
 
     // Discrète : convolution exacte.
@@ -461,7 +461,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
         rd::sd::double_double s{0.0, 0.0};
         for (V j = lo; j <= hi; ++j)
         {
-            s = rd::sum(s, rd::product(double(mt::density(S.first(), j, wsl::approximate)), f(static_cast<V>(k - j))));
+            s = rd::sum(s, rd::product(double(mt::density(S.first(), j)), f(static_cast<V>(k - j))));
             if (j == hi)
                 break;
         }
@@ -472,13 +472,13 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
     constexpr rd::sd::double_double cdf_dd(sum_of<M1, M2> const& S, typename M1::value_type k)
     {
         using V = typename M1::value_type;
-        auto s = convolve(S, k, [&](V m) { return double(wsl::probability::cdf(S.second(), m, wsl::approximate)); });
+        auto s = convolve(S, k, [&](V m) { return double(wsl::probability::cdf(S.second(), m)); });
         auto const b = S.second().support().upper;
         if (b < std::numeric_limits<V>::max())                             // j < k − sup Y : P(Y <= k − j) = 1
         {
             V const edge = rd::saturated_difference(rd::saturated_difference(k, b), V(1));
             if (edge >= S.first().support().lower)
-                s = rd::sum(s, {double(wsl::probability::cdf(S.first(), edge, wsl::approximate)), 0.0});
+                s = rd::sum(s, {double(wsl::probability::cdf(S.first(), edge)), 0.0});
         }
         return s;
     }
@@ -487,10 +487,10 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
     constexpr rd::sd::double_double ccdf_dd(sum_of<M1, M2> const& S, typename M1::value_type k)
     {
         using V = typename M1::value_type;
-        auto s = convolve(S, k, [&](V m) { return double(wsl::probability::ccdf(S.second(), m, wsl::approximate)); });
+        auto s = convolve(S, k, [&](V m) { return double(wsl::probability::ccdf(S.second(), m)); });
         V const edge = rd::saturated_difference(k, S.second().support().lower);   // j > k − inf Y : P(Y > k − j) = 1
         if (edge < S.first().support().upper)
-            s = rd::sum(s, {double(wsl::probability::ccdf(S.first(), edge, wsl::approximate)), 0.0});
+            s = rd::sum(s, {double(wsl::probability::ccdf(S.first(), edge)), 0.0});
         return s;
     }
     constexpr double clamp01(double v) noexcept { return v < 0 ? 0.0 : v > 1 ? 1.0 : v; }
@@ -501,7 +501,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
     {
         if constexpr (sum_of<M1, M2>::has_family)
             if (S.family())
-                return wsl::probability::cdf(*S.family(), k, wsl::approximate);
+                return wsl::probability::cdf(*S.family(), k);
         auto const s = cdf_dd(S, k);
         return clamp01(s.hi + s.lo);
     }
@@ -511,7 +511,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
     {
         if constexpr (sum_of<M1, M2>::has_family)
             if (S.family())
-                return wsl::probability::ccdf(*S.family(), k, wsl::approximate);
+                return wsl::probability::ccdf(*S.family(), k);
         auto const s = ccdf_dd(S, k);
         return clamp01(s.hi + s.lo);
     }
@@ -525,7 +525,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
             throw std::domain_error("wsl::probability::quantile : p doit être dans [0, 1]");
         if constexpr (sum_of<M1, M2>::has_family && has_quantile<typename sum_of<M1, M2>::family_type>)
             if (S.family())
-                return wsl::probability::quantile(*S.family(), p, wsl::approximate);
+                return wsl::probability::quantile(*S.family(), p);
         auto const [low, high] = S.support();
         if (p == 0)
             return low;
@@ -533,14 +533,14 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::rules
             return high;
         V guess = low;
         if constexpr (has_quantile<M1> && has_quantile<M2>)
-            guess = rd::saturated_sum(wsl::probability::quantile(S.first(), p, wsl::approximate), wsl::probability::quantile(S.second(), p, wsl::approximate));
+            guess = rd::saturated_sum(wsl::probability::quantile(S.first(), p), wsl::probability::quantile(S.second(), p));
         double const q = 1.0 - p;                                          // utilisé pour p > ½ : exact
         auto const ge = [&](V k) { return p <= 0.5 ? rd::at_least(cdf_dd(S, k), p) : rd::at_most(ccdf_dd(S, k), q); };
         return rd::smallest_true(guess, low, high, ge);
     }
 }
 
-namespace wsl::inline WSL_DEFAULTS::probability
+namespace wsl::probability
 {
     // Extension du domaine des probabilités (décision 56) : les membres d'une loi, pour une
     // construction de measure_theory dont toutes les composantes sont des lois.
@@ -558,7 +558,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
             return draw(s, g, detail::rules::native_t{});
         }
         template <class S, std::uniform_random_bit_generator G>
-        constexpr auto sample(this S const& s, G& g, approximate_t)
+        constexpr auto sample(this S const& s, G& g, wsl::detail::approximate_t)
         {
             return draw(s, g, detail::rules::approximate_t_{});
         }

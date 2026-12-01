@@ -34,7 +34,7 @@
 #include <random>
 #include <stdexcept>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
     template <law_integer I = std::int64_t>
     class beta_binomial : public law_interface
@@ -151,7 +151,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 return 0;
             if (u == 1)
                 return X.n_;
-            double guess = X.mean(wsl::approximate) + sd::unfused_mul(detail::normal_quantile_guess(u), wsl::random::detail::pm::sqrt(X.variance(wsl::approximate)));
+            double guess = X.mean() + sd::unfused_mul(detail::normal_quantile_guess(u), wsl::random::detail::pm::sqrt(X.variance()));
             guess = guess < 0 ? 0 : guess > double(X.n_) ? double(X.n_) : guess;
             auto const ge = [&](I k) {
                 if (k >= X.n_)
@@ -218,7 +218,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         // F(k) si k est sous la moyenne, sinon 1 − F(k) ; 0 <= k < n.
         constexpr part distribution(I k) const noexcept
         {
-            bool const lower = double(k) < mean(wsl::approximate);
+            bool const lower = double(k) < mean();
             bool const concave = a_ >= 1 && b_ >= 1;
             I j = lower ? k : k + 1;
             auto const l = log_mass(j);

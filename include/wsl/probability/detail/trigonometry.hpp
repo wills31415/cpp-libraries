@@ -8,7 +8,7 @@
 #include <wsl/random/detail/arithmetic.hpp>
 #include <wsl/random/detail/float_math.hpp>
 
-namespace wsl::inline WSL_DEFAULTS::probability::detail
+namespace wsl::probability::detail
 {
     inline constexpr double pi_hi = 0x1.921fb54442d18p+1, pi_lo = 0x1.1a62633145c07p-53;
 

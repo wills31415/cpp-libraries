@@ -18,7 +18,7 @@
 #include <bit>
 #include <cstdint>
 
-namespace wsl::inline WSL_DEFAULTS::floating_point_arithmetic::detail
+namespace wsl::floating_point_arithmetic::detail
 {
     __extension__ typedef unsigned __int128 uint128;
 
