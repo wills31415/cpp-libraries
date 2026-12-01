@@ -27,7 +27,7 @@
 #include <bit>
 #include <cstdint>
 
-namespace wsl::inline WSL_DEFAULTS::elementary_functions::detail::accurate
+namespace wsl::elementary_functions::detail::accurate
 {
     using namespace floating_point_arithmetic::detail;
 

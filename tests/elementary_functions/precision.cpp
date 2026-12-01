@@ -104,15 +104,15 @@ namespace
     }
 }
 
-// Les étiquettes : défaut, explicites ; wsl::exact accepté par exp, exp2, expm1, log, log2,
+// Les étiquettes (décision 63) : aucune (approché) ; wsl::exact accepté par exp, exp2, expm1, log, log2,
 // log10, log1p, sin, cos, tan, atan, atan2, cbrt, hypot, pow : toutes correctement arrondies.
-static_assert(ef::exp(0.0) == 1.0 && ef::exp(0.0, wsl::approximate) == 1.0);
-static_assert(ef::exp(1.0, wsl::approximate) == 0x1.5bf0a8b145769p+1);
+static_assert(ef::exp(0.0) == 1.0 && ef::exp(0.0) == 1.0);
+static_assert(ef::exp(1.0) == 0x1.5bf0a8b145769p+1);
 static_assert(ef::exp2(10.0) == 1024.0 && ef::expm1(0x1p-60) == 0x1p-60);
 template <class... M>
 constexpr bool exp_accepts = requires { ef::exp(1.0, M{}...); };
-static_assert(exp_accepts<> && exp_accepts<wsl::approximate_t>);
-static_assert(!exp_accepts<wsl::approximate_t, wsl::exact_t>);        // deux étiquettes d'un même axe
+static_assert(exp_accepts<> && !exp_accepts<wsl::detail::approximate_t>);   // plus d'étiquette approximate
+static_assert(!exp_accepts<wsl::exact_t, wsl::exact_t>);              // au plus une étiquette
 static_assert(!exp_accepts<int>);                                     // pas une étiquette
 static_assert(exp_accepts<wsl::exact_t>);
 static_assert(ef::exp(1.0, wsl::exact) == 0x1.5bf0a8b145769p+1 && ef::exp2(-1074.0, wsl::exact) == 0x1p-1074);

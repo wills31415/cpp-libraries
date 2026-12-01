@@ -35,7 +35,7 @@
 #include <stdexcept>
 #include <utility>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
     template <law_integer I = std::int64_t>
     class hypergeometric : public law_interface
@@ -178,7 +178,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
                 auto const [v, is_f] = X.distribution(k);
                 return detail::at_least(v, is_f, u);
             };
-            return detail::smallest_true(X.mode(wsl::approximate), X.lower(), X.upper(), ge);
+            return detail::smallest_true(X.mode(), X.lower(), X.upper(), ge);
         }
 
         // Inversion depuis le mode : u comparé exactement aux sommes partielles de masses
@@ -190,7 +190,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             if (X.lower() == X.upper())
                 return X.lower();
             double const u = random::uniform_real<double>(g, wsl::exact);
-            I const m = X.mode(wsl::approximate) < X.lower() ? X.lower() : X.mode(wsl::approximate) > X.upper() ? X.upper() : X.mode(wsl::approximate);
+            I const m = X.mode() < X.lower() ? X.lower() : X.mode() > X.upper() ? X.upper() : X.mode();
             // F(m − 1) et masses vers le bas, puis vers le haut
             auto const [v, is_f] = X.distribution(m > X.lower() ? m - 1 : m);
             detail::sd::double_double f_below{0.0, 0.0};                   // F(m − 1)
@@ -290,7 +290,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         };
         constexpr part distribution(I k) const noexcept
         {
-            bool const below = k < mode(wsl::approximate);
+            bool const below = k < mode();
             I j = below ? k : k + 1;
             auto const l = log_mass(j);
             if (!(l.hi > -1500))

@@ -12,7 +12,7 @@
 
 #include <wsl/mdarray/detail/expression_base.hpp>
 
-namespace wsl::inline WSL_DEFAULTS::detail::mdarray
+namespace wsl::detail::mdarray
 {
     template <class T, class X, class Op>
     constexpr T pairwise_split(X const& x, std::size_t begin, std::size_t end, T identity, Op op);

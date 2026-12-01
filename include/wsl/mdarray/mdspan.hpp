@@ -26,7 +26,7 @@
 #    include <mdspan>
 #endif
 
-namespace wsl::inline WSL_DEFAULTS
+namespace wsl
 {
     template <class ElementType>
     struct default_accessor

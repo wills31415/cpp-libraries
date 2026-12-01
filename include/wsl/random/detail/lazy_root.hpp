@@ -21,7 +21,7 @@
 #include <limits>
 #include <type_traits>
 
-namespace wsl::inline WSL_DEFAULTS::random::detail
+namespace wsl::random::detail
 {
     // m · 2^e, exact.
     struct exact_dyadic

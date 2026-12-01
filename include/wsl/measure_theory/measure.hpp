@@ -24,7 +24,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace wsl::inline WSL_DEFAULTS::measure_theory
+namespace wsl::measure_theory
 {
     namespace detail::cpo
     {
@@ -79,9 +79,9 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
     } && std::same_as<typename reference_measure_t<M>::value_type, typename M::value_type>;
 
     template <class M>
-    concept has_density = measure<M> && requires(M const& m, typename M::value_type const& x) { measure_theory::density(m, x, approximate); };
+    concept has_density = measure<M> && requires(M const& m, typename M::value_type const& x) { measure_theory::density(m, x); };
     template <class M>
-    concept has_log_density = measure<M> && requires(M const& m, typename M::value_type const& x) { measure_theory::log_density(m, x, approximate); };
+    concept has_log_density = measure<M> && requires(M const& m, typename M::value_type const& x) { measure_theory::log_density(m, x); };
     template <class M>
     concept has_total_mass = measure<M> && requires(M const& m) { measure_theory::total_mass(m); };
 }

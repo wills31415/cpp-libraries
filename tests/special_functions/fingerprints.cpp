@@ -24,15 +24,15 @@
 #include <cstdio>
 #include <utility>
 
-namespace sp = wsl::special_functions::detail::pinned_approximate;   // fonctions figées en mode approché
+namespace sp = wsl::special_functions::detail::pinned_approximate;   // fonctions approchées (noms courts)
 
 // Refus de wsl::exact par contrainte, donc détectable (design/interfaces.md, décision 57).
 template <class M>
 concept erf_with = requires(double x) { wsl::special_functions::erf(x, M{}); };
 template <class M>
 concept exp_with = requires(double x) { wsl::elementary_functions::exp(x, M{}); };
-static_assert(erf_with<wsl::approximate_t> && !erf_with<wsl::exact_t> && exp_with<wsl::exact_t>);
-static_assert(wsl::approximate_allowed<> && wsl::approximate_allowed<wsl::approximate_t> && !wsl::approximate_allowed<wsl::exact_t>);
+static_assert(requires(double x) { wsl::special_functions::erf(x); } && !erf_with<wsl::exact_t> && exp_with<wsl::exact_t>);
+static_assert(wsl::approximate_allowed<> && !wsl::approximate_allowed<wsl::exact_t>);
 
 namespace
 {

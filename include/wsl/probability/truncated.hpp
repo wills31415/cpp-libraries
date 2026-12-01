@@ -30,7 +30,7 @@
 #include <random>
 #include <stdexcept>
 
-namespace wsl::inline WSL_DEFAULTS::probability
+namespace wsl::probability
 {
     template <real_law L>
         requires has_cdf<L> && has_ccdf<L>
@@ -48,10 +48,10 @@ namespace wsl::inline WSL_DEFAULTS::probability
             auto const [lo, up] = law_.support();
             low_ = lower > lo ? lower : lo;
             high_ = upper < up ? upper : up;
-            fa_ = wsl::probability::cdf(law_, low_, wsl::approximate);
-            sa_ = wsl::probability::ccdf(law_, low_, wsl::approximate);
-            fb_ = wsl::probability::cdf(law_, high_, wsl::approximate);
-            sb_ = wsl::probability::ccdf(law_, high_, wsl::approximate);
+            fa_ = wsl::probability::cdf(law_, low_);
+            sa_ = wsl::probability::ccdf(law_, low_);
+            fb_ = wsl::probability::cdf(law_, high_);
+            sb_ = wsl::probability::ccdf(law_, high_);
             if (fb_ <= 0.5)
                 mass_ = fb_ - fa_;
             else if (sa_ <= 0.5)
@@ -72,7 +72,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
 
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        constexpr value_type median(Mode...) const requires has_quantile<L> && has_cquantile<L> { return wsl::probability::quantile(*this, 0.5, wsl::approximate); }
+        constexpr value_type median(Mode...) const requires has_quantile<L> && has_cquantile<L> { return wsl::probability::quantile(*this, 0.5); }
 
         template <class... Mode>
             requires approximate_allowed<Mode...>
@@ -83,11 +83,11 @@ namespace wsl::inline WSL_DEFAULTS::probability
                 return static_cast<value_type>(detail::sd::opaque(double(x)));   // NaN opaque : GCC fusionnerait x + x chez l'appelant
             if (!(x >= Y.low_ && x <= Y.high_))
                 return 0;
-            return static_cast<value_type>(double(wsl::probability::pdf(Y.law_, x, wsl::approximate)) / Y.mass_);
+            return static_cast<value_type>(double(wsl::probability::pdf(Y.law_, x)) / Y.mass_);
         }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        constexpr value_type log_pdf(value_type x, Mode...) const noexcept requires requires(L const& X, value_type v) { wsl::probability::log_pdf(X, v, wsl::approximate); }
+        constexpr value_type log_pdf(value_type x, Mode...) const noexcept requires requires(L const& X, value_type v) { wsl::probability::log_pdf(X, v); }
         {
             auto const& Y = *this;
             if (!(x == x))
@@ -95,7 +95,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
             if (!(x >= Y.low_ && x <= Y.high_))
                 return -std::numeric_limits<value_type>::infinity();
             auto const lm = detail::log_precise(Y.mass_);
-            auto const l = detail::sum({double(wsl::probability::log_pdf(Y.law_, x, wsl::approximate)), 0.0}, {-lm.hi, -lm.lo});
+            auto const l = detail::sum({double(wsl::probability::log_pdf(Y.law_, x)), 0.0}, {-lm.hi, -lm.lo});
             return static_cast<value_type>(l.hi + l.lo);
         }
 
@@ -110,8 +110,8 @@ namespace wsl::inline WSL_DEFAULTS::probability
                 return 0;
             if (x >= Y.high_)
                 return 1;
-            double const f = wsl::probability::cdf(Y.law_, x, wsl::approximate);                                 // P(a <= X <= x)
-            double const d = f <= 0.5 || Y.sa_ > 0.5 ? f - Y.fa_ : Y.sa_ - double(wsl::probability::ccdf(Y.law_, x, wsl::approximate));
+            double const f = wsl::probability::cdf(Y.law_, x);                                 // P(a <= X <= x)
+            double const d = f <= 0.5 || Y.sa_ > 0.5 ? f - Y.fa_ : Y.sa_ - double(wsl::probability::ccdf(Y.law_, x));
             return clamp01(d / Y.mass_);
         }
         template <class... Mode>
@@ -125,8 +125,8 @@ namespace wsl::inline WSL_DEFAULTS::probability
                 return 1;
             if (x >= Y.high_)
                 return 0;
-            double const t = wsl::probability::ccdf(Y.law_, x, wsl::approximate);                                // P(x < X <= b)
-            double const d = t <= 0.5 || Y.fb_ > 0.5 ? t - Y.sb_ : Y.fb_ - double(wsl::probability::cdf(Y.law_, x, wsl::approximate));
+            double const t = wsl::probability::ccdf(Y.law_, x);                                // P(x < X <= b)
+            double const d = t <= 0.5 || Y.fb_ > 0.5 ? t - Y.sb_ : Y.fb_ - double(wsl::probability::cdf(Y.law_, x));
             return clamp01(d / Y.mass_);
         }
 
@@ -166,7 +166,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
         }
         template <std::uniform_random_bit_generator G>
             requires samplable<L, G>
-        constexpr value_type sample(G& g, approximate_t) const
+        constexpr value_type sample(G& g, wsl::detail::approximate_t) const
         {
             auto const& Y = *this;
             if constexpr (has_quantile<L> && has_cquantile<L>)
@@ -174,7 +174,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
                     return Y.solve(random::uniform_real<double>(g, wsl::exact), false);
             for (;;)
             {
-                value_type const x = wsl::probability::sample(Y.law_, g, wsl::approximate);
+                value_type const x = wsl::probability::sample(Y.law_, g);
                 if (x >= Y.low_ && x <= Y.high_)
                     return x;
             }
@@ -199,7 +199,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
                 return upper ? low_ : high_;
             double const p = upper ? 1.0 - t : t, q = upper ? t : 1.0 - t;   // F_T, S_T (l'un des deux exact)
             double const target_f = fa_ + fp::unfused_mul(p, mass_);
-            value_type const x = target_f <= 0.5 ? wsl::probability::quantile(law_, target_f, wsl::approximate) : wsl::probability::cquantile(law_, sb_ + fp::unfused_mul(q, mass_), wsl::approximate);
+            value_type const x = target_f <= 0.5 ? wsl::probability::quantile(law_, target_f) : wsl::probability::cquantile(law_, sb_ + fp::unfused_mul(q, mass_));
             return x < low_ ? low_ : x > high_ ? high_ : x;
         }
 

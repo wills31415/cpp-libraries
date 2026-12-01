@@ -14,8 +14,8 @@
 // quantile exp(μ + σΦ⁻¹(p)), l'exposant en double-double, un seul arrondi. Moments
 // e^{μ + σ²/2}, (e^{σ²} − 1) e^{2μ + σ²}… de même.
 //
-// Tirage (approché, bit-exact) : e^Y, Y tirée exactement (wsl::probability::laws::normal) ; wsl::approximate :
-// Y par la ziggourat.
+// Tirage (approché, bit-exact) : e^Y, Y tirée exactement (wsl::probability::laws::normal) ; variante
+// approchée (le défaut) : Y par la ziggourat.
 
 #include <wsl/probability/laws/basic.hpp>
 #include <wsl/random/detail/arithmetic.hpp>
@@ -28,7 +28,7 @@
 #include <random>
 #include <stdexcept>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
     template <law_real T = double>
     class lognormal : public law_interface
@@ -196,7 +196,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             if (!(q >= 0 && q <= 1))
                 throw std::domain_error("wsl::probability::cquantile : q doit être dans [0, 1]");
             if (q >= 0.5)
-                return wsl::probability::quantile(X, 1.0 - q, wsl::approximate);                                // 1 − q exact
+                return wsl::probability::quantile(X, 1.0 - q);                                // 1 − q exact
             if (q == 0)
                 return std::numeric_limits<T>::infinity();
             auto const [x_hi, x_lo] = detail::standard_quantile(q);         // e^{μ − σ Φ⁻¹(q)}
@@ -215,7 +215,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(wsl::random::detail::pm::exp(double(detail::native_sample(normal<double>({.mean = X.mu_, .stddev = X.sigma_}), g))));
         }
         template <std::uniform_random_bit_generator G>
-        constexpr T sample(G& g, approximate_t) const
+        constexpr T sample(G& g, wsl::detail::approximate_t) const
         {
             auto const& X = *this;
             return static_cast<T>(wsl::random::detail::pm::exp(double(X.mu_) + detail::sd::unfused_mul(double(X.sigma_), detail::ziggurat_normal(g))));

@@ -11,7 +11,7 @@
 #include <type_traits>
 #include <vector>
 
-namespace wsl::inline WSL_DEFAULTS::measure_theory::detail
+namespace wsl::measure_theory::detail
 {
     // Points de dimension N (std::array) ou lue à l'exécution (std::vector).
     template <class T, std::size_t N>

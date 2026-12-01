@@ -16,7 +16,7 @@
 #include <optional>
 #include <stdexcept>
 
-namespace wsl::inline WSL_DEFAULTS::random
+namespace wsl::random
 {
     // Rapport a/b de deux doubles, pour donner exactement une intensité ou une échelle :
     // gamma({.rate = rnd::ratio(1, 3), .shape = 2}). Un double v s'y convertit (v/1).

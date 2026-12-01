@@ -23,7 +23,7 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
   dans `design/interfaces.md` ; tout nouveau code les suit.
 - **Charte** (design/interfaces.md §6, décisions 10 à 36) : reproductibilité (10), espaces de
   noms, bibliothèques, abréviations et alias (11 à 23), modes `approximate`/`exact`, le défaut
-  étant la permission (24 à 27), registre provisoire de `wsl::`
+  étant la permission (24 à 27 ; révisées par 63), registre provisoire de `wsl::`
   (28), chemins, en-têtes sans extension, cibles, organisation du dépôt, paquet (29 à 33),
   identité du dépôt et sort des anciennes bibliothèques (34 à 36), découpage, barrières,
   mesures, processus, exactitude et lois (37 à 42), niveaux de garantie (50 : critère d'`exact`,
@@ -111,9 +111,10 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
 - Conception et mesures : `design/special.md` ; guides : `docs/<domaine>/README.md`.
 - **Un seul mode de reproductibilité** (décision 51) : à build égal, mêmes bits ; d'une
   plateforme à l'autre, même résultat à la borne d'erreur près ; mêmes bits partout en
-  `wsl::exact`. Les lois et mdarray appellent les fonctions figées en mode approché
-  (`detail::pinned_approximate` de ef et sf, `random::detail::pm`), pour ne pas basculer en
-  exact sous `WSL_EXACT` (les opérations des lois prendront les étiquettes : #50, décision 52).
+  `wsl::exact`. Une seule étiquette, `wsl::exact` ; sans étiquette, l'approché (`WSL_EXACT` et
+  `wsl::approximate` retirés, décision 63 ; `wsl::detail::approximate_t` aiguille en interne la
+  variante approchée d'un tirage). Noms courts des fonctions approchées pour le code interne :
+  `detail::pinned_approximate` de ef et sf, `random::detail::pm`.
 - **Règle d'écriture** : uniquement `+ − × ÷` (et `sqrt`, `fma` explicites), jamais de
   fonction transcendante de `<cmath>`. La fusion en fma est permise ; **un produit dont
   l'algorithme s'appuie sur la valeur arrondie** (argument direct d'une somme exacte, d'un
@@ -159,10 +160,8 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
 
 - **Sommes exactes** (décision 52) : `fpa::detail::long_accumulator` (petit superaccumulateur de
   Neal : tranches de 32 bits dans des int64, produits exacts sur les mantisses entières, un seul
-  arrondi, vers double ou float). mdarray : `sum(x, wsl::exact)`, `sum(j, wsl::exact)(…)` ; sous
-  `WSL_EXACT`, toutes les sommes de flottants sont exactes, contractions implicites comprises, par le
-  chemin général (le chemin à pas fixe en est exclu, `check_not_exact_strided_sum` le vérifie) ;
-  `prod` y exige `wsl::approximate`. Fonctions de mdarray : `name##_op<M>`, `element_functions::name<M>`
+  arrondi, vers double ou float). mdarray : `sum(x, wsl::exact)`, `sum(j, wsl::exact)(…)` ;
+  les contractions implicites sont approchées ; `prod` refuse `wsl::exact`. Fonctions de mdarray : `name##_op<M>`, `element_functions::name<M>`
   (ef/sf avec l'étiquette ; `<cmath>` approchée refuse `exact`). Coût des sommes exactes : #71.
 - **Empreintes de probability** : `check(…, exact_draws(X…))` exige l'empreinte d'un tirage exact
   dans tous les jobs (un tirage exact n'a qu'un résultat, avec ou sans fma) ; l'approché, sans fma

@@ -33,7 +33,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace wsl::inline WSL_DEFAULTS::measure_theory
+namespace wsl::measure_theory
 {
     // Mesure de Lebesgue sur la droite réelle (T : float, double, long double). Pour ℝⁿ :
     // tensor_power<n>(lebesgue).

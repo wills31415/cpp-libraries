@@ -32,7 +32,7 @@
 #include <stdexcept>
 #include <vector>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
     template <law_real T = double, std::size_t N = dynamic>
     class dirichlet : public law_interface

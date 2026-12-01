@@ -24,7 +24,7 @@
 #include <random>
 #include <stdexcept>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
     template <law_real T = double>
     class rayleigh : public law_interface

@@ -30,7 +30,7 @@
 // valeur exacte (réels paresseux partagés par toutes les expressions d'un même ω : `lazy_sum`),
 // coefficients et diviseurs exacts ; ailleurs (produits de variables, autres lois, coefficient
 // non représentable), calcul flottant sur les valeurs des variables de base, elles-mêmes
-// tirées exactement. Z(g, wsl::approximate) : calcul flottant sur des tirages rapides.
+// tirées exactement. Z(g) : calcul flottant sur des tirages rapides.
 //
 // Loi (V4) : wsl::probability::law(X) est la loi de X ; law(Z) d'une expression, une
 // expression_law : tirage de Z, moments par les cumulants (κₙ(Σ aᵢ Xᵢ) = Σ aᵢⁿ κₙ(Xᵢ),
@@ -76,7 +76,7 @@
 #include <utility>
 #include <vector>
 
-namespace wsl::inline WSL_DEFAULTS::probability
+namespace wsl::probability
 {
     template <class L>
     class variable;
@@ -174,7 +174,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
                     {
                         first = j;
                         with_index<n>(j, [&]<std::size_t J>() {
-                            std::get<J>(slots) = fast ? std::get<J>(leaf)->law()(g, wsl::approximate) : detail::native_sample(std::get<J>(leaf)->law(), g);
+                            std::get<J>(slots) = fast ? std::get<J>(leaf)->law()(g) : detail::native_sample(std::get<J>(leaf)->law(), g);
                         });
                         continue;
                     }
@@ -325,7 +325,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
 
         // Moyenne vectorielle et matrice de covariance d'une loi vectorielle.
         template <class L>
-        concept vector_mean = requires(L const& l) { double(l.mean(wsl::approximate)[std::size_t{}]); };
+        concept vector_mean = requires(L const& l) { double(l.mean()[std::size_t{}]); };
         template <class L>
         concept covariance_matrix = requires(L const& l) { double(l.covariance()[std::size_t{}, std::size_t{}]); };
 
@@ -377,9 +377,9 @@ namespace wsl::inline WSL_DEFAULTS::probability
             {
                 double m = 0, v = 0;
                 if constexpr (has_mean<typename N::law_type>)
-                    m = double(node.law().mean(wsl::approximate));
+                    m = double(node.law().mean());
                 if constexpr (has_variance<typename N::law_type>)
-                    v = double(node.law().variance(wsl::approximate));
+                    v = double(node.law().variance());
                 out.terms.push_back({node.id(), scalar_term, scale, m, v, {}});
             }
             else if constexpr (requires { node.value; })
@@ -391,7 +391,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
                 double m = 0;
                 std::vector<double> row;
                 if constexpr (vector_mean<typename std::remove_cvref_t<decltype(x)>::law_type>)
-                    m = double(x.law().mean(wsl::approximate)[i]);
+                    m = double(x.law().mean()[i]);
                 if constexpr (covariance_matrix<typename std::remove_cvref_t<decltype(x)>::law_type>)
                 {
                     auto const c = x.law().covariance();
@@ -826,8 +826,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
             return expression<detail::component_op, variable>(detail::component_op{i}, *this);
         }
 
-        // Tirage dans le mode des étiquettes : approché par défaut, exact sur wsl::exact (décisions
-        // 24 à 27).
+        // Tirage : approché sans étiquette, exact sur wsl::exact (décision 63).
         template <std::uniform_random_bit_generator G, class... M>
             requires mode_set<M...>
         constexpr value_type operator()(G& g, M... m) const
@@ -864,9 +863,9 @@ namespace wsl::inline WSL_DEFAULTS::probability
         constexpr Op const& operation() const noexcept { return op_; }
         constexpr std::tuple<A...> const& arguments() const noexcept { return args_; }
 
-        // Un ω neuf, dans le mode des étiquettes (décisions 24 à 27). wsl::exact : chaque variable
-        // de base tirée une fois, exactement (exact pour une combinaison affine) ; approché, le
-        // défaut : calcul flottant sur des tirages approchés.
+        // Un ω neuf, (décision 63). wsl::exact : chaque variable
+        // de base tirée une fois, exactement (exact pour une combinaison affine) ; approché, sans
+        // étiquette : calcul flottant sur des tirages approchés.
         template <std::uniform_random_bit_generator G, class... M>
             requires mode_set<M...>
         constexpr value_type operator()(G& g, M...) const
@@ -1198,7 +1197,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
         void collect_shape(M const& n, double scale, std::vector<shape_term>& raw)
         {
             if constexpr (requires { typename M::law_type; })
-                raw.emplace_back(n.id(), scale, double(n.law().variance(wsl::approximate)), double(n.law().skewness(wsl::approximate)), double(n.law().excess_kurtosis(wsl::approximate)));
+                raw.emplace_back(n.id(), scale, double(n.law().variance()), double(n.law().skewness()), double(n.law().excess_kurtosis()));
             else if constexpr (requires { n.value; })
                 return;
             else
@@ -1304,27 +1303,27 @@ namespace wsl::inline WSL_DEFAULTS::probability
         // Fonctions de la loi : celles de la famille ; NaN sans identité (règle 3b).
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        value_type pdf(value_type x, Mode...) const requires has_family { return family_ ? family_->pdf(x, wsl::approximate) : nan(); }
+        value_type pdf(value_type x, Mode...) const requires has_family { return family_ ? family_->pdf(x) : nan(); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        value_type log_pdf(value_type x, Mode...) const requires has_family { return family_ ? family_->log_pdf(x, wsl::approximate) : nan(); }
+        value_type log_pdf(value_type x, Mode...) const requires has_family { return family_ ? family_->log_pdf(x) : nan(); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        value_type cdf(value_type x, Mode...) const requires has_family { return family_ ? family_->cdf(x, wsl::approximate) : nan(); }
+        value_type cdf(value_type x, Mode...) const requires has_family { return family_ ? family_->cdf(x) : nan(); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        value_type ccdf(value_type x, Mode...) const requires has_family { return family_ ? family_->ccdf(x, wsl::approximate) : nan(); }
+        value_type ccdf(value_type x, Mode...) const requires has_family { return family_ ? family_->ccdf(x) : nan(); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        value_type quantile(double p, Mode...) const requires has_family { return family_ ? family_->quantile(p, wsl::approximate) : nan(); }
+        value_type quantile(double p, Mode...) const requires has_family { return family_ ? family_->quantile(p) : nan(); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        value_type cquantile(double q, Mode...) const requires has_family { return family_ ? family_->cquantile(q, wsl::approximate) : nan(); }
+        value_type cquantile(double q, Mode...) const requires has_family { return family_ ? family_->cquantile(q) : nan(); }
 
         template <std::uniform_random_bit_generator G>
         value_type sample(G& g) const { return z_(g, wsl::exact); }          // le tirage natif de l'expression
         template <std::uniform_random_bit_generator G>
-        value_type sample(G& g, approximate_t) const { return z_(g, wsl::approximate); }
+        value_type sample(G& g, wsl::detail::approximate_t) const { return z_(g); }
 
     private:
         static constexpr value_type nan() noexcept { return std::numeric_limits<value_type>::quiet_NaN(); }
@@ -1437,7 +1436,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
         double k_survival(L const& law, double k, double lo, double hi)
         {
             using T = typename L::value_type;
-            return k < lo ? 1.0 : k >= hi ? 0.0 : double(law.ccdf(static_cast<T>(k), wsl::approximate));
+            return k < lo ? 1.0 : k >= hi ? 0.0 : double(law.ccdf(static_cast<T>(k)));
         }
 
         // P(X R c) par la loi de X (masse comprise pour une loi discrète).
@@ -1454,7 +1453,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
                         return nan;
                     double const lo = double(law.support().lower), hi = double(law.support().upper);
                     auto const at = [&](double k) { return static_cast<T>(k < lo ? lo - 1 : k > hi ? hi : k); };
-                    auto const cdf_at = [&](double k) { return k < lo ? 0.0 : k >= hi ? 1.0 : double(law.cdf(at(k), wsl::approximate)); };     // P(X <= k)
+                    auto const cdf_at = [&](double k) { return k < lo ? 0.0 : k >= hi ? 1.0 : double(law.cdf(at(k))); };     // P(X <= k)
                     double const fl = std::floor(c), ce = std::ceil(c);
                     switch (r)
                     {
@@ -1462,8 +1461,8 @@ namespace wsl::inline WSL_DEFAULTS::probability
                     case relation::less: return cdf_at(ce - 1);
                     case relation::greater: return k_survival(law, fl, lo, hi);
                     case relation::greater_equal: return k_survival(law, ce - 1, lo, hi);
-                    case relation::equal: return fl == c && c >= lo && c <= hi ? double(law.pmf(static_cast<T>(c), wsl::approximate)) : 0.0;
-                    default: return fl == c && c >= lo && c <= hi ? 1.0 - double(law.pmf(static_cast<T>(c), wsl::approximate)) : 1.0;
+                    case relation::equal: return fl == c && c >= lo && c <= hi ? double(law.pmf(static_cast<T>(c))) : 0.0;
+                    default: return fl == c && c >= lo && c <= hi ? 1.0 - double(law.pmf(static_cast<T>(c))) : 1.0;
                     }
                 }
                 else
@@ -1474,9 +1473,9 @@ namespace wsl::inline WSL_DEFAULTS::probability
                 switch (r)
                 {
                 case relation::less:
-                case relation::less_equal: return double(law.cdf(static_cast<T>(c), wsl::approximate));
+                case relation::less_equal: return double(law.cdf(static_cast<T>(c)));
                 case relation::greater:
-                case relation::greater_equal: return double(law.ccdf(static_cast<T>(c), wsl::approximate));
+                case relation::greater_equal: return double(law.ccdf(static_cast<T>(c)));
                 case relation::equal: return c == c ? 0.0 : nan;
                 default: return c == c ? 1.0 : nan;
                 }
@@ -1515,7 +1514,7 @@ namespace wsl::inline WSL_DEFAULTS::probability
             if constexpr (requires { typename N::law_type; })                // variable indicatrice de base
             {
                 if constexpr (has_pmf<typename N::law_type>)
-                    return double(node.law().pmf(true, wsl::approximate));
+                    return double(node.law().pmf(true));
                 else
                     return nan;
             }
@@ -1612,16 +1611,16 @@ namespace wsl::inline WSL_DEFAULTS::probability
         // Z (loi tronquée) ; NaN sinon.
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        value_type cdf(value_type x, Mode...) const requires known { return call([&](auto const& l) { return l.cdf(x, wsl::approximate); }); }
+        value_type cdf(value_type x, Mode...) const requires known { return call([&](auto const& l) { return l.cdf(x); }); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        value_type ccdf(value_type x, Mode...) const requires known { return call([&](auto const& l) { return l.ccdf(x, wsl::approximate); }); }
+        value_type ccdf(value_type x, Mode...) const requires known { return call([&](auto const& l) { return l.ccdf(x); }); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        value_type pdf(value_type x, Mode...) const requires known { return call([&](auto const& l) { return l.pdf(x, wsl::approximate); }); }
+        value_type pdf(value_type x, Mode...) const requires known { return call([&](auto const& l) { return l.pdf(x); }); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        value_type quantile(double p, Mode...) const requires known { return call([&](auto const& l) { return l.quantile(p, wsl::approximate); }); }
+        value_type quantile(double p, Mode...) const requires known { return call([&](auto const& l) { return l.quantile(p); }); }
 
         template <std::uniform_random_bit_generator G>
         value_type sample(G& g) const

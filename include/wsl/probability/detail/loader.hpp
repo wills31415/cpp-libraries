@@ -9,7 +9,7 @@
 #include <wsl/random/detail/arithmetic.hpp>
 #include <wsl/special_functions/detail/loader.hpp>
 
-namespace wsl::inline WSL_DEFAULTS::probability::detail
+namespace wsl::probability::detail
 {
     namespace sd = random::detail::sd;
     namespace xd = random::detail::xd;

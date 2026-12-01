@@ -21,13 +21,13 @@
 #include <wsl/elementary_functions/detail/pinned_approximate.hpp>
 
 // Couches du dessous : primitives flottantes et fonctions élémentaires.
-namespace wsl::inline WSL_DEFAULTS::special_functions::detail
+namespace wsl::special_functions::detail
 {
     using namespace floating_point_arithmetic::detail;
     using namespace elementary_functions::detail;
 }
-// Fonctions élémentaires figées en mode approché (pas de bascule sous WSL_EXACT).
-namespace wsl::inline WSL_DEFAULTS::special_functions::detail::extended
+// Fonctions élémentaires approchées (noms courts).
+namespace wsl::special_functions::detail::extended
 {
     using elementary_functions::detail::pinned_approximate::sqrt;
     using elementary_functions::detail::pinned_approximate::cbrt;
@@ -47,7 +47,7 @@ namespace wsl::inline WSL_DEFAULTS::special_functions::detail::extended
     using elementary_functions::detail::pinned_approximate::atan2;
 }
 
-namespace wsl::inline WSL_DEFAULTS::special_functions::detail::extended
+namespace wsl::special_functions::detail::extended
 {
     // δ(y) = lgamma(y) − [(y − 1/2) log y − y + log(2π)/2], y > 0 (la même
     // quantité que ci-dessus, écrite avec lgamma(y) = lgamma(y + 1) − log y).
@@ -236,7 +236,7 @@ namespace wsl::inline WSL_DEFAULTS::special_functions::detail::extended
             s += 1;
         }
         double const z = 1 / (s * s);
-        return shift + ((wsl::elementary_functions::log(s, wsl::approximate) - 0.5 / s)
+        return shift + ((wsl::elementary_functions::log(s) - 0.5 / s)
                         - z * (1.0 / 12 - z * (1.0 / 120 - z * (1.0 / 252))));
     }
 

@@ -42,12 +42,12 @@
 #include <random>
 #include <stdexcept>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
 }
 
 // Outils internes : dans wsl::probability::detail (un seul « detail » visible depuis probability).
-namespace wsl::inline WSL_DEFAULTS::probability::detail
+namespace wsl::probability::detail
 {
         // −δ(ν) − bd0(ν, t), ν > 0, t > 0 à l'échelle (au-delà des doubles s'il le
         // faut : bd0 est homogène de degré 1).
@@ -97,7 +97,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         }
 }
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
 
     template <law_real T = double>
@@ -324,7 +324,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             if (!(q >= 0 && q <= 1))
                 throw std::domain_error("wsl::probability::cquantile : q doit être dans [0, 1]");
             if (q >= 0.5)
-                return wsl::probability::quantile(X, 1.0 - q, wsl::approximate);                                // 1 − q exact
+                return wsl::probability::quantile(X, 1.0 - q);                                // 1 − q exact
             namespace fp = detail::sd;
             if (q == 0)
                 return std::numeric_limits<T>::infinity();

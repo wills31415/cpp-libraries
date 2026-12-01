@@ -31,7 +31,7 @@
 #include <random>
 #include <stdexcept>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
     template <law_real T = double>
     class rice : public law_interface
@@ -69,7 +69,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr T mean(Mode...) const noexcept
         {
             if (nu_ == 0)
-                return rayleigh_.mean(wsl::approximate);
+                return rayleigh_.mean();
             auto const m = reduced_mean();
             return static_cast<T>(detail::rounded(detail::normalized(m.hi, m.lo) * detail::normalized(double(sigma_), 0.0)));
         }
@@ -78,20 +78,20 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr T variance(Mode...) const noexcept
         {
             if (nu_ == 0)
-                return rayleigh_.variance(wsl::approximate);
+                return rayleigh_.variance();
             auto const v = reduced_variance();
             return static_cast<T>(detail::rounded(detail::normalized(v.hi, v.lo) * detail::normalized(double(sigma_), 0.0) * detail::normalized(double(sigma_), 0.0)));
         }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        constexpr T median(Mode...) const noexcept { return quantile(0.5, wsl::approximate); }
+        constexpr T median(Mode...) const noexcept { return quantile(0.5); }
 
         template <class... Mode>
             requires approximate_allowed<Mode...>
         constexpr T pdf(T x, Mode...) const noexcept
         {
             if (nu_ == 0)
-                return rayleigh_.pdf(x, wsl::approximate);
+                return rayleigh_.pdf(x);
             double const v = x;
             if (!(v > 0))
                 return v == v ? T(0) : x;
@@ -105,7 +105,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr T log_pdf(T x, Mode...) const noexcept
         {
             if (nu_ == 0)
-                return rayleigh_.log_pdf(x, wsl::approximate);
+                return rayleigh_.log_pdf(x);
             double const v = x;
             if (!(v > 0))
                 return v == v ? -std::numeric_limits<T>::infinity() : x;
@@ -116,16 +116,16 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        constexpr T cdf(T x, Mode...) const noexcept { return nu_ == 0 ? rayleigh_.cdf(x, wsl::approximate) : tail(x, false); }
+        constexpr T cdf(T x, Mode...) const noexcept { return nu_ == 0 ? rayleigh_.cdf(x) : tail(x, false); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        constexpr T ccdf(T x, Mode...) const noexcept { return nu_ == 0 ? rayleigh_.ccdf(x, wsl::approximate) : tail(x, true); }
+        constexpr T ccdf(T x, Mode...) const noexcept { return nu_ == 0 ? rayleigh_.ccdf(x) : tail(x, true); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        constexpr T quantile(double p, Mode...) const { return nu_ == 0 ? rayleigh_.quantile(p, wsl::approximate) : inverse(p, false); }
+        constexpr T quantile(double p, Mode...) const { return nu_ == 0 ? rayleigh_.quantile(p) : inverse(p, false); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        constexpr T cquantile(double q, Mode...) const { return nu_ == 0 ? rayleigh_.cquantile(q, wsl::approximate) : inverse(q, true); }
+        constexpr T cquantile(double q, Mode...) const { return nu_ == 0 ? rayleigh_.cquantile(q) : inverse(q, true); }
 
         template <std::uniform_random_bit_generator G>
         constexpr T sample(G& g) const
@@ -136,11 +136,11 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             return static_cast<T>(wsl::random::detail::pm::hypot(a, b));
         }
         template <std::uniform_random_bit_generator G>
-        constexpr T sample(G& g, approximate_t) const
+        constexpr T sample(G& g, wsl::detail::approximate_t) const
         {
             auto const& X = *this;
-            double const a = normal<double>({.mean = double(X.nu_), .stddev = double(X.sigma_)})(g, wsl::approximate);
-            double const b = normal<double>({.mean = 0.0, .stddev = double(X.sigma_)})(g, wsl::approximate);
+            double const a = normal<double>({.mean = double(X.nu_), .stddev = double(X.sigma_)})(g);
+            double const b = normal<double>({.mean = 0.0, .stddev = double(X.sigma_)})(g);
             return static_cast<T>(wsl::random::detail::pm::hypot(a, b));
         }
 

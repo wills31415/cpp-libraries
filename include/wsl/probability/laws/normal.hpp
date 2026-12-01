@@ -12,7 +12,7 @@
 //
 // Tirage exact : |Z| tirée exactement (rejet exponentiel décidé en arithmétique
 // d'intervalles sur des réels paresseux, voir detail/lazy.hpp), signe uniforme,
-// puis l'arrondi correct de μ + σ Z. Tirage rapide (wsl::approximate) : ziggourat.
+// puis l'arrondi correct de μ + σ Z. Tirage rapide () : ziggourat.
 //
 // Densité, répartition, survie, quantile : z en double-double, erfc et son
 // développement au premier ordre pour l'argument double-double, un seul arrondi
@@ -37,12 +37,12 @@
 #include <random>
 #include <stdexcept>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
 }
 
 // Outils internes : dans wsl::probability::detail (un seul « detail » visible depuis probability).
-namespace wsl::inline WSL_DEFAULTS::probability::detail
+namespace wsl::probability::detail
 {
         // Ziggourat de Marsaglia et Tsang (2000), 256 couches : un mot de 64 bits
         // donne la couche (8 bits), le signe (1 bit) et l'abscisse (53 bits) ; la
@@ -77,7 +77,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         }
 }
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
 
     template <law_real T = double>
@@ -263,7 +263,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             if (!(q >= 0 && q <= 1))
                 throw std::domain_error("wsl::probability::cquantile : q doit être dans [0, 1]");
             if (q >= 0.5)
-                return wsl::probability::quantile(X, 1.0 - q, wsl::approximate);                                // 1 − q exact
+                return wsl::probability::quantile(X, 1.0 - q);                                // 1 − q exact
             if (q == 0)
                 return std::numeric_limits<T>::infinity();
             auto const [x_hi, x_lo] = detail::standard_quantile(q);         // μ − σ Φ⁻¹(q)
@@ -283,7 +283,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         // Ziggourat (approché, bit-exact) : μ + σ Z, deux arrondis (σ arrondi s'il n'est pas un double).
         template <std::uniform_random_bit_generator G>
-        constexpr T sample(G& g, approximate_t) const
+        constexpr T sample(G& g, wsl::detail::approximate_t) const
         {
             auto const& X = *this;
             return static_cast<T>(double(X.mean_) + detail::sd::unfused_mul(double(X.stddev()), detail::ziggurat_normal(g)));
@@ -296,11 +296,11 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr normal pushforward(measure_theory::affine_map f) const
         {
             detail::scaled const a2 = detail::normalized(detail::magnitude(f.scale), 0.0) * detail::normalized(detail::magnitude(f.scale), 0.0);
-            return normal(static_cast<T>(detail::linear(f.scale, double(mean(wsl::approximate)), f.shift)), a2 * exact_variance());
+            return normal(static_cast<T>(detail::linear(f.scale, double(mean()), f.shift)), a2 * exact_variance());
         }
         friend constexpr normal convolution(normal const& X, normal const& Y)
         {
-            return normal(static_cast<T>(double(X.mean(wsl::approximate)) + double(Y.mean(wsl::approximate))), detail::add_scaled(X.exact_variance(), Y.exact_variance()));
+            return normal(static_cast<T>(double(X.mean()) + double(Y.mean())), detail::add_scaled(X.exact_variance(), Y.exact_variance()));
         }
 
         friend constexpr bool operator==(normal const& a, normal const& b) noexcept

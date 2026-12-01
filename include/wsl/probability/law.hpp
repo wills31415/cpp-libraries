@@ -22,7 +22,7 @@
 // Toutes s'appellent par les objets-fonctions de wsl::random — X.pdf(x),
 // wsl::probability::mean(X), X(g) —, qui prennent le membre de la loi
 // (X.pdf(x), X.mean(), X.sample(g)) ou, à défaut, une fonction libre trouvée par ADL (lois
-// tierces). Les lois qui héritent de law_interface ont en plus X(g), X(g, wsl::approximate),
+// tierces). Les lois qui héritent de law_interface ont en plus X(g), X(g),
 // X(n, g), X.density(x).
 //
 // Ce qui n'existe pas mathématiquement — l'espérance d'une loi de Cauchy — ou
@@ -38,7 +38,7 @@
 #include <utility>
 #include <vector>
 
-namespace wsl::inline WSL_DEFAULTS::probability
+namespace wsl::probability
 {
     enum class exactness
     {
@@ -46,8 +46,8 @@ namespace wsl::inline WSL_DEFAULTS::probability
         approximate     // algorithme classique, erreur documentée ; toujours bit-exact
     };
 
-    // Plus d'étiquette fast : le tirage approché est le défaut, wsl::exact demande le tirage exact
-    // (design/interfaces.md, décisions 24 à 27).
+    // Le tirage approché est le défaut, wsl::exact demande le tirage exact (design/interfaces.md,
+    // décision 63).
 
     // Intervalle fermé [lower, upper] (bornes éventuellement infinies).
     template <class T>
@@ -154,10 +154,10 @@ namespace wsl::inline WSL_DEFAULTS::probability
             }
         };
 
-        // sample(X, g, M...) : le tirage dans le mode des étiquettes (décisions 24 à 27).
-        // Approché par défaut : la variante approchée de la loi (law.sample(g, approximate)) si
+        // sample(X, g, M...) : le tirage, approché ou exact (décision 63).
+        // Approché par défaut : la variante approchée de la loi (law.sample(g, wsl::detail::approximate_t{})) si
         // elle en a une, sinon son tirage natif ; exact sur wsl::exact : le tirage natif, refusé à
-        // la compilation pour une loi sans tirage exact (décision 25).
+        // la compilation pour une loi sans tirage exact.
         // Reproductibilité : décision 51 (exact : mêmes bits partout).
         struct sample_fn;
     }
@@ -177,13 +177,13 @@ namespace wsl::inline WSL_DEFAULTS::probability
                 {
                     static_assert(L::sampling == exactness::exact,
                                   "wsl::probability : cette loi n'a pas de tirage exact (wsl::exact refusé, "
-                                  "design/interfaces.md, décision 25)");
+                                  "design/interfaces.md, décision 63)");
                     return native_sample_fn{}(law, g);
                 }
-                else if constexpr (requires { law.sample(g, approximate); })
-                    return law.sample(g, approximate);
-                else if constexpr (requires { sample(law, g, approximate); })
-                    return sample(law, g, approximate);
+                else if constexpr (requires { law.sample(g, wsl::detail::approximate_t{}); })
+                    return law.sample(g, wsl::detail::approximate_t{});
+                else if constexpr (requires { sample(law, g, wsl::detail::approximate_t{}); })
+                    return sample(law, g, wsl::detail::approximate_t{});
                 else
                     return native_sample_fn{}(law, g);
             }
@@ -272,26 +272,26 @@ namespace wsl::inline WSL_DEFAULTS::probability
     template <class L>
     concept scale_closed = real_law<L> && measure_theory::detail::conditionally_pushforward_closed<L, measure_theory::affine_map>;
 
-    // Constantes et opérations : la capacité, testée en approché (quel que soit le défaut du projet).
-    template <class L> concept has_mean = requires(L const& law) { wsl::probability::mean(law, approximate); };
-    template <class L> concept has_variance = requires(L const& law) { wsl::probability::variance(law, approximate); };
-    template <class L> concept has_skewness = requires(L const& law) { wsl::probability::skewness(law, approximate); };
-    template <class L> concept has_excess_kurtosis = requires(L const& law) { wsl::probability::excess_kurtosis(law, approximate); };
-    template <class L> concept has_entropy = requires(L const& law) { wsl::probability::entropy(law, approximate); };
-    template <class L> concept has_median = requires(L const& law) { wsl::probability::median(law, approximate); };
-    template <class L> concept has_mode = requires(L const& law) { wsl::probability::mode(law, approximate); };
+    // Constantes et opérations : la capacité, testée en approché.
+    template <class L> concept has_mean = requires(L const& law) { wsl::probability::mean(law); };
+    template <class L> concept has_variance = requires(L const& law) { wsl::probability::variance(law); };
+    template <class L> concept has_skewness = requires(L const& law) { wsl::probability::skewness(law); };
+    template <class L> concept has_excess_kurtosis = requires(L const& law) { wsl::probability::excess_kurtosis(law); };
+    template <class L> concept has_entropy = requires(L const& law) { wsl::probability::entropy(law); };
+    template <class L> concept has_median = requires(L const& law) { wsl::probability::median(law); };
+    template <class L> concept has_mode = requires(L const& law) { wsl::probability::mode(law); };
 
     // Opérations.
-    template <class L> concept has_pdf = requires(L const& law, typename L::value_type x) { wsl::probability::pdf(law, x, approximate); };
-    template <class L> concept has_pmf = requires(L const& law, typename L::value_type x) { wsl::probability::pmf(law, x, approximate); };
-    template <class L> concept has_density = requires(L const& law, typename L::value_type x) { wsl::probability::density(law, x, approximate); };
-    template <class L> concept has_cdf = requires(L const& law, typename L::value_type x) { wsl::probability::cdf(law, x, approximate); };
-    template <class L> concept has_ccdf = requires(L const& law, typename L::value_type x) { wsl::probability::ccdf(law, x, approximate); };
-    template <class L> concept has_quantile = requires(L const& law) { wsl::probability::quantile(law, 0.5, approximate); };
-    template <class L> concept has_cquantile = requires(L const& law) { wsl::probability::cquantile(law, 0.5, approximate); };
+    template <class L> concept has_pdf = requires(L const& law, typename L::value_type x) { wsl::probability::pdf(law, x); };
+    template <class L> concept has_pmf = requires(L const& law, typename L::value_type x) { wsl::probability::pmf(law, x); };
+    template <class L> concept has_density = requires(L const& law, typename L::value_type x) { wsl::probability::density(law, x); };
+    template <class L> concept has_cdf = requires(L const& law, typename L::value_type x) { wsl::probability::cdf(law, x); };
+    template <class L> concept has_ccdf = requires(L const& law, typename L::value_type x) { wsl::probability::ccdf(law, x); };
+    template <class L> concept has_quantile = requires(L const& law) { wsl::probability::quantile(law, 0.5); };
+    template <class L> concept has_cquantile = requires(L const& law) { wsl::probability::cquantile(law, 0.5); };
 
     template <class L, class G>
-    concept samplable = std::uniform_random_bit_generator<G> && requires(L const& law, G& g) { wsl::probability::sample(law, g, approximate); };
+    concept samplable = std::uniform_random_bit_generator<G> && requires(L const& law, G& g) { wsl::probability::sample(law, g); };
 
     // Mesure de référence : meas::reference_measure(X), meas::reference_measure_t<L>
     // (design/interfaces.md, décision 55) ; déduite par law_interface, sinon déclarée par la loi.
@@ -351,13 +351,13 @@ namespace wsl::inline WSL_DEFAULTS::probability
         // simplexe, des matrices…), la loi déclare la sienne : une densité n'a de sens que par
         // rapport à une mesure dite.
         template <class Self>
-            requires requires(Self const& self, typename Self::value_type const& x) { self.pmf(x, approximate); }
+            requires requires(Self const& self, typename Self::value_type const& x) { self.pmf(x); }
                      || (std::is_floating_point_v<typename Self::value_type>
-                         && requires(Self const& self, typename Self::value_type const& x) { self.pdf(x, approximate); })
+                         && requires(Self const& self, typename Self::value_type const& x) { self.pdf(x); })
         constexpr auto reference_measure(this Self const&) noexcept
         {
             using V = typename Self::value_type;
-            if constexpr (requires(Self const& self, V const& x) { self.pmf(x, approximate); })
+            if constexpr (requires(Self const& self, V const& x) { self.pmf(x); })
                 return measure_theory::counting_measure<V>{};
             else
                 return measure_theory::lebesgue_measure<V>{};

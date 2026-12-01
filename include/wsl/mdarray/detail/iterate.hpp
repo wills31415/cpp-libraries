@@ -10,7 +10,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace wsl::inline WSL_DEFAULTS::detail::mdarray
+namespace wsl::detail::mdarray
 {
     // f(i₀, i₁, …) pour chaque position de e ; s'arrête et rend faux dès que f
     // rend faux (f peut aussi rendre void).

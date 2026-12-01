@@ -7,7 +7,7 @@
 // Chaque valeur est l'arrondi correct de la valeur exacte ; les paires
 // (hi, lo) sont des double-double : hi + lo vaut la valeur à 2^-106 près.
 
-namespace wsl::inline WSL_DEFAULTS::elementary_functions::detail
+namespace wsl::elementary_functions::detail
 {
     inline constexpr int exp_table_bits = 7;
     inline constexpr double exp_inv_ln2_n = 0x1.71547652b82fep+7;   // N / ln 2

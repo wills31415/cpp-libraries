@@ -14,6 +14,6 @@ double f(double x)
 #elif CASE == 2
     return sf::lgamma(1.0 + x, wsl::exact);
 #else
-    return sf::erf(x, wsl::approximate) + sf::lgamma(x);
+    return sf::erf(x) + sf::lgamma(x);
 #endif
 }

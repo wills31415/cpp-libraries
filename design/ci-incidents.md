@@ -50,6 +50,17 @@ Comportement :
 - Le résumé d'un job avertit quand un test dépasse la moitié de son délai : relever son
   `// Délai :` et consigner l'événement ici.
 
+## 2026-12-01 — `git fetch` local bloqué après une fusion
+
+- **Où** : poste local, `git pull` sur `main` juste après la fusion de #112.
+- **Symptôme** : `git fetch --update-head-ok -q` sans progrès ni erreur pendant plus de deux
+  minutes ; relancé, il a abouti aussitôt.
+- **Cause** : inconnue (connexion HTTPS vers GitHub restée ouverte sans données).
+- **Action** : relancer avec `-c http.lowSpeedLimit=1000 -c http.lowSpeedTime=20`, qui abandonne
+  une connexion figée au lieu d'attendre ; à reprendre dans `tools/clean_branches.sh` si
+  l'incident revient.
+- **État** : gardé.
+
 ## 2026-11-30 — avertissement de setup-uv : cache jamais invalidé
 
 - **Où** : tous les jobs qui installent uv (Release, Sanitizers, FMA, Références), depuis

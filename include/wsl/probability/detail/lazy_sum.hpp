@@ -42,7 +42,7 @@
 #include <utility>
 #include <vector>
 
-namespace wsl::inline WSL_DEFAULTS::probability::detail
+namespace wsl::probability::detail
 {
     // ±m 2^e exactement.
     struct dyadic_value
@@ -143,7 +143,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         dyadic_value c = to_dyadic(root ? 1.0 : double(X.stddev()));
         if (negative)
             c = -c;
-        return {to_dyadic(double(X.mean(wsl::approximate))), c, 1.0, std::move(v), root, X.exact_variance()};
+        return {to_dyadic(double(X.mean())), c, 1.0, std::move(v), root, X.exact_variance()};
     }
     template <class T, class G>
     constexpr lazy_draw lazy_sample(laws::exponential<T> const& X, G& g)

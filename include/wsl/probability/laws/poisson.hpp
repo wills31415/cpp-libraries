@@ -30,7 +30,7 @@
 #include <random>
 #include <stdexcept>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
     template <law_integer I = std::int64_t>
     class poisson : public law_interface
@@ -209,7 +209,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         }
 
         // Identité de l'algèbre (décision 56) : P(μ₁) ∗ P(μ₂) = P(μ₁ + μ₂).
-        friend constexpr poisson convolution(poisson const& X, poisson const& Y) { return poisson({.mean = X.mean(wsl::approximate) + Y.mean(wsl::approximate)}); }
+        friend constexpr poisson convolution(poisson const& X, poisson const& Y) { return poisson({.mean = X.mean() + Y.mean()}); }
 
         friend constexpr bool operator==(poisson const& a, poisson const& b) noexcept { return a.mu_ == b.mu_; }
 

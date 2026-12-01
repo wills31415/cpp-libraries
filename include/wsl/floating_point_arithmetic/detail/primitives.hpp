@@ -41,7 +41,7 @@
 static_assert(std::numeric_limits<double>::is_iec559 && std::numeric_limits<float>::is_iec559,
               "wsl::floating_point_arithmetic : float et double doivent être les formats binary32 et binary64 d'IEEE 754");
 
-namespace wsl::inline WSL_DEFAULTS::floating_point_arithmetic::detail
+namespace wsl::floating_point_arithmetic::detail
 {
     // Rend la valeur opaque pour l'optimiseur : rien ne peut être fusionné à
     // travers. Sans effet en évaluation constante, qui ne fusionne jamais.

@@ -47,7 +47,7 @@
 #include <utility>
 #include <vector>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
     using edge_list = std::vector<std::pair<std::size_t, std::size_t>>;
 
@@ -64,7 +64,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 }
 
 // Outils internes : dans wsl::probability::detail (un seul « detail » visible depuis probability).
-namespace wsl::inline WSL_DEFAULTS::probability::detail
+namespace wsl::probability::detail
 {
         // u < v, croissantes, sur n sommets.
         constexpr bool is_edge_list(edge_list const& e, std::size_t n) noexcept
@@ -123,7 +123,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         }
 }
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
 
     class erdos_renyi : public law_interface
@@ -234,7 +234,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr double log_pmf(edge_list const& e, Mode...) const noexcept
         {
             auto const& G = *this;
-            return e.size() == G.m_ && detail::is_edge_list(e, G.n_) ? -G.entropy(wsl::approximate) : -std::numeric_limits<double>::infinity();
+            return e.size() == G.m_ && detail::is_edge_list(e, G.n_) ? -G.entropy() : -std::numeric_limits<double>::infinity();
         }
         template <class... Mode>
             requires approximate_allowed<Mode...>
@@ -429,7 +429,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        constexpr double log_pmf(edge_list const& e, Mode...) const { auto const& T = *this; return detail::is_tree(e, T.n_) ? -T.entropy(wsl::approximate) : -std::numeric_limits<double>::infinity(); }
+        constexpr double log_pmf(edge_list const& e, Mode...) const { auto const& T = *this; return detail::is_tree(e, T.n_) ? -T.entropy() : -std::numeric_limits<double>::infinity(); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
         constexpr double pmf(edge_list const& e, Mode...) const
@@ -513,7 +513,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        constexpr double log_pmf(binary_tree const& t, Mode...) const { auto const& T = *this; return T.valid(t) ? -T.entropy(wsl::approximate) : -std::numeric_limits<double>::infinity(); }
+        constexpr double log_pmf(binary_tree const& t, Mode...) const { auto const& T = *this; return T.valid(t) ? -T.entropy() : -std::numeric_limits<double>::infinity(); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
         constexpr double pmf(binary_tree const& t, Mode...) const

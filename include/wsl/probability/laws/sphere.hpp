@@ -30,12 +30,12 @@
 #include <random>
 #include <stdexcept>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
 }
 
 // Outils internes : dans wsl::probability::detail (un seul « detail » visible depuis probability).
-namespace wsl::inline WSL_DEFAULTS::probability::detail
+namespace wsl::probability::detail
 {
         // log |Sⁿ⁻¹| = log 2 + (n/2) log π − lgamma(n/2), en double-double.
         constexpr sd::double_double log_sphere_area(std::size_t n) noexcept
@@ -82,7 +82,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         }
 }
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
 
     template <law_real T = double, std::size_t N = dynamic>
@@ -152,7 +152,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             auto const& S = *this;
             if (!S.on_sphere(x))
                 return -std::numeric_limits<double>::infinity();
-            return -S.entropy(wsl::approximate);
+            return -S.entropy();
         }
 
         template <std::uniform_random_bit_generator G>
@@ -247,7 +247,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr double log_pdf(value_type const& x, Mode...) const noexcept
         {
             auto const& B = *this;
-            return B.inside(x) ? -B.entropy(wsl::approximate) : -std::numeric_limits<double>::infinity();
+            return B.inside(x) ? -B.entropy() : -std::numeric_limits<double>::infinity();
         }
 
         template <std::uniform_random_bit_generator G>

@@ -1,103 +1,59 @@
 #pragma once
 
-// Modes de calcul, les mêmes dans toutes les bibliothèques (design/interfaces.md, décisions
-// 24 à 27, 50, 51). Un seul axe, l'algorithme, deux noms ; le défaut est la permission,
-// l'étiquette sert à exiger davantage :
+// Modes de calcul, les mêmes dans toutes les bibliothèques (design/interfaces.md, décisions 51,
+// 58 et 63). La garantie d'une composition est portée par le type des nombres (décision 58) ;
+// sur un type approché (float, double), une seule étiquette, wsl::exact, exige l'arrondi
+// correct d'une opération prise isolément, défini par équivalence :
 //
-//   approximate (défaut : erreur bornée et documentée)
-//   exact       (le résultat de l'algorithme idéal : arrondi correct, tirage exact)
+//   f(x, wsl::exact)  ≡  static_cast<double>(f(wsl::real(x)))
+//
+// calculé sans graphe (Ziv, superaccumulateur, rationnels exacts). Sans étiquette : l'algorithme
+// approché, d'erreur bornée et documentée. Une fonction qui ne peut pas honorer wsl::exact le
+// refuse à la compilation (contrainte requires, donc détectable : requires { f(x, wsl::exact); }).
+// Pour un tirage, l'équivalence est une égalité en loi (décision 72).
 //
 //   double y = ef::exp(x, wsl::exact);
-//   auto z = law(g, wsl::approximate);
-//
-// exact est une exigence : une fonction qui ne peut pas l'honorer le refuse à la compilation.
-// approximate est une permission, toujours acceptée : la fonction rend ce qu'elle a de mieux.
-// wsl::provides<F, Mode> dit si F a une vraie variante pour une permission.
 //
 // Reproductibilité (décision 51, sans étiquette) : à build égal, mêmes bits ; d'une plateforme
-// à l'autre, même résultat à la borne d'erreur près ; mêmes bits partout en exact.
-//
-// Défaut du projet : WSL_EXACT (option CMake du même nom, propagée à tout consommateur ; mode
-// strict des décisions 41 et 50). Le défaut vit dans un espace de noms en ligne qui en porte le
-// nom : deux parties d'un programme compilées avec des défauts différents ont des entités
-// distinctes, et un mélange devient une erreur à l'édition de liens au lieu d'une violation
-// silencieuse de la règle de la définition unique.
+// à l'autre, même résultat à la borne d'erreur près ; mêmes bits partout avec wsl::exact.
 
 #include <concepts>
 #include <type_traits>
 
-#if !defined(WSL_EXACT)
-#    define WSL_EXACT 0
-#endif
-
-// Espace de noms en ligne des entités qui dépendent du défaut : namespace wsl::inline
-// WSL_DEFAULTS { … }.
-#if WSL_EXACT
-#    define WSL_DEFAULTS defaults_exact
-#else
-#    define WSL_DEFAULTS defaults_approximate
-#endif
-
-namespace wsl::inline WSL_DEFAULTS
+namespace wsl
 {
-    struct approximate_t
-    {
-    };
     struct exact_t
     {
     };
-
-    inline constexpr approximate_t approximate{};
     inline constexpr exact_t exact{};
 
     template <class T>
-    concept algorithm_mode = std::same_as<T, approximate_t> || std::same_as<T, exact_t>;
-    template <class T>
-    concept mode = algorithm_mode<T>;
-
-    // Exigence ou permission (décision 25).
-    template <mode M>
-    inline constexpr bool is_requirement = std::same_as<M, exact_t>;
-
-    // Défaut du projet (décision 27).
-    using default_algorithm = std::conditional_t<WSL_EXACT != 0, exact_t, approximate_t>;
+    concept mode = std::same_as<T, exact_t>;
 
     // Un jeu d'étiquettes valide : au plus une.
     template <class... M>
     concept mode_set = (mode<M> && ...) && sizeof...(M) <= 1;
 
-    // Mode résultant des étiquettes passées à une fonction : la sienne, ou le défaut du projet.
-    namespace detail::modes
+    namespace detail
     {
-        template <class... M>
-        struct select
+        // L'algorithme sans étiquette (approché), pour l'aiguillage interne : la variante
+        // approchée d'un tirage (law.sample(g, approximate_t{})). Pas une étiquette publique.
+        struct approximate_t
         {
-            using type = default_algorithm;
-        };
-        template <class M>
-        struct select<M>
-        {
-            using type = M;
         };
     }
+
+    // Algorithme résultant des étiquettes passées à une fonction.
     template <mode... M>
         requires(sizeof...(M) <= 1)
-    using algorithm_of = typename detail::modes::select<M...>::type;
+    using algorithm_of = std::conditional_t<sizeof...(M) == 1, exact_t, detail::approximate_t>;
 
-    // Étiquettes acceptées par une opération sans version exacte (décision 57) : wsl::approximate,
-    // ou aucune hors de WSL_EXACT. Le refus est une contrainte, donc détectable :
-    // requires { sf::erf(x, wsl::exact); } est faux.
+    // Étiquettes acceptées par une opération sans version exacte (décision 57) : aucune.
+    // Le refus est une contrainte, donc détectable : requires { sf::erf(x, wsl::exact); } est faux.
     template <class... M>
-    concept approximate_allowed = mode_set<M...> && !std::same_as<algorithm_of<M...>, exact_t>;
+    concept approximate_allowed = mode_set<M...> && sizeof...(M) == 0;
 
-    // Vrai si exact est demandé explicitement parmi les étiquettes M (une fonction qui ne
-    // sait pas être exacte refuse alors l'appel, décision 25).
+    // Vrai si exact est demandé parmi les étiquettes M.
     template <mode... M>
     inline constexpr bool exact_requested = (std::same_as<M, exact_t> || ...);
-
-    // wsl::provides<F, M> : F a une vraie variante pour le mode M (une permission sans
-    // variante propre est acceptée, mais rend le résultat le plus fort). Chaque
-    // bibliothèque spécialise ce trait pour ses fonctions.
-    template <class F, mode M>
-    inline constexpr bool provides = false;
 }

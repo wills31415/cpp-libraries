@@ -27,7 +27,7 @@
 #include <utility>
 #include <vector>
 
-namespace wsl::inline WSL_DEFAULTS::probability
+namespace wsl::probability
 {
     inline constexpr std::size_t dynamic = std::dynamic_extent;
 

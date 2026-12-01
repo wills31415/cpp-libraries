@@ -1,21 +1,21 @@
 #pragma once
 
-// Les fonctions spéciales figées en mode approché (leur seule version), pour le code qui ne
-// doit pas basculer sous WSL_EXACT : les lois de probability (#50) et mdarray.
+// Les fonctions spéciales approchées (leur seule version), sous un nom court pour le code
+// interne (les lois de probability, mdarray) ; WSL_EXACT est retiré (décision 63).
 
 #include <wsl/elementary_functions/detail/pinned_approximate.hpp>
 #include <wsl/modes.hpp>
 #include <wsl/special_functions.hpp>
 
-namespace wsl::inline WSL_DEFAULTS::special_functions::detail::pinned_approximate
+namespace wsl::special_functions::detail::pinned_approximate
 {
     using namespace elementary_functions::detail::pinned_approximate;
 
 #define WSL_SF_PINNED(name)                                                                                    \
     template <class... A>                                                                                      \
-    constexpr auto name(A... a) noexcept -> decltype(special_functions::name(a..., wsl::approximate))            \
+    constexpr auto name(A... a) noexcept -> decltype(special_functions::name(a...))            \
     {                                                                                                          \
-        return special_functions::name(a..., wsl::approximate);                                                   \
+        return special_functions::name(a...);                                                   \
     }
     WSL_SF_PINNED(erf)
     WSL_SF_PINNED(erfc)

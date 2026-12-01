@@ -11,7 +11,7 @@
 #include <algorithm>
 #include <concepts>
 
-namespace wsl::inline WSL_DEFAULTS::probability::detail
+namespace wsl::probability::detail
 {
     // σ en double (voie rapide) ou à l'échelle (σ = √v en double-double, normale donnée par sa
     // variance) : mêmes expressions, donc mêmes calculs pour un σ double.

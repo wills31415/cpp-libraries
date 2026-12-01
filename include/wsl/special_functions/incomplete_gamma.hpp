@@ -33,14 +33,14 @@
 #include <wsl/elementary_functions.hpp>
 
 // Couches du dessous : primitives flottantes et fonctions élémentaires.
-namespace wsl::inline WSL_DEFAULTS::special_functions::detail
+namespace wsl::special_functions::detail
 {
     using namespace floating_point_arithmetic::detail;
     using namespace elementary_functions::detail;
 }
 
 
-namespace wsl::inline WSL_DEFAULTS::special_functions
+namespace wsl::special_functions
 {
     namespace detail
     {

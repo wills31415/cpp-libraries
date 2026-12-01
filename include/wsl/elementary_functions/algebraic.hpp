@@ -25,12 +25,12 @@
 #include <type_traits>
 
 // Couche du dessous : les primitives flottantes.
-namespace wsl::inline WSL_DEFAULTS::elementary_functions::detail
+namespace wsl::elementary_functions::detail
 {
     using namespace floating_point_arithmetic::detail;
 }
 
-namespace wsl::inline WSL_DEFAULTS::elementary_functions
+namespace wsl::elementary_functions
 {
     namespace detail
     {

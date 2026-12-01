@@ -13,7 +13,7 @@
 #include <cstdint>
 #include <limits>
 
-namespace wsl::inline WSL_DEFAULTS::random::detail
+namespace wsl::random::detail
 {
 
     using xd::balanced_product;

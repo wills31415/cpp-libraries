@@ -1,8 +1,8 @@
 #pragma once
 
-// Interfaces publiques des fonctions spéciales dans le mode des étiquettes (design/
-// interfaces.md, décisions 24 à 27, 51) :
-// wsl::approximate accepté ; wsl::exact refusé par contrainte (aucune n'est correctement arrondie).
+// Interfaces publiques des fonctions spéciales (design/interfaces.md,
+// décisions 51 et 63) : approchées ; wsl::exact refusé par contrainte (aucune n'est
+// correctement arrondie).
 //
 //   WSL_SF_FUNCTION(nom, conversion_float, arité)   nom(double…, M...), nom(float…, M...),
 //                                                    arguments entiers ou mêlés en double
@@ -14,7 +14,7 @@
 #include <concepts>
 #include <type_traits>
 
-namespace wsl::inline WSL_DEFAULTS::special_functions::detail
+namespace wsl::special_functions::detail
 {
     // Arguments acceptés par la surcharge en double : arithmétiques, ni tous float (leur
     // surcharge), ni long double.
@@ -23,7 +23,7 @@ namespace wsl::inline WSL_DEFAULTS::special_functions::detail
                             && !(std::is_same_v<A, float> && ...) && !(std::is_same_v<A, double> && ...);
 }
 
-// Refus d'exact (demandé par une étiquette, ou par le défaut du projet sous WSL_EXACT) : la
+// Refus de wsl::exact : la
 // contrainte approximate_allowed (décision 57), détectable.
 
 #define WSL_SF_FUNCTION_1(name, to_single)                                                                     \

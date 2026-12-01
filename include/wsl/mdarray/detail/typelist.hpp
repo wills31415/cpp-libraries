@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <type_traits>
 
-namespace wsl::inline WSL_DEFAULTS::detail::mdarray
+namespace wsl::detail::mdarray
 {
     template <class... T>
     struct tlist

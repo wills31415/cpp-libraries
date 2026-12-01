@@ -35,7 +35,7 @@
 #include <stdexcept>
 #include <type_traits>
 
-namespace wsl::inline WSL_DEFAULTS::random
+namespace wsl::random
 {
     // -----------------------------------------------------------------------
     // 64 bits uniformes. Générateur de plage 2^64 : une valeur. Plage 2^w :

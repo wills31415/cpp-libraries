@@ -13,7 +13,7 @@
 
 #include <limits>
 
-namespace wsl::inline WSL_DEFAULTS::probability::detail
+namespace wsl::probability::detail
 {
     // lgamma(1 + ε), ε = e + e_lo > −1, en double-double.
     constexpr sd::double_double lgamma_one_plus(double e, double e_lo) noexcept

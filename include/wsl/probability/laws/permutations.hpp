@@ -36,12 +36,12 @@
 #include <stdexcept>
 #include <vector>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
 }
 
 // Outils internes : dans wsl::probability::detail (un seul « detail » visible depuis probability).
-namespace wsl::inline WSL_DEFAULTS::probability::detail
+namespace wsl::probability::detail
 {
         constexpr double exp_of_dd(sd::double_double l) noexcept
         {
@@ -84,7 +84,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail
         }
 }
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
 
     struct permutation_size
@@ -115,7 +115,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr double log_pmf(permutation const& s, Mode...) const noexcept
         {
             auto const& U = *this;
-            return s.size() == U.n_ ? -U.entropy(wsl::approximate) : -std::numeric_limits<double>::infinity();
+            return s.size() == U.n_ ? -U.entropy() : -std::numeric_limits<double>::infinity();
         }
         template <class... Mode>
             requires approximate_allowed<Mode...>

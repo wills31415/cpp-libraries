@@ -43,10 +43,9 @@ valeurs ; d'une plateforme à l'autre, les tirages **exacts** restent identiques
 différer d'un arrondi (une décision de rejet peut alors basculer et décaler la suite).
 
 **Opérations** (décision 57) : chaque opération d'une loi (`pdf`, `cdf`, `quantile`, moments,
-entropie…) prend les étiquettes de mode, `N.cdf(x, wsl::approximate)`, `N.support(wsl::exact)`.
-Une opération sans version exacte refuse `wsl::exact` par une contrainte (détectable :
-`requires { N.cdf(x, wsl::exact); }` est faux) ; sous `WSL_EXACT`, elle ne compile qu'avec
-`wsl::approximate` écrit en clair, et la bibliothèque l'écrit dans ses appels internes. Exactes
+entropie…) est approchée sans étiquette et prend `wsl::exact` quand elle a une version exacte
+(`N.support(wsl::exact)`). Une opération sans version exacte refuse `wsl::exact` par une
+contrainte (détectable : `requires { N.cdf(x, wsl::exact); }` est faux). Exactes
 aujourd'hui : les supports, la loi de Dirac, la moyenne et le support des lois uniformes sur
 O(n), et les moments rationnels de l'exponentielle, de la gamma, des uniformes, de la binomiale,
 de la géométrique, de la bêta, de la χ²… (calculés en rationnels exacts, arrondis une fois) ; les

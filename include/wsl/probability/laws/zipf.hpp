@@ -32,12 +32,12 @@
 #include <random>
 #include <stdexcept>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
 }
 
 // Outils internes : dans wsl::probability::detail (un seul « detail » visible depuis probability).
-namespace wsl::inline WSL_DEFAULTS::probability::detail::zipf_sums
+namespace wsl::probability::detail::zipf_sums
 {
         namespace sd = random::detail::sd;
         using dd = sd::double_double;
@@ -149,7 +149,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::detail::zipf_sums
         }
 }
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
 
     template <law_integer I = std::int64_t>
@@ -186,7 +186,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr I mode(Mode...) const noexcept { return 1; }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        constexpr I median(Mode...) const noexcept { return quantile(0.5, wsl::approximate); }
+        constexpr I median(Mode...) const noexcept { return quantile(0.5); }
 
         // 1 + A/H, A = Σ (k − 1) k^{−s}
         template <class... Mode>

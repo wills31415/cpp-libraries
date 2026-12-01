@@ -7,11 +7,11 @@
 // Loi exponentielle de paramètre λ > 0 (rate) : densité λ e^{−λx} sur [0, +∞).
 //
 //   wsl::probability::laws::exponential X({.rate = 2});
-//   X.mean(); X.cdf(1.0); X.quantile(0.5); X(g); X(g, wsl::approximate);
+//   X.mean(); X.cdf(1.0); X.quantile(0.5); X(g); X(g);
 //
 // Tirage exact : E exponentielle de paramètre 1 tirée exactement (von Neumann,
 // réel paresseux), puis l'arrondi correct de E/λ — la valeur tirée suit donc la
-// loi exacte arrondie au flottant le plus proche. Tirage rapide (wsl::approximate) :
+// loi exacte arrondie au flottant le plus proche. Tirage rapide () :
 // inversion, −log(U)/λ, deux arrondis.
 //
 // Densité, répartition, survie, quantile : λx en double-double (produit exact),
@@ -31,7 +31,7 @@
 #include <random>
 #include <stdexcept>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
     template <law_real T>
     class gamma;                                                            // E ∗ E (laws/gamma.hpp, inclus à la fin)
@@ -210,7 +210,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
             if (!(q >= 0 && q <= 1))
                 throw std::domain_error("wsl::probability::cquantile : q doit être dans [0, 1]");
             if (q >= 0.5)
-                return wsl::probability::quantile(X, 1.0 - q, wsl::approximate);                                // 1 − q exact
+                return wsl::probability::quantile(X, 1.0 - q);                                // 1 − q exact
             if (q == 0)
                 return std::numeric_limits<T>::infinity();
             auto const [hi, lo] = detail::log_precise(q);                   // x = −log q / λ
@@ -230,7 +230,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
 
         // Inversion : −log(U)/λ, U uniforme dans (0, 1) (approché, bit-exact).
         template <std::uniform_random_bit_generator G>
-        constexpr T sample(G& g, approximate_t) const
+        constexpr T sample(G& g, wsl::detail::approximate_t) const
         {
             auto const& X = *this;
             double const e = -wsl::random::detail::pm::log(detail::uniform_positive(g));

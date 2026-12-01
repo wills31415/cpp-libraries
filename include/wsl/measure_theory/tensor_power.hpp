@@ -27,7 +27,7 @@
 #include <span>
 #include <type_traits>
 
-namespace wsl::inline WSL_DEFAULTS::measure_theory
+namespace wsl::measure_theory
 {
     template <measure M, std::size_t N = std::dynamic_extent>
     class tensor_power_measure : public detail::domain_extension<tensor_power_measure<M, N>, M>, public detail::extent<N>
@@ -55,13 +55,13 @@ namespace wsl::inline WSL_DEFAULTS::measure_theory
             requires approximate_allowed<Mode...>
         constexpr double density(value_type const& x, Mode...) const requires has_density<M>
         {
-            return product(x, [](M const& m, V const& v) { return double(measure_theory::density(m, v, approximate)); });
+            return product(x, [](M const& m, V const& v) { return double(measure_theory::density(m, v)); });
         }
         template <class... Mode>
             requires approximate_allowed<Mode...>
         constexpr double log_density(value_type const& x, Mode...) const requires has_log_density<M>
         {
-            return total(x, [](M const& m, V const& v) { return double(measure_theory::log_density(m, v, approximate)); });
+            return total(x, [](M const& m, V const& v) { return double(measure_theory::log_density(m, v)); });
         }
         // Le pavé des supports.
         template <class... Mode>

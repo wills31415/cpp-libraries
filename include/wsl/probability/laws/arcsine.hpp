@@ -27,7 +27,7 @@
 #include <random>
 #include <stdexcept>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
     template <law_real T = double>
     class arcsine : public law_interface
@@ -61,7 +61,7 @@ namespace wsl::inline WSL_DEFAULTS::probability::laws
         constexpr T mean(Mode...) const noexcept { return static_cast<T>(detail::sd::unfused_mul(double(a_), 0.5) + detail::sd::unfused_mul(double(b_), 0.5)); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        constexpr T median(Mode...) const noexcept { return mean(wsl::approximate); }
+        constexpr T median(Mode...) const noexcept { return mean(); }
         // (b − a)²/8
         template <class... Mode>
             requires approximate_allowed<Mode...>

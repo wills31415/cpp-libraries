@@ -33,7 +33,7 @@
 #include <random>
 #include <stdexcept>
 
-namespace wsl::inline WSL_DEFAULTS::probability::laws
+namespace wsl::probability::laws
 {
     template <law_real T = double, std::size_t N = dynamic>
     class multivariate_student_t : public law_interface

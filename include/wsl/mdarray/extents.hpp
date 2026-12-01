@@ -23,7 +23,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace wsl::inline WSL_DEFAULTS
+namespace wsl
 {
     using std::dynamic_extent;
 

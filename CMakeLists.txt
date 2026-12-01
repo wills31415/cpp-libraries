@@ -178,14 +178,6 @@ wsl_add_library(probability::stochastic_processes STANDARD 23 DEPENDS modes prob
 wsl_add_library(mdarray                   STANDARD 23
                 DEPENDS modes floating_point_arithmetic elementary_functions special_functions)
 wsl_finalize_libraries()
-# Défaut du mode de tout le projet (design/interfaces.md, décisions 27, 50 et 51) : une option
-# globale peut renforcer une garantie, jamais l'affaiblir. Transmis à tout consommateur (une
-# même valeur partout ; un mélange devient une erreur d'édition de liens, <wsl/modes>).
-option(WSL_EXACT "Algorithmes exacts par défaut" OFF)
-if(WSL_EXACT)
-    target_compile_definitions(wsl_modes INTERFACE WSL_EXACT=1)
-endif()
-
 # Bibliothèques dont on construit les tests et exemples (toutes, sauf en CI).
 set(WSL_TESTED ALL)
 set(WSL_TESTED_EXAMPLES "")
