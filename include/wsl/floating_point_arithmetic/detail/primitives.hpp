@@ -191,6 +191,67 @@ namespace wsl::floating_point_arithmetic::detail
     inline constexpr double infinity = std::numeric_limits<double>::infinity();
     inline constexpr double quiet_nan = std::numeric_limits<double>::quiet_NaN();
 
+    // Racine carrée correctement arrondie, en arithmétique entière : sert à l'évaluation
+    // constante, où l'instruction matérielle n'est pas disponible. Même résultat qu'elle,
+    // puisque l'arrondi correct est unique.
+    constexpr double sqrt_by_integers(double x) noexcept     // x > 0 fini
+    {
+        std::uint64_t const b = bits(x);
+        int exponent = static_cast<int>(b >> 52);
+        std::uint64_t mantissa = b & 0x000fffffffffffff;
+        if (exponent == 0)                                          // sous-normal : normaliser
+        {
+            int const shift = std::countl_zero(mantissa) - 11;
+            mantissa <<= shift;
+            exponent = 1 - shift;
+        }
+        mantissa |= 0x0010000000000000;
+        int e = exponent - 1075;                                    // x = m · 2^e, m sur 53 bits
+        uint128 m = mantissa;
+        if (e & 1)                                                  // exposant pair
+        {
+            m <<= 1;
+            --e;
+        }
+        // n = m · 2^54 dans [2^106, 2^108) : sa racine entière R a 54 bits, un de plus que le
+        // résultat, pour l'arrondi.
+        uint128 const n = m << 54;
+        uint128 root = 0, remainder = 0;
+        for (int i = 106; i >= 0; i -= 2)                           // racine chiffre par chiffre
+        {
+            remainder = (remainder << 2) | ((n >> i) & 3);
+            uint128 const trial = (root << 2) | 1;
+            root <<= 1;
+            if (remainder >= trial)
+            {
+                remainder -= trial;
+                root |= 1;
+            }
+        }
+        // Arrondi au plus proche sur le bit de plus. Égalité impossible : une racine de double
+        // n'est jamais à mi-chemin de deux doubles.
+        std::uint64_t result = static_cast<std::uint64_t>(root >> 1) + static_cast<std::uint64_t>(root & 1);
+        int result_exponent = (e - 54) / 2 + 1;                     // √(n 2^(e−54)) = R 2^((e−54)/2)
+        if (result >> 53)
+        {
+            result >>= 1;
+            ++result_exponent;
+        }
+        return static_cast<double>(result) * power_of_two(result_exponent);
+    }
+
+    // Racine carrée correctement arrondie (IEEE 754), évaluable à la compilation.
+    constexpr double sqrt(double x) noexcept
+    {
+        if (!std::is_constant_evaluated())
+            return __builtin_sqrt(x);                                   // IEEE 754 : arrondi correct
+        if (!(x == x) || x == 0 || x == infinity)
+            return x;
+        if (x < 0)
+            return quiet_nan;
+        return sqrt_by_integers(x);
+    }
+
     // Surcharges supplémentaires à la manière de <cmath> : arguments arithmétiques mêlés
     // (entiers, float, double), calculés en double ; tous float ou tous double : les
     // surcharges propres ; long double exclu (voir les suppressions).
