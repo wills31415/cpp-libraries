@@ -27,7 +27,7 @@ fpa::sum(std::array{1e100, 1.0, -1e100});              // 1
 signe de son erreur exacte (transformation exacte, ou accumulateur long près des sous-normaux)
 dit de quel côté elle est tombée, et l'on passe au flottant voisin s'il le faut. Le résultat est
 celui qu'IEEE 754 impose dans la direction demandée : mêmes bits partout, évaluable à la
-compilation, sans `fesetround` (lent, interdit en `constexpr`, mal respecté par les
+compilation (sauf un débordement, que GCC refuse dans une évaluation constante), sans `fesetround` (lent, interdit en `constexpr`, mal respecté par les
 compilateurs). Ce sera la base des intervalles (`wsl::interval`, #106).
 
 **Domaines.** `two_sum` : sans débordement. `two_product` : produit fini et exposants de somme

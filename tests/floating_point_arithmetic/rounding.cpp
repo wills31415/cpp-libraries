@@ -22,7 +22,6 @@ static_assert(fpa::multiply(1.0 / 3, 3.0, fpa::toward_positive) == 1.0 && fpa::m
 static_assert(fpa::divide(1.0, 3.0, fpa::toward_positive) == fpa::successor(fpa::divide(1.0, 3.0, fpa::toward_negative)));
 static_assert(fpa::sqrt(2.0, fpa::toward_negative) == 0x1.6a09e667f3bccp0 && fpa::sqrt(2.0, fpa::toward_positive) == 0x1.6a09e667f3bcdp0);
 static_assert(fpa::round<float>(1 + 0x1p-40, fpa::toward_positive) == 1 + 0x1p-23f);
-static_assert(fpa::multiply(std::numeric_limits<double>::max(), 2.0, fpa::toward_zero) == std::numeric_limits<double>::max());
 static_assert(std::bit_cast<std::uint64_t>(fpa::subtract(1.0, 1.0, fpa::toward_negative)) == std::bit_cast<std::uint64_t>(-0.0));
 
 namespace
@@ -111,6 +110,8 @@ int main()
             y = x * (1 + std::ldexp(static_cast<float>(g() >> 52), -15));
         all_modes(x, y);
     }
+    // Débordement (à l'exécution : GCC refuse un infini dans une évaluation constante).
+    assert(fpa::multiply(std::numeric_limits<double>::max(), 2.0, fpa::toward_zero) == std::numeric_limits<double>::max());
     double const sd[] = {0.0, -0.0, 1.0, -1.0, 3.0, 0x1p-1074, -0x1p-1074, 0x1p-1022, 0x1.8p-1023, 1 + 0x1p-52,
                          std::numeric_limits<double>::max(), -std::numeric_limits<double>::max(),
                          std::numeric_limits<double>::infinity(), -std::numeric_limits<double>::infinity(), std::nan("")};
