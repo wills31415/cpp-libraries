@@ -108,6 +108,12 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
 
 ## Fonctions : floating_point_arithmetic, elementary_functions, special_functions
 
+- `fpa` public (décision 66, #22) : `representation.hpp` (`exponent`, `ulp`, `successor`…),
+  `error_free.hpp` (`two_sum`, `two_product` : exact aussi sans fma au-delà de 2^995 ou près du plus
+  grand fini), `rounding.hpp` (arrondis dirigés par le signe de l'erreur exacte, testés contre
+  `fesetround`), `sum.hpp` ; aides internes dans `fpa::detail::format` (pas dans `fpa::detail`,
+  que ef et sf importent par `using namespace`).
+
 - Conception et mesures : `design/special.md` ; guides : `docs/<domaine>/README.md`.
 - **Un seul mode de reproductibilité** (décision 51) : à build égal, mêmes bits ; d'une
   plateforme à l'autre, même résultat à la borne d'erreur près ; mêmes bits partout en
@@ -251,7 +257,7 @@ retirées, documentation (`docs/`, `examples/`). cpp-init (dépôt à part) n'es
 
 La feuille de route est en tickets sur GitHub (`gh issue list`), un par chantier, avec ses
 sous-tickets, dans l'ordre : #102 fondations numériques (décisions 58 à 73, dix étapes en
-sous-tickets : #22, interface publique de `floating_point_arithmetic`, en est l'étape 3 ; absorbe
+sous-tickets : #22, interface publique de `floating_point_arithmetic`, en est l'étape 3, faite ; absorbe
 #41, le niveau `certified`) ; #23 référence engendrée et langue de la documentation ; #24 lot 2
 de mdarray, puis les objets mathématiques de `design/algebra.md`. Faits : #4 circuit de déploiement (v0.2.0), #11 arrondi
 correct de toutes les fonctions de `ef` (Ziv, décisions 41 et 50 ; v0.4.0), #18 et #21 algèbre des

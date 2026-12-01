@@ -6,6 +6,18 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+### floating_point_arithmetic
+- Nouveauté : interface publique, la théorie des flottants (design/interfaces.md, décision 66 ; #22),
+  pour `float` et `double` : représentation (`fpa::exponent`, `ulp`, `successor`, `predecessor`,
+  concept `fpa::binary_format`) ; transformations exactes (`fpa::two_sum`, `fast_two_sum`,
+  `two_product`, qui rendent `fpa::rounded_with_error<T>`, et `unfused_mul`) ; arrondis dirigés
+  sans toucher au mode du processeur (`fpa::add`, `subtract`, `multiply`, `divide`, `sqrt`,
+  `round<T>`, directions `fpa::to_nearest`, `toward_zero`, `toward_positive`, `toward_negative`) ;
+  somme correctement arrondie dans une direction (`fpa::sum`). `two_product` reste exact sans fma
+  matérielle pour un facteur au-delà de 2^995 ou un produit voisin du plus grand fini (mise à
+  l'échelle par une puissance de deux). Interne : `long_accumulator::sign()`, la racine carrée
+  évaluable à la compilation (venue d'`elementary_functions`).
+
 ### modes
 - Rupture : `WSL_EXACT` (macro et option CMake) et l'étiquette `wsl::approximate` sont retirés
   (design/interfaces.md, décision 63). Une seule étiquette reste, `wsl::exact`, sur les types

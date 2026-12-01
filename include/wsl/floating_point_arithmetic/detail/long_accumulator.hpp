@@ -121,6 +121,20 @@ namespace wsl::floating_point_arithmetic::detail
             has_term_ = has_term_ || other.has_term_;
         }
 
+        // Signe de la somme exacte des termes finis (−1, 0 ou 1), sans arrondi : vaut même pour une
+        // somme plus petite que le plus petit sous-normal. Les termes infinis et NaN sont ignorés.
+        constexpr int sign() const noexcept
+        {
+            long_accumulator s = *this;
+            s.normalize();
+            if (s.c_[chunks - 1] < 0)
+                return -1;
+            for (int i = chunks - 1; i >= 0; --i)
+                if (s.c_[i] != 0)
+                    return 1;
+            return 0;
+        }
+
         // Arrondi correct, au plus proche (pair), de la somme exacte vers T (float ou double).
         template <class T = double>
             requires std::is_same_v<T, double> || std::is_same_v<T, float>
@@ -323,9 +337,7 @@ namespace wsl::floating_point_arithmetic::detail
             return merged().template rounded<T>();
         }
 
-    private:
-        static constexpr int capacity = 1 << 11;                     // 2^11 mantisses < 2^53 : < 2^64
-
+        // Le petit accumulateur équivalent (toutes les cases versées).
         constexpr long_accumulator merged() const noexcept
         {
             long_accumulator s = small_;
@@ -334,6 +346,9 @@ namespace wsl::floating_point_arithmetic::detail
                     s.add_scaled(sum_[i], exponent_of(i), (i & 0x800) != 0);
             return s;
         }
+
+    private:
+        static constexpr int capacity = 1 << 11;                     // 2^11 mantisses < 2^53 : < 2^64
 
         static constexpr int exponent_of(int index) noexcept
         {
