@@ -6,6 +6,12 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+### mdarray, numbers
+- Nouveauté : `mdarray` sur les nombres de la bibliothèque (#110) : `wsl::rational` (contractions et
+  sommes exactes), `wsl::integer`, `wsl::interval<double>` (encadrements, fonctions élémentaires),
+  `wsl::real` (expressions lues d'un seul arrondi) ; test `mdarray.numbers`. `wsl::interval<T>` a un
+  constructeur par défaut (le point [0, 0]) et ses bornes nulles sont +0.
+
 ### ci
 - Interne : la CI d'une PR et `tools/check.sh` choisissent les tests et exemples par le graphe
   d'inclusion réel (un test n'est construit que s'il inclut, transitivement, un fichier modifié),

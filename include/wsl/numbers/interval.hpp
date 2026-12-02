@@ -58,6 +58,8 @@ namespace wsl
     public:
         using value_type = T;
 
+        // Le point [0, 0], comme tout nombre initialisé par défaut (éléments d'un mdarray…).
+        constexpr interval() : lower_(0), upper_(0) {}
         // [a, b] ; a > b, NaN, ou un point infini : std::domain_error (décision 69).
         constexpr interval(T a, T b) : lower_(std::move(a)), upper_(std::move(b))
         {
@@ -66,6 +68,11 @@ namespace wsl
                 if (!(lower_ <= upper_) || lower_ == std::numeric_limits<T>::infinity()
                     || upper_ == -std::numeric_limits<T>::infinity())
                     throw std::domain_error("wsl::interval : bornes inversées, NaN, ou intervalle réduit à un infini");
+                // Une borne nulle est +0 (−0 et +0 sont le même réel ; affichage net).
+                if (lower_ == 0)
+                    lower_ = T(0);
+                if (upper_ == 0)
+                    upper_ = T(0);
             }
             else if (upper_ < lower_)
                 throw std::domain_error("wsl::interval : bornes inversées");
