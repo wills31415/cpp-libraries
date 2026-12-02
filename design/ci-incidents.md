@@ -50,6 +50,17 @@ Comportement :
 - Le résumé d'un job avertit quand un test dépasse la moitié de son délai : relever son
   `// Délai :` et consigner l'événement ici.
 
+## 2026-12-02 — restauration du cache ccache bloquée 45 min (Apple Clang)
+
+- **Où** : PR #124, run 46798514557, job Sanitizers · Apple Clang, étape « ccache (cache) »
+  (`actions/cache/restore`).
+- **Symptôme** : l'étape démarre et ne finit jamais ; le job échoue au bout de 45 min, avant la
+  configuration.
+- **Cause** : inconnue (téléchargement du cache figé côté runner macOS).
+- **Action** : job relancé ; les étapes de restauration de cache ont un délai de 10 min et
+  `continue-on-error` : un cache manquant ne fait que ralentir la compilation.
+- **État** : gardé.
+
 ## 2026-12-02 — fusion automatique de #119 bloquée (branche en retard)
 
 - **Où** : PR #119, après la fusion de #120.
