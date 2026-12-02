@@ -7,4 +7,5 @@
 // wsl::probability (<wsl/probability>).
 
 #include <wsl/random/engines.hpp>
+#include <wsl/random/thread_generator.hpp>
 #include <wsl/random/uniform.hpp>

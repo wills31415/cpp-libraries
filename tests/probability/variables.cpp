@@ -5,6 +5,7 @@
 #include <wsl/random.hpp>
 
 #include <cassert>
+#include <thread>
 #include <cmath>
 #include <cstdio>
 #include <stdexcept>
@@ -83,6 +84,14 @@ int main()
         wr::xoshiro256pp e(9);
         auto const we = wr::outcome(e);
         assert((Y + X)(we) == y + x && X(we) == x && Y(we) == y && (2 * X + Y - X)(we) == z);
+        // X() : le générateur du fil courant, reproductible par wsl::random::seed (un seul fil)
+        wsl::random::seed(11);
+        double const t1 = X(), t2 = (X + Y)();
+        wsl::random::seed(11);
+        assert(X() == t1 && (X + Y)() == t2 && X() != t1);
+        double other = 0;
+        std::thread([&] { other = X(); }).join();                             // un autre fil : un autre flux
+        assert(other != t1);
         // même ω pour plusieurs expressions
         for (int i = 0; i < 100; ++i)
         {

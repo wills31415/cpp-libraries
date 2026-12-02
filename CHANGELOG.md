@@ -6,6 +6,12 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+### random, probability
+- Nouveauté : `X()` (décision 72 ; #111, étape 2) : une issue nouvelle sur le générateur du fil
+  courant, `wsl::random::thread_generator()` (un xoshiro256pp par fil, `thread_local`, sans verrou,
+  `<wsl/random/thread_generator.hpp>`) ; `wsl::random::seed(n)` le réensemence, reproductible dans
+  un programme à un seul fil (critère de reproductibilité, décision 77).
+
 ### probability
 - Rupture : les issues ω (décision 72 ; #111, étape 1). `proba::outcome(g)` prend deux mots du
   générateur ; chaque variable de base tire dans son propre flux à compteur (`philox4x64`, clé de

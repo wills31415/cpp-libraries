@@ -848,6 +848,13 @@ namespace wsl::probability
         {
             return (*this)(outcome(g), m...);
         }
+        // X() : une issue nouvelle sur le générateur du fil courant (commodité, décision 72).
+        template <class... M>
+            requires mode_set<M...>
+        value_type operator()(M... m) const
+        {
+            return (*this)(random::thread_generator(), m...);
+        }
         // n issues indépendantes.
         template <std::uniform_random_bit_generator G, class... M>
             requires mode_set<M...>
@@ -907,6 +914,12 @@ namespace wsl::probability
         constexpr value_type operator()(G& g, M... m) const
         {
             return (*this)(outcome(g), m...);
+        }
+        template <class... M>
+            requires mode_set<M...>
+        value_type operator()(M... m) const
+        {
+            return (*this)(random::thread_generator(), m...);
         }
         template <std::uniform_random_bit_generator G, class... M>
             requires mode_set<M...>
