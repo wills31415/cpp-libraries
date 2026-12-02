@@ -87,7 +87,8 @@ familles par la fonction amie cachée `convolution(P, Q)` des lois : Poisson + P
 Variables aléatoires sur un espace probabilisé commun : `proba::variable X{law}`, expressions
 `2 * X + Y` évaluées paresseusement, une issue `auto w = proba::outcome(g);` puis `X(w)`, `Z(w)`,
 `proba::evaluate(w, X, Z)` sur le même ω (chaque variable de base tire dans son propre flux :
-l'ordre des lectures ne compte pas ; `Z(g)` est une issue nouvelle), espérance et covariance par
+l'ordre des lectures ne compte pas ; `Z(g)` est une issue nouvelle ; `Z()` aussi, sur le générateur
+du fil courant, `wsl::random::seed(n)` pour le réensemencer), espérance et covariance par
 linéarité ([design/variables.md](../../design/variables.md)).
 
 Sous-domaine : [processus stochastiques](stochastic_processes/README.md). Conception :

@@ -13,6 +13,7 @@
 // Reproductible tant que l'ordre des appels qui consomment g est déterministe (décision 77).
 
 #include <wsl/random/engines.hpp>
+#include <wsl/random/thread_generator.hpp>
 #include <wsl/random/uniform.hpp>
 
 #include <array>
