@@ -587,10 +587,9 @@ namespace wsl::probability::laws
             return quantile(R(1) - R(q));
         }
         template <class G>
-        value_type sample(G&) const
+        value_type sample(G& g) const
         {
-            rg::refuse_sampling<G>();
-            return {};
+            return value_type(low_) + value_type(high_ - low_) * rg::uniform_of(g);   // a + (b − a) U
         }
 
         friend bool operator==(uniform const& a, uniform const& b) { return rg::decided(a.low_ == b.low_) && rg::decided(a.high_ == b.high_); }
@@ -651,10 +650,10 @@ namespace wsl::probability::laws
                 [&](I k) { return rg::closure_t<P, X>(cdf(k)); }, low_, high_, rg::closure_t<P, X>(p));
         }
         template <class G>
-        I sample(G&) const
+        I sample(G& g) const
         {
-            rg::refuse_sampling<G>();
-            return {};
+            auto const U = rg::uniform_of(g);                                // inversion
+            return rg::discrete_quantile([&](I k) { return rg::real_t<P>(cdf(k)); }, low_, high_, U);
         }
 
         friend bool operator==(discrete_uniform const&, discrete_uniform const&) = default;
@@ -712,10 +711,9 @@ namespace wsl::probability::laws
             return !rg::decided(R(u) <= R(P(1) - p_));
         }
         template <class G>
-        bool sample(G&) const
+        bool sample(G& g) const
         {
-            rg::refuse_sampling<G>();
-            return {};
+            return rg::decided(rg::uniform_of(g) < rg::real_t<P>(p_));
         }
 
         friend bool operator==(bernoulli const& a, bernoulli const& b) { return rg::decided(a.p_ == b.p_); }

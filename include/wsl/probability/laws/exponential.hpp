@@ -366,10 +366,10 @@ namespace wsl::probability::laws
             return -log(R(q)) / R(lambda_);
         }
         template <class G>
-        R sample(G&) const
+        R sample(G& g) const
         {
-            detail::rigorous::refuse_sampling<G>();
-            return {};
+            auto const v = random::detail::exact_exponential(g);            // von Neumann, paresseux
+            return detail::rigorous::lazy_of(v, g) / R(lambda_);
         }
 
         friend bool operator==(exponential const& a, exponential const& b) { return detail::rigorous::decided(a.lambda_ == b.lambda_); }

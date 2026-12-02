@@ -404,10 +404,10 @@ namespace wsl::probability::laws
             return h;
         }
         template <class G>
-        I sample(G&) const
+        I sample(G& g) const
         {
-            detail::rigorous::refuse_sampling<G>();
-            return {};
+            auto const U = detail::rigorous::uniform_of(g);
+            return detail::rigorous::discrete_quantile([&](I k) { return detail::rigorous::real_t<P>(cdf(k)); }, I(0), n_, U);
         }
 
         friend bool operator==(binomial const& a, binomial const& b) { return a.n_ == b.n_ && detail::rigorous::decided(a.p_ == b.p_); }

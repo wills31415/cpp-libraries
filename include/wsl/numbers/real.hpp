@@ -35,6 +35,7 @@
 
 #include <algorithm>
 #include <array>
+#include <functional>
 #include <ios>
 #include <concepts>
 #include <cstdint>
@@ -128,6 +129,7 @@ namespace wsl
             cosine,
             arctangent,
             arctangent2,                                    // atan2(a, b)
+            power,                                          // pow(a, b)
             error_function,
             complementary_error_function,
             inverse_error_function,
@@ -171,6 +173,7 @@ namespace wsl
                 case operation::cosine: return sin_cos(x, p, true);
                 case operation::arctangent: return reals::atan(x, p);
                 case operation::arctangent2: return reals::atan2(x, b_->evaluate(level), p);
+                case operation::power: return reals::power(x, b_->evaluate(level), p);
                 case operation::error_function: return reals::erf(x, p);
                 case operation::complementary_error_function: return reals::erfc(x, p);
                 case operation::inverse_error_function: return reals::erf_inv(x, p);
@@ -181,6 +184,28 @@ namespace wsl
             }
             operation op_;
             node_ptr a_, b_;
+        };
+
+        // Le réel 0,d₀d₁d₂… en base 2⁶⁴, chaque chiffre dₖ = digit(k) lu à la demande (digit pure :
+        // même k, même mot) ; à la précision p, les p/64 + 2 premiers chiffres.
+        class digits_node final : public node
+        {
+        public:
+            explicit digits_node(std::function<std::uint64_t(std::uint64_t)> digit) : digit_(std::move(digit)) {}
+
+        private:
+            ball compute(int level) const override
+            {
+                std::uint64_t const k = static_cast<std::uint64_t>(precision_of(level)) / 64 + 2;
+                std::vector<std::uint64_t> words(k);
+                for (std::uint64_t i = 0; i < k; ++i)
+                    words[i] = digit_(i);
+                big const n = big::from_digits(words);
+                // [n, n + 1] · 2^(−64k) : centre (2n + 1) 2^(−64k−1), rayon 2^(−64k−1).
+                auto const e = -64 * static_cast<std::int64_t>(k) - 1;
+                return {{false, n.shifted_left(1) + big(1), e}, bound::power_of_two(e)};
+            }
+            std::function<std::uint64_t(std::uint64_t)> digit_;
         };
 
         // π et ln 2 : leurs boules à la précision du niveau.
@@ -370,13 +395,20 @@ namespace wsl
         friend real log2(real const& x) { return log(x) / ln2(); }
         friend real log10(real const& x) { return log(x) / log(real(10)); }
         friend real log1p(real const& x) { return log(x + 1); }
-        friend real pow(real const& x, real const& y) { return exp(y * log(x)); }   // x > 0
+        // x^y : y entier exact, par carrés (x quelconque) ; sinon exp(y ln x), x > 0.
+        friend real pow(real const& x, real const& y) { return make(detail::reals::operation::power, x, y); }
         friend real hypot(real const& x, real const& y) { return sqrt(x * x + y * y); }
         // ∛x pour x > 0 ou x < 0 (exp(log|x| / 3), signé) ; 0 exactement : indécidable.
         friend real cbrt(real const& x) { return x / abs(x) * exp(log(abs(x)) / 3); }
 
         static real pi() { return constant(detail::reals::constant_node::kind::pi); }
         static real ln2() { return constant(detail::reals::constant_node::kind::ln2); }
+        // Le réel de [0, 1] dont les chiffres en base 2⁶⁴ sont digit(0), digit(1)… (digit pure) : un
+        // tirage uniforme exact, ses chiffres lus à la demande dans un flux à compteur (décision 79).
+        static real from_digits(std::function<std::uint64_t(std::uint64_t)> digit)
+        {
+            return real(std::make_shared<detail::reals::digits_node>(std::move(digit)));
+        }
         // γ d'Euler (Brent et McMillan).
         static real egamma() { return constant(detail::reals::constant_node::kind::euler); }
 

@@ -6,13 +6,15 @@
 // types de RealType et de ses arguments, résultat par clôture : ce qui reste dans ℚ reste rational
 // (uniform<rational>.cdf(rational), binomial<double, rational>.pmf) ; exp, log… donnent un wsl::real. Un
 // flottant en argument est refusé (décision 60). Hors du domaine (quantile hors de (0, 1),
-// log_pdf hors du support) : std::domain_error (décisions 68 et 77). Lire une variable d'une loi
-// rigoureuse attend les issues ω de #111 (décision 77).
+// log_pdf hors du support) : std::domain_error (décisions 68 et 77). Une variable d'une loi
+// rigoureuse se lit en réel exact (décision 79) : algorithme paresseux (uniforme, exponentielle,
+// normale) ou inversion X = Q(U), U le réel uniforme de son flux.
 //
 // Écrites contre l'interface de wsl::rational et wsl::real sans les inclure (décision 74) : un
 // résultat réel demande <wsl/numbers/real>.
 
 #include <wsl/number.hpp>
+#include <wsl/probability/detail/real_digits.hpp>
 
 #include <concepts>
 #include <cstdint>
@@ -106,11 +108,17 @@ namespace wsl::probability::detail::rigorous
         return low;
     }
 
-    // Lire une variable d'une loi rigoureuse : après #111 (décision 77).
+    // Le réel uniforme U du flux d'une variable (décision 79) : inversion X = Q(U), comparaisons
+    // décidées presque sûrement.
     template <class G>
-    void refuse_sampling()
+    wsl::real uniform_of(G const& g)
     {
-        static_assert(always_false<G>, "wsl::probability : une loi rigoureuse (rational, real) ne se tire pas encore ; "
-                                       "les issues ω rejouables viendront avec #111 (design/interfaces.md, décision 77)");
+        return real_draws::uniform(real_draws::stream_state(g));
+    }
+    // Le réel paresseux V tiré dans le flux g, ses chiffres suivants lus dans le même flux.
+    template <class G>
+    wsl::real lazy_of(random::detail::lazy_real const& v, G const& g)
+    {
+        return real_draws::lazy_value(v, v.fraction.size(), real_draws::stream_state(g));
     }
 }

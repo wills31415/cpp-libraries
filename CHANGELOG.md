@@ -6,6 +6,21 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+### probability, numbers
+- Nouveauté : le mode exact des variables passe par le réel exact (décision 79 ; #111, étape 4).
+  `Z(w, wsl::exact)` est l'arrondi correct du réel exact de Z pour **toute** expression dont les
+  feuilles ont un tirage réel (paresseux : normale, exponentielle, Laplace, uniforme ; exact entier :
+  Poisson, binomiale…) : `X * Y`, `exp(X)`, `hypot(X, Y)`… ; les combinaisons affines gardent
+  l'accélérateur `lazy_sum`, aux mêmes bits (vérifié). Les variables des lois rigoureuses se lisent :
+  un `wsl::real` exact (uniforme, exponentielle, normale : algorithme paresseux ; Bernoulli,
+  binomiale, géométrique, uniforme discrète : inversion par le réel uniforme du flux). Coût mesuré
+  du mode exact : 3,5 µs (X + Y), 26 µs (X Y), 130 µs (exp X).
+- Nouveauté : `wsl::real::from_digits(d)`, le réel 0,d(0)d(1)… en base 2⁶⁴, chiffres lus à la
+  demande ; `pow(x, y)` d'un `wsl::real` à exposant entier exact se calcule par carrés (x négatif
+  permis).
+- Rupture : empreintes des variables en mode exact (fonctions désormais correctement arrondies) ;
+  `probability` dépend de `wsl::real`.
+
 ### probability
 - Rupture : l'adaptateur `proba::distribution(N)` (une loi vue comme une distribution de `<random>`)
   est retiré : il tirait une loi directement (décision 72), sans utilisateur ; l'interopérabilité

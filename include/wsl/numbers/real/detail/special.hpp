@@ -80,6 +80,29 @@ namespace wsl::detail::reals
         return ball::unbounded();
     }
 
+    // x^y : y entier exact (boule ponctuelle, centre entier) par carrés successifs ; sinon exp(y ln x).
+    inline ball power(ball const& x, ball const& y, int p)
+    {
+        dyadic const& c = y.center;
+        bool const integral = !y.radius.infinite && y.radius.is_zero()
+                           && (c.is_zero() || (c.top() < 63 && (c.e >= 0 || !c.m.any_below(static_cast<int>(-c.e)))));
+        if (integral)
+        {
+            std::uint64_t n = c.is_zero() ? 0 : (c.e >= 0 ? c.m.shifted_left(static_cast<int>(c.e)) : c.m.shifted_right(static_cast<int>(-c.e))).bits_at(0);
+            int const w = p + 16 + static_cast<int>(std::log2(static_cast<double>(n) + 2)) * 2;
+            ball r = integer_ball(1), b = x;
+            while (n > 0)
+            {
+                if (n & 1)
+                    r = mul(r, b, w);
+                b = mul(b, b, w);
+                n >>= 1;
+            }
+            return c.negative ? div(integer_ball(1), r, p) : r;
+        }
+        return exp(mul(y, log(x, p + 32), p + 32), p);
+    }
+
     // log2 de la majoration de erfc(a) ≤ e^(−a²)/(a √π), a > 0.
     inline double log2_erfc_bound(double a) { return -a * a * 1.4426950408889634 - std::log2(a * 1.7724538509055160); }
 
