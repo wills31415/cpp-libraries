@@ -77,6 +77,11 @@ int main()
         compare("sin", x, [](real const& v) { return sin(v); }, [](double v) { return ef::sin(v, wsl::exact); });
         compare("exp", x, [](real const& v) { return exp(v); }, [](double v) { return ef::exp(v, wsl::exact); });
     }
+    // Sur un nombre exact : un réel (ℚ n'est pas clos par exp, √…).
+    auto const half = ef::exp(wsl::rational(1, 2));
+    static_assert(std::is_same_v<decltype(half), real const>);
+    assert(same(static_cast<double>(half), ef::exp(0.5, wsl::exact)) && static_cast<double>(ef::sqrt(wsl::rational(4))) == 2);
+    assert(same(static_cast<double>(ef::log(wsl::integer(10))), ef::log(10.0, wsl::exact)));
     // Constantes, compositions exactes, domaine.
     assert(static_cast<double>(wsl::numbers::pi_v<real>) == std::numbers::pi && static_cast<double>(real::ln2()) == std::numbers::ln2);
     assert(static_cast<double>(wsl::numbers::e_v<real>) == std::numbers::e && static_cast<double>(wsl::numbers::phi_v<real>) == std::numbers::phi);

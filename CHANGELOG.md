@@ -24,7 +24,8 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p`, `sin`, `cos`, `tan`, `atan`, `cbrt`,
   `pow`, `hypot`, en arithmétique de boules (inclusion garantie, restes de séries majorés) ;
   réduction de tout argument double (π et ln 2 à la précision de l'argument) ; constantes
-  `wsl::numbers::*_v<wsl::real>` (sauf γ) ; `ef::exp(x)`… sur un `real`. Plafond de précision de
+  `wsl::numbers::*_v<wsl::real>` (sauf γ) ; `ef::exp(x)`… sur un `real` ; sur un `wsl::integer` ou
+  un `wsl::rational`, le résultat est un `wsl::real` (ℚ n'est pas clos par exp, √… : décision 59). Plafond de précision de
   `wsl::real` ramené à 16 384 bits (coût des fonctions transcendantes).
 
 ### numbers (réels)
