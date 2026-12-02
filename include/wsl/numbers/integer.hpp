@@ -15,7 +15,7 @@
 // (std::domain_error, décision 69).
 
 #include <wsl/number.hpp>
-#include <wsl/numbers/integer/detail/magnitude.hpp>
+#include <wsl/number/detail/magnitude.hpp>
 
 #include <algorithm>
 #include <bit>

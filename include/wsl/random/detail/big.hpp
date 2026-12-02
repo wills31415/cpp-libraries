@@ -5,7 +5,7 @@
 // Grands entiers des tirages exacts : ceux de wsl::integer (design/interfaces.md, décision 74),
 // sous leurs anciens noms.
 
-#include <wsl/numbers/integer/detail/magnitude.hpp>
+#include <wsl/number/detail/magnitude.hpp>
 #include <wsl/random/engines.hpp>
 
 namespace wsl::random::detail

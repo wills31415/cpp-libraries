@@ -19,9 +19,21 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   l'algorithme D de Knuth, pgcd binaire en place. Cibles `wsl::number`,
   `wsl::integer`, `wsl::rational`, `wsl::numbers` (décision 74).
 
+### number, numbers (constantes)
+- Nouveauté : constantes exactes évaluées dans le type rencontré (décisions 70 et 75 ; #105) : le
+  littéral `_q` (`0.1_q` vaut 1/10 ; `using namespace wsl::literals;`), dans `<wsl/number>`, arrondi
+  correct en `float` et `double` calculé à la compilation ; les constantes de `<numbers>` dans
+  `wsl::numbers` (`pi`, `e`, `sqrt2`…, et `pi_v<T>`), `<wsl/numbers/constants>` ; expressions de
+  constantes et d'entiers (`2 * pi`), conversion implicite, affichage. Refus à la compilation : une
+  constante irrationnelle dans `rational`, un littéral non entier dans un type entier.
+
+### cmake
+- Correction : les relais sans extension périmés sont effacés avant d'écrire les nouveaux (un ancien
+  relais-fichier `wsl/x` empêchait de créer le dossier `wsl/x/` quand `x` devient un parapluie).
+
 ### random
 - Interne : les grands entiers des tirages exacts (`random::detail::big`) sont ceux de
-  `wsl::integer` (même code, mêmes résultats) ; `random` dépend de la cible `wsl::integer`.
+  `wsl::integer` (mêmes résultats) ; `random` dépend de la cible `wsl::number`.
 
 ### floating_point_arithmetic
 - Nouveauté : interface publique, la théorie des flottants (design/interfaces.md, décision 66 ; #22),

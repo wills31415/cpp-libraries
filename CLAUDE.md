@@ -178,7 +178,10 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
 - `<wsl/number>` (cible `wsl::number`, légère : les domaines ne dépendent que d'elle) : concept, traits,
   liste fermée (types déclarés d'avance), littéral et règles de mélange. Collection `<wsl/numbers/…>`, une
   cible par type, déclarée avec `PATH` (`wsl_add_library(integer … PATH numbers/integer …)`, décision 74).
-  `wsl::integer` repose sur `wsl::detail::integers::big` (l'ancien `random::detail::big`, alias gardé).
+  `wsl::integer` repose sur `wsl::detail::integers::big` (`<wsl/number/detail/magnitude.hpp>`, division
+  de Knuth ; l'ancien `random::detail::big`, alias gardé). Constantes et `_q` : `<wsl/number/constant.hpp>`
+  (types de constantes dans `detail::numbers`, évaluation `evaluate<T>`, valeurs à la compilation) ;
+  `named_value<Tag, T>` à spécialiser par `real` et `interval` pour π, e…
   Un flottant mêlé à un type exact est refusé par des surcharges réservées (`refuse_floating_mix`).
 
 ## measure_theory

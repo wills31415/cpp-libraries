@@ -12,8 +12,7 @@ le type d'un résultat vient de la **clôture** de l'ensemble par l'opération (
 | `wsl::integer` | `<wsl/numbers/integer>` | ℤ, sans borne | exacte |
 | `wsl::rational` | `<wsl/numbers/rational>` | ℚ | exacte |
 
-À venir (#102) : `wsl::interval<T>` (encadrements certifiés), `wsl::real` (réels calculables),
-les constantes `wsl::numbers::pi`… et le littéral exact `0.1_q`.
+À venir (#102) : `wsl::interval<T>` (encadrements certifiés), `wsl::real` (réels calculables).
 
 ```cpp
 #include <wsl/numbers>                         // toute la collection
@@ -40,3 +39,37 @@ vers un flottant s'écrit `static_cast<double>(q)` : c'est l'arrondi correct.
 
 **Lecture et écriture** : `to_string(n)`, `std::format("{}", q)` (`-3/2`), `operator<<` ;
 `wsl::integer("123456789012345678901234567890")`.
+
+## Constantes exactes et littéral `_q`
+
+Une **constante** garde sa valeur exacte et s'évalue dans le type qu'elle rencontre : celui de
+l'autre opérande, ou de la variable qui la reçoit (décisions 70 et 75). Un littéral décimal
+suffixé `_q` est une constante : `0.1_q` vaut 1/10. Les constantes de `<numbers>` sont dans
+`wsl::numbers` (`<wsl/numbers/constants>`), sous les mêmes noms.
+
+```cpp
+using namespace wsl::literals;                 // ou using namespace wsl;
+using wsl::numbers::pi;
+
+double a = 2 * x + 0.1_q;                      // x double : le double le plus proche de 1/10
+wsl::rational q = 0.1_q;                       // 1/10 exactement
+float f = pi;                                  // l'arrondi correct de π dans float
+constexpr double tau = 2 * pi;                 // une expression de constantes, évaluée en double
+template <wsl::number T> T g(T x) { return 2 * x + 0.1_q; }   // un code pour tous les types
+wsl::numbers::pi_v<double>;                    // le type nommé, comme std::numbers::pi_v
+```
+
+- **Arrondi correct** : en `float` et en `double`, un littéral `_q` vaut l'arrondi correct de sa
+  valeur décimale (le même que le compilateur pour le littéral sans suffixe), calculé à la
+  compilation.
+- **Opération par opération** : en `double`, `2 * pi / 3` est évalué comme avec `std::numbers`,
+  ce n'est pas l'arrondi correct de 2π/3 ; `inv_pi`, `sqrt2`… sont les arrondis corrects de 1/π,
+  √2…
+- **Refus à la compilation** : une constante irrationnelle n'a pas de valeur dans `rational`
+  (`pi_v<wsl::rational>`) ; un littéral non entier, pas de valeur dans un type entier
+  (`wsl::integer(2) * 0.5_q` : écrire `wsl::rational(n) * 0.5_q`) ; `_q` n'accepte que l'écriture
+  décimale.
+- **`auto`** : `auto t = 2 * pi;` est une expression de constantes, pas encore un nombre ; elle
+  s'affiche (`std::format`) en `double`. Une fonction de l'utilisateur surchargée pour `float` et
+  `double` est ambiguë avec une constante : écrire `f(double(pi))`.
+
