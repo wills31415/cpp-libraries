@@ -176,7 +176,7 @@ wsl_add_library(integer                   STANDARD 23 PATH numbers/integer DEPEN
 wsl_add_library(rational                  STANDARD 23 PATH numbers/rational DEPENDS number integer floating_point_arithmetic)
 wsl_add_library(interval                  STANDARD 23 PATH numbers/interval DEPENDS number integer rational floating_point_arithmetic)
 wsl_add_library(numbers                   STANDARD 23 DEPENDS number integer rational interval)
-wsl_add_library(elementary_functions      STANDARD 23 DEPENDS modes floating_point_arithmetic)
+wsl_add_library(elementary_functions      STANDARD 23 DEPENDS modes floating_point_arithmetic number)
 wsl_add_library(special_functions         STANDARD 23 DEPENDS modes floating_point_arithmetic elementary_functions)
 wsl_add_library(permutation  STANDARD 23)
 wsl_add_library(random                    STANDARD 23

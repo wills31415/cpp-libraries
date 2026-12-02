@@ -12,6 +12,13 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   et non plus par bibliothèque et dépendantes (#115) ; les références mpmath ne sont engendrées que
   si un test de précision qui en a besoin est construit.
 
+### elementary_functions
+- Nouveauté : les fonctions élémentaires sur `wsl::interval<float>` et `wsl::interval<double>`
+  (décisions 61 et 65 ; #107) : `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p`, `sqrt`,
+  `cbrt`, `atan`, `sin`, `cos`, `tan`, `hypot`, `pow`, encadrements certifiés à partir de l'arrondi
+  correct, domaines d'IEEE 1788. `elementary_functions` dépend de `wsl::number` (et non de
+  `wsl::interval` : réalisations écrites contre l'interface publique de l'intervalle).
+
 ### number, numbers, integer, rational
 - Nouveauté : les nombres exacts (design/interfaces.md, décisions 58 à 60, 62, 74 et 75 ; #105).
   `<wsl/number>` : le concept `wsl::number` (liste fermée : `float`, `double`, entiers machine, types
