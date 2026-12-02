@@ -14,8 +14,9 @@
 #               contrôle qu'exige la protection de main.
 #
 # Quand :
-#   PR vers main         les blocs, sur les bibliothèques touchées par la PR (diff avec main,
-#                        tools/ci/changed_files.sh, cmake/affected.cmake) ; un nouveau push
+#   PR vers main         les blocs, sur les tests et exemples qui incluent un fichier modifié par
+#                        la PR (diff avec main, tools/ci/changed_files.sh, cmake/affected.cmake,
+#                        graphe d'inclusion : cmake/include_graph.cmake) ; un nouveau push
 #                        annule le run en cours ;
 #   fusion dans main     run léger : la PR a testé exactement ce contenu (branche à jour
 #                        exigée) ; seules les Références (cache de main) et la Synthèse ;

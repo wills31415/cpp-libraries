@@ -73,8 +73,10 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
   branche rebelle…) est consigné aussitôt dans `design/ci-incidents.md` (cause, action, état) :
   le but est une CI parfaite. Délais de garde (même fichier) : au moins trois fois la pire
   durée mesurée ; 120 s par test, ou `// Délai : N` en tête du fichier de test. Après fusion : `tools/clean_branches.sh` (élague, puis `-d`).
-- Ce que la CI teste : PR → bibliothèques touchées par la PR (`tools/ci/changed_files.sh`,
-  `cmake/affected.cmake`, option `WSL_AFFECTED_BY`) et celles qui en dépendent ;
+- Ce que la CI teste : PR → les tests et exemples qui incluent, transitivement, un fichier modifié
+  par la PR (graphe d'inclusion, `cmake/include_graph.cmake`, #115 : `#include <wsl/…>` et
+  `"…"`, directives sous `#if` comprises) ; un outil `tools/<nom>/` modifié : les tests de `<nom>`
+  (`tools/ci/changed_files.sh`, `cmake/affected.cmake`, option `WSL_AFFECTED_BY`) ;
   documentation seule (`cmake/ci_ignored_paths.txt`) : rien ; infrastructure, hebdomadaire,
   manuel : tout ; fusion dans `main` : run léger ; tag : Publication seulement. Résumés et
   annotations : `tools/ci/summary.py`. Une nouvelle bibliothèque est reconnue par ses chemins

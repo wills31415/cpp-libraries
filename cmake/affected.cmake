@@ -7,7 +7,9 @@
 # une ligne « ALL » demande tout. <variable> reçoit « ALL », ou la liste des
 # bibliothèques à tester : celles qu'un fichier modifié désigne, puis, par fermeture,
 # toutes celles qui en dépendent (DEPENDS de wsl_add_library). Les exemples modifiés
-# sont rendus dans <variable>_EXAMPLES.
+# sont rendus dans <variable>_EXAMPLES ; les chemins modifiés retenus dans <variable>_FILES et les
+# bibliothèques dont un outil a changé dans <variable>_TOOLS, pour le choix des tests par le graphe
+# d'inclusion (cmake/include_graph.cmake, #115).
 #
 # Correspondance : include/wsl/<chemin> et tests/<chemin> -> la bibliothèque la plus
 # profonde dont le chemin relève (wsl_owner, décision 32) ; tools/<nom>/ -> <nom> ;
@@ -21,6 +23,8 @@ function(wsl_affected_libraries file variable)
     get_property(libraries GLOBAL PROPERTY WSL_LIBRARY_NAMES)
     set(changed "")
     set(examples "")
+    set(files "")
+    set(tools "")
     foreach(path IN LISTS paths)
         string(STRIP "${path}" path)
         if(path STREQUAL "")
@@ -39,11 +43,13 @@ function(wsl_affected_libraries file variable)
         if(skip OR path MATCHES "^tests/package/")
             continue()
         endif()
+        list(APPEND files ${path})
         set(library "")
         if(path MATCHES "^include/wsl/(.+)$")
             wsl_owner(${CMAKE_MATCH_1} library)
         elseif(path MATCHES "^tools/([a-z0-9_]+)/")
             set(library ${CMAKE_MATCH_1})
+            list(APPEND tools ${library})
         elseif(path MATCHES "^tests/(.+)\\.(cpp|hpp)$")
             # Tests rangés comme les espaces de noms (décision 32).
             wsl_owner(${CMAKE_MATCH_1} library)
@@ -83,4 +89,6 @@ function(wsl_affected_libraries file variable)
     list(REMOVE_DUPLICATES affected)
     set(${variable} "${affected}" PARENT_SCOPE)
     set(${variable}_EXAMPLES "${examples}" PARENT_SCOPE)
+    set(${variable}_FILES "${files}" PARENT_SCOPE)
+    set(${variable}_TOOLS "${tools}" PARENT_SCOPE)
 endfunction()

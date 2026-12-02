@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Vérification locale rapide : ne compile et ne teste que les bibliothèques touchées depuis
-# main (même règle que la CI d'une PR : cmake/affected.cmake), en release et en FMA par défaut.
+# Vérification locale rapide : ne compile et ne teste que les tests et exemples qui incluent un
+# fichier modifié depuis main (même règle que la CI d'une PR : cmake/affected.cmake,
+# cmake/include_graph.cmake), en release et en FMA par défaut.
 #
 # Vérifie une **copie figée** de l'état courant (build/check-src, mise à jour par rsync : seuls
 # les fichiers modifiés sont copiés, la compilation reste incrémentale) : on peut continuer à
