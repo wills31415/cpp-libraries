@@ -100,6 +100,11 @@ for config in "${configs[@]}"; do
         status=1
     fi
 done
+# Incidents notés mais pas encore versés (tools/ci/incident.sh) : pas d'état vérifié.
+if [[ -s design/ci-incidents.pending.md ]]; then
+    echo "Incidents en attente (tools/ci/incident.sh --list) : les verser par tools/ci/incident.sh --fold avant de pousser."
+    status=1
+fi
 if ((status == 0)) && [[ " ${configs[*]} " == *" release "* ]]; then
     { tail -19 build/check-passed 2>/dev/null || true; echo "$tree"; } > build/check-passed.new
     mv build/check-passed.new build/check-passed

@@ -4,3 +4,4 @@ build/
 CMakeUserPresets.json
 tests/data/
 __pycache__/
+design/ci-incidents.pending.md
