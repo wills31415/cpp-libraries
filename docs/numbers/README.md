@@ -13,8 +13,7 @@ le type d'un résultat vient de la **clôture** de l'ensemble par l'opération (
 | `wsl::rational` | `<wsl/numbers/rational>` | ℚ | exacte |
 | `wsl::interval<float>`, `wsl::interval<double>` | `<wsl/numbers/interval>` | ℝ | certifiée |
 | `wsl::interval<entier>` | `<wsl/numbers/interval>` | ℤ | exacte |
-
-À venir (#102) : `wsl::real` (réels calculables).
+| `wsl::real` | `<wsl/numbers/real>` | ℝ, réels calculables | exacte (lecture : arrondi correct) |
 
 ```cpp
 #include <wsl/numbers>                         // toute la collection
@@ -108,4 +107,39 @@ wsl::interval<double> T = 0.1_q;             // l'encadrement le plus serré de 
   est refusé (décision 60) : `wsl::interval(x)` pour le point x.
 - **La dépendance n'est pas suivie** : I − I vaut [−2, 2] pour I = [1, 3], et non 0 ; `wsl::real`
   (à venir) n'aura pas cette limite.
+
+## Réels calculables : `wsl::real`
+
+Un `wsl::real` garde le **graphe** de son calcul et le réévalue à précision croissante, à la
+demande (décision 61) : aucune opération n'arrondit. Sa lecture en `double` est l'**arrondi correct
+de l'expression entière** — un seul arrondi, à la fin —, obtenu en évaluant tout le graphe en
+arithmétique de boules (centre à précision arbitraire, rayon majoré) jusqu'à ce que l'encadrement
+tienne dans un seul intervalle d'arrondi.
+
+```cpp
+wsl::real two = 2;
+wsl::real s = sqrt(two);
+static_cast<double>(s);              // l'arrondi correct de √2
+wsl::real e = (wsl::real(x) + y) * wsl::rational(1, 3) - wsl::real(x) / 7;
+static_cast<double>(e);              // l'arrondi correct de toute l'expression
+s.enclosure(200);                    // wsl::interval<wsl::rational> de largeur ≤ 2⁻²⁰⁰
+s < 1.5_q;                           // wsl::tribool : vrai
+s * s == 2;                          // wsl::undecided : l'égalité de deux réels n'est pas décidable
+```
+
+- **Indécidables** (théorème de Richardson) : une lecture dont la valeur exacte est le milieu de
+  deux `double` (sauf si le graphe est exact : somme ou produit de flottants), une division par un
+  réel exactement nul, l'égalité de deux réels égaux. Au plafond de précision (65 536 bits), la
+  lecture lève `wsl::undecidable`, la comparaison rend `wsl::undecided`. Une valeur exactement
+  nulle se lit +0.
+- **Opérations** : `+ − × ÷`, `-x`, `abs`, `sqrt` (un réel négatif : `std::domain_error` à la
+  lecture) ; `wsl::less(x, y, bits)` compare à la précision absolue 2⁻ᵇⁱᵗˢ au plus. Les fonctions
+  élémentaires (exp, log, sin…), π et e en `real` arrivent avec la suite de #108.
+- **Mélanges** : entiers, `wsl::integer`, `wsl::rational` et constantes (`0.1_q`) se convertissent
+  sans perte ; un flottant est refusé (décision 60) : `wsl::real(x)` prend sa valeur exacte.
+- **Entre fils** (décision 70) : sûr comme la bibliothèque standard ; nœuds partagés (comptage
+  atomique), un cache par niveau de précision sous verrou ; un résultat ne dépend que du graphe et
+  du niveau, jamais de l'ordre des lectures.
+- **Coût** : un nœud et une allocation par opération, la multiprécision à la lecture. Le type des
+  calculs rigoureux, à côté du `double` rapide.
 

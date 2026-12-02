@@ -185,7 +185,10 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
   (types de constantes dans `detail::numbers`, évaluation `evaluate<T>`, valeurs à la compilation) ;
   `named_value<Tag, T>` à spécialiser par `real` (fait pour `interval`) pour π, e… `wsl::interval<T>`
   (`<wsl/numbers/interval>`) : arrondis dirigés de `fpa`, `wsl::tribool` (`<wsl/number/tribool.hpp>`) ;
-  l'unification avec `probability::interval` (supports) est à faire dans #109.
+  l'unification avec `probability::interval` (supports) est à faire dans #109. `wsl::real`
+  (`<wsl/numbers/real>`) : nœuds `detail::reals::node` (cache par niveau, `precision_of(k) = 64 << k`,
+  `levels = 11`), boules `detail::reals::ball` (`numbers/real/detail/ball.hpp`) ; un test de lecture doit
+  admettre l'indécidable sur un milieu exact de deux doubles.
   Un flottant mêlé à un type exact est refusé par des surcharges réservées (`refuse_floating_mix`).
 
 ## measure_theory
