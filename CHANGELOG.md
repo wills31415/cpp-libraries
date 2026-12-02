@@ -6,6 +6,15 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+### probability
+- Nouveauté : le mouvement brownien comme variable (décisions 73 et 80 ; #111, étape 5).
+  `proba::variable B{processes::brownian_motion({…})}` ; `B(w)` la trajectoire de l'issue
+  (`brownian_path`, construction de Lévy : lisible en tout instant, dans tout ordre ;
+  `path.exact(t)` réel exact pour tout instant double) ; `B.at(t)` la variable réelle B_t (même flux,
+  même identité pour le même t), dans l'algèbre des variables, E, Var, Cov par la structure
+  (Cov(B_s, B_t) = σ² min(s, t)), exacte en `wsl::exact`. Les variables ont une identité de flux
+  (`stream_id`) distincte de leur identité de valeur.
+
 ### probability, numbers
 - Nouveauté : le mode exact des variables passe par le réel exact (décision 79 ; #111, étape 4).
   `Z(w, wsl::exact)` est l'arrondi correct du réel exact de Z pour **toute** expression dont les

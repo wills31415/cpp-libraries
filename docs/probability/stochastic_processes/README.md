@@ -15,4 +15,15 @@ wsl::probability::variable B{W};   // une loi ne se tire pas : une variable de l
 auto w = B(g);      // les valeurs aux trois instants
 ```
 
+Le mouvement brownien est lui-même une variable (décisions 73 et 80) :
+
+```cpp
+wsl::probability::variable B{processes::brownian_motion({.drift = 0.0, .volatility = 1.0})};
+auto const w = wsl::probability::outcome(g);
+auto const path = B(w);            // la trajectoire de l'issue : path(0.3), path(5.5), dans tout ordre
+path.exact(0.75);                  // wsl::real exact (tout instant double est dyadique)
+auto const X = B.at(1.0) - B.at(0.5);   // une variable réelle ; Var(X) = σ² · 0,5 par la structure
+X(w, wsl::exact);                  // l'arrondi correct du réel exact
+```
+
 Exemple : [`examples/probability/stochastic_processes/brownian.cpp`](../../../examples/probability/stochastic_processes/brownian.cpp).

@@ -378,4 +378,38 @@ int main()
         assert(kolmogorov_smirnov(values, [&](double t) { return N5.cdf(t); }) < 1.95);
     }
     std::printf("test_random_continuous : ok\n");
+    // ---- Le mouvement brownien comme variable (décisions 73, 79, 80) ----------------------------
+    {
+        namespace sp = wsl::probability::stochastic_processes;
+        wsl::random::engines::xoshiro256pp g(73);
+        wsl::probability::variable const B{sp::processes::brownian_motion({.drift = 0.5, .volatility = 2.0, .start = 1.0})};
+        auto const w = wsl::probability::outcome(g);
+        auto const path = B(w);                                              // la trajectoire de l'issue
+        // Lisible dans n'importe quel ordre : la même valeur en t.
+        double const a = path(0.75), b = path(0.3), c = path(5.5);
+        assert(path(0.3) == b && path(5.5) == c && path(0.75) == a && path(0) == 1.0);
+        assert(B(w)(0.75) == a);
+        // B.at(t) : la variable réelle B_t, dans la même trajectoire.
+        auto const B1 = B.at(1.0), Bh = B.at(0.5);
+        assert(Bh(w) == path(0.5) && B1(w) == path(1.0));                     // sans étiquette : approché
+        assert(B.at(0.5).id() == Bh.id() && Bh.id() != B1.id() && Bh.stream_id() == B1.stream_id());
+        // Par la structure : Var(B₁ − B_½) = σ² (1 − ½), Cov(B_½, B₁) = σ² min(½, 1), E[B₁] = 1 + 0,5.
+        assert(wsl::probability::Var(B1 - Bh) == 4 * 0.5 && wsl::probability::Cov(Bh, B1) == 4 * 0.5 && wsl::probability::E(B1) == 1.5);
+        // Exact aux instants dyadiques (tout double) : l'arrondi du réel exact, une valeur par issue.
+        double const e = B1(w, wsl::exact);
+        assert(e == static_cast<double>(path.exact(1.0)));                   // approché et exact : égaux en loi seulement
+        assert((B1 - Bh)(w, wsl::exact) == static_cast<double>(path.exact(1.0) - path.exact(0.5)));
+        // Accroissements indépendants, de variance σ² Δt : estimation empirique.
+        double s = 0, q = 0, cross = 0;
+        int const n = 4000;
+        for (int i = 0; i < n; ++i)
+        {
+            auto const v = wsl::probability::outcome(g);
+            double const x = B.at(0.25)(v) - 1 - 0.125, y = (B.at(1.0) - B.at(0.25))(v) - 0.375;
+            s += x * x;
+            q += y * y;
+            cross += x * y;
+        }
+        assert(std::abs(s / n - 4 * 0.25) < 0.1 && std::abs(q / n - 4 * 0.75) < 0.25 && std::abs(cross / n) < 0.15);
+    }
 }

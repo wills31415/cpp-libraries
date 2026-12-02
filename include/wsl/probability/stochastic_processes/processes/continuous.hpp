@@ -2,6 +2,7 @@
 
 #include <wsl/modes.hpp>
 #include <wsl/probability/detail/base.hpp>
+#include <wsl/probability/stochastic_processes/brownian_path.hpp>
 
 // Processus en temps continu (design/random.md §14), exacts point par point (option B) :
 // chaque valeur rendue est l'arrondi correct d'une trajectoire tirée exactement selon la
@@ -142,6 +143,19 @@ namespace wsl::probability::stochastic_processes::processes
         constexpr double drift() const noexcept { return mu_; }
         constexpr double volatility() const noexcept { return sigma_; }
         constexpr double start() const noexcept { return x0_; }
+
+        // Un processus est une variable (décision 73) : proba::variable B{brownian_motion(…)} ;
+        // B(w) la trajectoire de l'issue (construction de Lévy, brownian_path), B.at(t) la variable
+        // réelle B_t.
+        using value_type = brownian_path;
+        static constexpr exactness sampling = exactness::exact;
+        template <class G>
+        brownian_path sample(G& g) const
+        {
+            return brownian_path(probability::detail::real_draws::stream_state(g), mu_, sigma_, x0_);
+        }
+        brownian_value marginal(double t) const { return brownian_value(t, mu_, sigma_, x0_); }
+
         // X(t) ~ N(x₀ + μ t, σ √t)
         constexpr laws::normal<> at(double t) const
         {
