@@ -1,5 +1,6 @@
 #pragma once
 
+#include <wsl/random/engines.hpp>
 #include <wsl/modes.hpp>
 #include <wsl/probability/detail/base.hpp>
 
@@ -196,19 +197,24 @@ namespace wsl::probability::detail
         {
             while (v.fraction.size() < level_)
                 v.fraction.refine(g);
-            atoms_.push_back({std::move(c), divisor_index, std::move(v), nullptr, {}, 0, 0, root});
+            atoms_.push_back({std::move(c), divisor_index, std::move(v), nullptr, {}, 0, 0, root, nullptr});
             refresh(atoms_.size() - 1);
             append_prefix();
         }
         // Même terme, V tenu ailleurs et partagé avec d'autres sommes (variables aléatoires : un
         // même ω pour plusieurs expressions) : les bits tirés pour l'une servent aux autres. *v
         // doit survivre à la somme.
+        // g : le flux propre de V s'il est un philox4x64 (issues ω, décision 72) : tous les bits de V
+        // en viennent, dans n'importe quel ordre de raffinement.
         template <class G>
         constexpr void add_shared(dyadic_value c, std::size_t divisor_index, lazy_real* v, G& g, bool root = false)
         {
             while (v->fraction.size() < level_)
                 v->fraction.refine(g);
-            atoms_.push_back({std::move(c), divisor_index, {}, v, {}, 0, 0, root});
+            random::engines::philox4x64* source = nullptr;
+            if constexpr (std::same_as<G, random::engines::philox4x64>)
+                source = &g;
+            atoms_.push_back({std::move(c), divisor_index, {}, v, {}, 0, 0, root, source});
             refresh(atoms_.size() - 1);
             append_prefix();
         }
@@ -326,6 +332,7 @@ namespace wsl::probability::detail
             double width;                                                   // >= |c| 2^-b / q (réductible)
             double error;                                                   // >= |mid − c mid(V)/q| (fixe)
             bool root = false;                                              // terme c √v V
+            random::engines::philox4x64* source = nullptr;                           // flux propre de V
 
             constexpr lazy_real& real() noexcept { return external ? *external : own; }
             constexpr lazy_real const& real() const noexcept { return external ? *external : own; }
@@ -448,7 +455,12 @@ namespace wsl::probability::detail
             ++level_;
             for (auto& a : atoms_)
                 while (a.real().fraction.size() < level_)
-                    a.real().fraction.refine(g);
+                {
+                    if (a.source)
+                        a.real().fraction.refine(*a.source);
+                    else
+                        a.real().fraction.refine(g);
+                }
             rebuild_prefix();
         }
 
