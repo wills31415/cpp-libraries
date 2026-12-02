@@ -64,6 +64,7 @@
 #include <wsl/random/detail/float_math.hpp>
 
 #include <algorithm>
+#include <bit>
 #include <array>
 #include <cmath>
 #include <limits>
@@ -88,6 +89,12 @@ namespace wsl::probability
 
     namespace detail
     {
+        constexpr std::uint64_t mix_id(std::uint64_t z) noexcept
+        {
+            z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9;
+            z = (z ^ (z >> 27)) * 0x94d049bb133111eb;
+            return z ^ (z >> 31);
+        }
         inline std::uint64_t new_variable_id() noexcept
         {
             static std::atomic<std::uint64_t> next{1};
@@ -178,7 +185,7 @@ namespace wsl::probability
                             }
                         if (first == J)
                         {
-                            auto stream = w.stream(ids[J]);
+                            auto stream = w.stream(std::get<J>(leaf)->stream_id());
                             std::get<J>(slots) = fast ? detail::sample(std::get<J>(leaf)->law(), stream) : detail::native_sample(std::get<J>(leaf)->law(), stream);
                         }
                         else
@@ -362,12 +369,19 @@ namespace wsl::probability
             std::size_t component;                                          // scalar_term : variable scalaire
             double coefficient, mean, variance;
             std::vector<double> covariance;                                 // composante : ligne de la covariance
+            std::uint64_t stream = 0;                                       // facteur de Ω
+            double time = -1, kernel = 0;                                   // B.at(t) : Cov = kernel min(s, t)
         };
-        // Cov(t, u) de deux termes : nulle entre variables distinctes (indépendantes).
+        // Cov(t, u) de deux termes : nulle entre variables de facteurs distincts (indépendantes) ;
+        // deux valeurs d'un même processus : son noyau (σ² min(s, t)).
         constexpr double term_covariance(affine_term const& t, affine_term const& u) noexcept
         {
             if (t.id != u.id)
+            {
+                if (t.stream == u.stream && t.time >= 0 && u.time >= 0)
+                    return t.kernel * (t.time < u.time ? t.time : u.time);
                 return 0;
+            }
             if (t.component == scalar_term)
                 return t.variance;
             return u.component < t.covariance.size() ? t.covariance[u.component] : 0.0;
@@ -388,7 +402,13 @@ namespace wsl::probability
                     m = double(node.law().mean());
                 if constexpr (has_variance<typename N::law_type>)
                     v = double(node.law().variance());
-                out.terms.push_back({node.id(), scalar_term, scale, m, v, {}});
+                double time = -1, kernel = 0;
+                if constexpr (requires { node.law().time(); node.law().kernel_scale(); })
+                {
+                    time = node.law().time();
+                    kernel = node.law().kernel_scale();
+                }
+                out.terms.push_back({node.id(), scalar_term, scale, m, v, {}, node.stream_id(), time, kernel});
             }
             else if constexpr (requires { node.value; })
                 out.constant += sd::unfused_mul(scale, double(node.value));
@@ -407,7 +427,7 @@ namespace wsl::probability
                         row.push_back(double(c[i, j]));
                 }
                 double const v = i < row.size() ? row[i] : 0.0;
-                out.terms.push_back({x.id(), i, scale, m, v, std::move(row)});
+                out.terms.push_back({x.id(), i, scale, m, v, std::move(row), x.stream_id(), -1, 0});
             }
             else
             {
@@ -643,8 +663,8 @@ namespace wsl::probability
                 {
                     std::array<std::uint64_t, n> ids{};
                     [&]<std::size_t... J>(std::index_sequence<J...>) { ((ids[J] = std::get<J>(leaf_)->id()), ...); }(std::make_index_sequence<n>{});
-                    for (std::size_t j = 0; j < n; ++j)
-                        streams_[j] = w.stream(ids[j]);
+                    [&]<std::size_t... J>(std::index_sequence<J...>) { ((streams_[J] = w.stream(std::get<J>(leaf_)->stream_id())), ...); }(std::make_index_sequence<n>{});
+                    initial_ = streams_;
                     std::array<std::size_t, n> order{};
                     for (std::size_t i = 0; i < n; ++i)
                         order[i] = i;
@@ -803,8 +823,14 @@ namespace wsl::probability
                 if (!r)
                 {
                     lazy_leaf const& d = lazy_[J];
+                    auto const& law = std::get<J>(leaf_)->law();
                     if (d.v)
                         r = real_draws::draw_value(*d.v, size_[J], after_[J], d.offset, d.coefficient, d.divisor, d.root, d.variance);
+                    else if constexpr (requires { law.real_sample(initial_[J]); })
+                    {
+                        auto s = initial_[J];
+                        r = law.real_sample(s);
+                    }
                     else
                         r = wsl::real(wsl::integer(leaf_value<J>()));
                 }
@@ -863,6 +889,7 @@ namespace wsl::probability
 
             std::tuple<variable<L> const*...> leaf_;
             std::array<random::engines::splitmix64, n> streams_{};
+            std::array<random::engines::splitmix64, n> initial_{};                // flux avant tout tirage
             std::array<std::uint64_t, n> after_{};                          // état du flux après le tirage
             std::array<int, n> size_{};                                     // mots de V tirés avec lui
             std::array<std::optional<wsl::real>, n> exact_{};               // la valeur réelle de la feuille                   // un flux par feuille
@@ -887,10 +914,23 @@ namespace wsl::probability
         using law_type = L;
         using value_type = typename L::value_type;
 
-        explicit variable(L law) : law_(std::move(law)), id_(detail::new_variable_id()) {}
+        explicit variable(L law) : law_(std::move(law)), id_(detail::new_variable_id()), stream_id_(id_) {}
 
         constexpr L const& law() const noexcept { return law_; }
+        // L'identité de la valeur (une variable, ses copies) et celle de son facteur de Ω (son flux) :
+        // les mêmes, sauf pour B.at(t), qui lit le flux du processus B.
         constexpr std::uint64_t id() const noexcept { return id_; }
+        constexpr std::uint64_t stream_id() const noexcept { return stream_id_; }
+
+        // Processus (décision 73) : la variable réelle B_t, dans la trajectoire de B (même issue,
+        // même flux) ; la même variable pour le même t.
+        auto at(double t) const
+            requires requires(L const& law) { law.marginal(t); }
+        {
+            using M = decltype(law_.marginal(t));
+            std::uint64_t const key = detail::mix_id(id_ ^ detail::mix_id(std::bit_cast<std::uint64_t>(t) + 0x9e3779b97f4a7c15));
+            return variable<M>(law_.marginal(t), key | (std::uint64_t(1) << 63), stream_id_);
+        }
         // Même loi, nouvelle identité : une variable indépendante.
         variable independent_copy() const { return variable(law_); }
 
@@ -907,7 +947,7 @@ namespace wsl::probability
             requires mode_set<M...>
         constexpr value_type operator()(outcome const& w, M... m) const
         {
-            auto stream = w.stream(id_);
+            auto stream = w.stream(stream_id_);
             return detail::sample(law_, stream, m...);
         }
         template <std::uniform_random_bit_generator G, class... M>
@@ -936,8 +976,12 @@ namespace wsl::probability
         }
 
     private:
+        template <class>
+        friend class variable;
+        variable(L law, std::uint64_t id, std::uint64_t stream) : law_(std::move(law)), id_(id), stream_id_(stream) {}
+
         L law_;
-        std::uint64_t id_;
+        std::uint64_t id_, stream_id_;
     };
 
     template <class L>
@@ -1122,8 +1166,7 @@ namespace wsl::probability
                 double s = 0;
                 for (auto const& t : terms)
                     for (auto const& u : terms)
-                        if (t.id == u.id)
-                            s += sd::unfused_mul(sd::unfused_mul(t.coefficient, u.coefficient), term_covariance(t, u));
+                        s += sd::unfused_mul(sd::unfused_mul(t.coefficient, u.coefficient), term_covariance(t, u));
                 return s;
             }
         };
@@ -1137,8 +1180,7 @@ namespace wsl::probability
                 double s = 0;
                 for (auto const& t : fa.terms)
                     for (auto const& u : fb.terms)
-                        if (t.id == u.id)
-                            s += sd::unfused_mul(sd::unfused_mul(t.coefficient, u.coefficient), term_covariance(t, u));
+                        s += sd::unfused_mul(sd::unfused_mul(t.coefficient, u.coefficient), term_covariance(t, u));
                 return s;
             }
         };

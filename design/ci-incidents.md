@@ -50,6 +50,19 @@ Comportement :
 - Le résumé d'un job avertit quand un test dépasse la moitié de son délai : relever son
   `// Délai :` et consigner l'événement ici.
 
+## 2026-12-02 — CI jamais déclenchée sur #143
+
+- **Fait** : la PR #143 (étape 4 de #111), ouverte vers 17 h, n'a reçu que le workflow des PR
+  enchaînées ; aucun run « CI », donc aucune Synthèse, et la fusion automatique attendait sans fin.
+  Rien dans le commit (pas de `[skip ci]`), ni dans les déclencheurs (`pull_request` sans filtre).
+- **Action** : fermeture puis réouverture de la PR (19 h 23) : le run « CI » n'est apparu qu'environ
+  cinq minutes plus tard (19 h 28, d'abord en file d'attente, comme celui de #145 ouvert au même
+  moment) ; la fermeture a désactivé la fusion automatique, réactivée ensuite.
+- **Cause** : probablement un événement `pull_request` perdu ou très retardé côté GitHub.
+- **Leçon** : après l'ouverture d'une PR, vérifier qu'un run « CI » existe (`gh run list --branch`) ;
+  sinon, fermer et rouvrir, puis réactiver la fusion automatique.
+- **État** : contourné.
+
 ## 2026-12-02 — `tools/check.sh` : « ninja: warning: premature end of file » (local)
 
 - **Fait** : la vérification FMA locale a signalé un avertissement, et n'a donc pas enregistré

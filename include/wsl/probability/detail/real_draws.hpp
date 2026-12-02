@@ -64,6 +64,7 @@ namespace wsl::probability::detail::real_draws
 
     template <class L>
     inline constexpr bool real_samplable = lazy_samplable<L, random::engines::splitmix64>
+                                         || requires(L const& law, random::engines::splitmix64& s) { law.real_sample(s); }
                                          || (std::integral<typename L::value_type> && !std::same_as<typename L::value_type, bool>
                                              && L::sampling == exactness::exact);
 }
