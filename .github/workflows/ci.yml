@@ -134,6 +134,8 @@ jobs:
 
       - name: Références (cache)
         id: references
+        timeout-minutes: 10
+        continue-on-error: true
         uses: actions/cache/restore@v6
         with:
           path: .references
@@ -142,6 +144,10 @@ jobs:
           enableCrossOsArchive: true
 
       - name: ccache (cache)
+        # Restauration bornée : un cache manquant ralentit la compilation, il ne doit pas
+        # bloquer le job (design/ci-incidents.md, 2026-12-02).
+        timeout-minutes: 10
+        continue-on-error: true
         uses: actions/cache/restore@v6
         with:
           path: .ccache
@@ -297,6 +303,8 @@ jobs:
     steps:
       - name: Cache complet ?
         id: complete
+        timeout-minutes: 10
+        continue-on-error: true
         uses: actions/cache/restore@v6
         with:
           path: .references
