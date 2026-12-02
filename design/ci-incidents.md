@@ -26,6 +26,13 @@ Une entrée par incident, la plus récente en tête :
 Si un incident revient, on complète son entrée au lieu d'en créer une autre. On relit les entrées
 ouvertes et gardées à la fin de chaque chantier.
 
+## Noter un incident aussitôt
+
+`tools/ci/incident.sh "Titre" --fait "…" --cause "…" --action "…" --etat "…"` écrit l'entrée dans
+`design/ci-incidents.pending.md` (local, ignoré par git), sans commit ni PR ; `--fold` la verse ici,
+en tête des entrées, dans la PR en cours. `tools/check.sh` n'enregistre pas l'état vérifié tant
+que des entrées attendent.
+
 ## Délais de garde
 
 Règle : chaque délai vaut au moins trois fois la pire durée mesurée en CI sur un run réussi.

@@ -6,6 +6,12 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+### ci
+- Interne : `tools/ci/incident.sh` note un incident aussitôt dans un journal local
+  (`design/ci-incidents.pending.md`, ignoré par git), sans commit ni PR ; `--fold` le verse dans
+  `design/ci-incidents.md` ; `tools/check.sh` n'enregistre pas l'état vérifié tant que des entrées
+  attendent.
+
 ### probability
 - Nouveauté : le mouvement brownien comme variable (décisions 73 et 80 ; #111, étape 5).
   `proba::variable B{processes::brownian_motion({…})}` ; `B(w)` la trajectoire de l'issue

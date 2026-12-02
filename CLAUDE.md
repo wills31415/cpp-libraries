@@ -70,7 +70,7 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
   `-fsyntax-only` ne suffit pas.
 - **Incidents de CI** : tout événement anormal ou inhabituel (job bloqué ou lent, échec non
   reproductible, cache ou journal manquant, avertissement, fusion automatique qui ne part pas,
-  branche rebelle…) est consigné aussitôt dans `design/ci-incidents.md` (cause, action, état) :
+  branche rebelle…) est noté aussitôt par `tools/ci/incident.sh` (journal local, versé dans `design/ci-incidents.md` par `--fold` avant le push ; `tools/check.sh` le rappelle) (cause, action, état) :
   le but est une CI parfaite. Délais de garde (même fichier) : au moins trois fois la pire
   durée mesurée ; 120 s par test, ou `// Délai : N` en tête du fichier de test. Après fusion : `tools/clean_branches.sh` (élague, puis `-d`).
 - Ce que la CI teste : PR → les tests et exemples qui incluent, transitivement, un fichier modifié
