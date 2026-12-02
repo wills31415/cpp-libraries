@@ -50,6 +50,20 @@ Comportement :
 - Le résumé d'un job avertit quand un test dépasse la moitié de son délai : relever son
   `// Délai :` et consigner l'événement ici.
 
+## 2026-12-02 — tests `compile_fail` de mdarray à plus de la moitié de leur délai (Apple Clang)
+
+- **Où** : PR #118, run 46786099105, jobs FMA et Release · Apple Clang (tout testé : CMakeLists.txt
+  modifié).
+- **Symptôme** : avertissements du résumé : `mdarray.compile_fail.axes` 3 min 09 (délai 5 min),
+  `mdarray.compile_fail.expression_array` 1 min 30 et `mdarray.compile_fail.axis` 1 min 27
+  (délai 2 min).
+- **Cause** : chaque cas d'un test `compile_fail` est une compilation de `<wsl/mdarray>` ;
+  Apple Clang sur `macos-26-intel` est le plus lent, et ces tests ne tournent que quand mdarray ou
+  l'infrastructure change, d'où des durées absentes du relevé du 2026-11-30.
+- **Action** : `// Délai : 600` pour `axes`, `// Délai : 300` pour `axis` et `expression_array`
+  (trois fois la pire durée).
+- **État** : clos.
+
 ## 2026-12-02 — `numbers.rational` au-delà de son délai (Sanitizers)
 
 - **Où** : PR #117, run 46781929580, jobs Sanitizers (GCC 14, Clang 18, Apple Clang), étape Tests.

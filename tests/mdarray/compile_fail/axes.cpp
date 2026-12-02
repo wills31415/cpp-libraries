@@ -1,4 +1,4 @@
-// Délai : 300
+// Délai : 600
 // Monde des axes : refus à la compilation (design/mdarray.md, V2, V4, V9, L2, L5, L12, I6, I10).
 #include <wsl/mdarray.hpp>
 

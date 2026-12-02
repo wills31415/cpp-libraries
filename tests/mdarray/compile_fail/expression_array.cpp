@@ -1,3 +1,4 @@
+// Délai : 300
 // Monde des tableaux entiers : refus à la compilation (design/mdarray.md, V8, L2, I13).
 #include <wsl/mdarray.hpp>
 
