@@ -85,8 +85,10 @@ et la loi d'une somme indépendante sont des constructions de `meas`, valables p
 (f⁻¹)'))`, `meas::product(N, E)`, `meas::tensor_power<3>(N)`, `meas::convolution(P, Q)` (qui reconnaît les
 familles par la fonction amie cachée `convolution(P, Q)` des lois : Poisson + Poisson = Poisson).
 Variables aléatoires sur un espace probabilisé commun : `proba::variable X{law}`, expressions
-`2 * X + Y` évaluées paresseusement, `proba::evaluate(g, X, Z)` sur le même ω, espérance et
-covariance par linéarité ([design/variables.md](../../design/variables.md)).
+`2 * X + Y` évaluées paresseusement, une issue `auto w = proba::outcome(g);` puis `X(w)`, `Z(w)`,
+`proba::evaluate(w, X, Z)` sur le même ω (chaque variable de base tire dans son propre flux :
+l'ordre des lectures ne compte pas ; `Z(g)` est une issue nouvelle), espérance et covariance par
+linéarité ([design/variables.md](../../design/variables.md)).
 
 Sous-domaine : [processus stochastiques](stochastic_processes/README.md). Conception :
 [design/random.md](../../design/random.md). Exemple :

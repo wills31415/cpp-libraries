@@ -49,7 +49,11 @@ fonction de ω (copier `X` ne crée pas une variable indépendante).
 
 Copie indépendante explicite : `X.independent_copy()` (même loi, nouvelle identité).
 
-### V2. Évaluation et ω ✅ (2026-11-21)
+### V2. Évaluation et ω ✅ (2026-11-21) — remplacée par les issues ω (décision 72, #111)
+
+- **Depuis #111** : `auto w = wr::outcome(g);` (deux mots de g), chaque variable de base tirée
+  dans son propre flux à compteur (`w.stream(id)`, philox4x64) ; `Z(w)`, `wr::evaluate(w, …)` ;
+  `Z(g)` = `Z(wr::outcome(g))`. L'ordre ci-dessous n'a plus cours.
 
 - `Z(g)` : un ω neuf à chaque appel ; chaque variable de base de Z est tirée **une fois**
   (mémorisée pendant l'évaluation), dans l'ordre croissant des identifiants (ordre de

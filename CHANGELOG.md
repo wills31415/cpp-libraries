@@ -6,6 +6,13 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+### probability
+- Rupture : les issues ω (décision 72 ; #111, étape 1). `proba::outcome(g)` prend deux mots du
+  générateur ; chaque variable de base tire dans son propre flux à compteur (`philox4x64`, clé de
+  l'issue, identité de la variable) : `X(w)`, `Z(w)`, `proba::evaluate(w, X, Z)` sur une même issue,
+  `X(g)` = `X(proba::outcome(g))`. L'ordre des lectures ne compte plus (la règle V2, ordre croissant
+  des identifiants, est retirée) ; les valeurs tirées et les empreintes des variables changent.
+
 ### probability, numbers, special_functions
 - Rupture : premier argument des lois du noyau, `RealType`, puis `IntType` (décisions 67 et 77 ;
   #109) : `binomial<RealType = double, IntType = std::int64_t>`, de même `geometric`,

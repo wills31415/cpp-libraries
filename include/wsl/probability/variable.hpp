@@ -12,18 +12,19 @@
 //   proba::variable X{proba::laws::normal()};
 //   proba::variable Y{proba::laws::exponential()};
 //   auto Z = 2 * X + Y;
-//   Z(g);                                  // un ω : X et Y tirées une fois chacune
-//   (X - X)(g);                            // 0
-//   auto [x, z] = proba::evaluate(g, X, Z);   // même ω
+//   auto w = proba::outcome(g);            // une issue ω (décision 72)
+//   Z(w); X(w); (X - X)(w);                // la même issue : X a une seule valeur ; X − X = 0
+//   Z(g);                                  // = Z(proba::outcome(g)) : une issue nouvelle
+//   auto [x, z] = proba::evaluate(w, X, Z);   // même ω
 //   proba::E(Z); proba::Var(Z); proba::Cov(X, Z);   // par linéarité : 1, 5, 2
 //
 // Identité (V1) : une variable de base reçoit un identifiant unique à sa création ; ses
 // copies désignent la même fonction de ω. X.independent_copy() : même loi, nouvelle identité.
 //
-// Évaluation (V2) : à chaque ω, chaque variable de base de l'expression est tirée une fois,
-// par l'algorithme de sa loi, dans l'ordre croissant des identifiants (ordre de création) ;
-// ses autres occurrences reçoivent la même valeur. L'ordre et le nombre de valeurs
-// consommées font partie du contrat.
+// Évaluation (décision 72) : une issue ω prend deux mots du générateur ; chaque variable de base
+// est tirée par l'algorithme de sa loi dans son propre flux à compteur (outcome::stream(id)),
+// une fois par issue ; ses autres occurrences reçoivent la même valeur. L'ordre des lectures ne
+// compte pas (la règle V2, ordre croissant des identifiants, est retirée).
 //
 // Arrondi (V3, exact quand c'est possible) : une combinaison affine Σ aᵢ Xᵢ + b de variables
 // à tirage paresseux (normale, exponentielle, Laplace, uniforme) est l'arrondi correct de sa
@@ -54,6 +55,7 @@
 #include <wsl/measure_theory/convolution.hpp>
 #include <wsl/measure_theory/pushforward.hpp>
 #include <wsl/probability/detail/lazy_sum.hpp>
+#include <wsl/probability/outcome.hpp>
 #include <wsl/random/engines.hpp>
 #include <wsl/probability/law.hpp>
 #include <wsl/measure_theory/pushforward.hpp>
@@ -152,9 +154,9 @@ namespace wsl::probability
             [&]<std::size_t... J>(std::index_sequence<J...>) { (void)((j == J ? (f.template operator()<J>(), true) : false) || ...); }(std::make_index_sequence<N>{});
         }
 
-        // Tirage des feuilles : chaque variable de base une fois, par identifiant croissant.
-        template <class G, class... L>
-        constexpr std::tuple<typename L::value_type...> draw_leaves(G& g, std::tuple<variable<L> const*...> const& leaf, bool fast = false)
+        // Tirage des feuilles : chaque variable de base une fois, dans son flux de l'issue w.
+        template <class... L>
+        constexpr std::tuple<typename L::value_type...> draw_leaves(outcome const& w, std::tuple<variable<L> const*...> const& leaf, bool fast = false)
         {
             constexpr std::size_t n = sizeof...(L);
             std::tuple<std::optional<typename L::value_type>...> slots;
@@ -174,7 +176,8 @@ namespace wsl::probability
                     {
                         first = j;
                         with_index<n>(j, [&]<std::size_t J>() {
-                            std::get<J>(slots) = fast ? std::get<J>(leaf)->law()(g) : detail::native_sample(std::get<J>(leaf)->law(), g);
+                            auto stream = w.stream(std::get<J>(leaf)->id());
+                            std::get<J>(slots) = fast ? std::get<J>(leaf)->law()(stream) : detail::native_sample(std::get<J>(leaf)->law(), stream);
                         });
                         continue;
                     }
@@ -595,6 +598,7 @@ namespace wsl::probability
         struct lazy_leaf
         {
             lazy_real* v = nullptr;                                         // dans le ω (adresse stable)
+            random::engines::philox4x64* source = nullptr;                           // son flux (adresse stable)
             dyadic_value offset, coefficient;
             double divisor = 1;
             bool root = false;
@@ -603,7 +607,7 @@ namespace wsl::probability
 
         // Un ω : les feuilles (de toutes les expressions évaluées ensemble) tirées une fois par
         // identifiant, paresseusement si leur loi le permet, sinon par leur loi.
-        template <class G, class... L>
+        template <class... L>
         class omega
         {
         public:
@@ -613,12 +617,14 @@ namespace wsl::probability
             omega(omega const&) = delete;                                   // les sommes pointent sur reals_
             omega& operator=(omega const&) = delete;
 
-            constexpr omega(G& g, std::tuple<variable<L> const*...> const& leaf) : g_(g), leaf_(leaf)
+            constexpr omega(outcome const& w, std::tuple<variable<L> const*...> const& leaf) : leaf_(leaf)
             {
                 if constexpr (n > 0)
                 {
                     std::array<std::uint64_t, n> ids{};
                     [&]<std::size_t... J>(std::index_sequence<J...>) { ((ids[J] = std::get<J>(leaf_)->id()), ...); }(std::make_index_sequence<n>{});
+                    for (std::size_t j = 0; j < n; ++j)
+                        streams_[j] = w.stream(ids[j]);
                     std::array<std::size_t, n> order{};
                     for (std::size_t i = 0; i < n; ++i)
                         order[i] = i;
@@ -652,8 +658,8 @@ namespace wsl::probability
                         s.add_constant(d.offset);
                         if (d.root)
                             s.use_root(d.variance);
-                        s.add_shared(d.coefficient, s.divisor_slot(d.divisor), d.v, g_, d.root);
-                        slot = s.template rounded<T>(g_, {}, {}, 0, to_dyadic(1.0));
+                        s.add_shared(d.coefficient, s.divisor_slot(d.divisor), d.v, *d.source, d.root);
+                        slot = s.template rounded<T>(unused_, {}, {}, 0, to_dyadic(1.0));
                     }
                 }
                 return *slot;
@@ -674,7 +680,7 @@ namespace wsl::probability
                 auto s = exact_sum(std::move(f));
                 if (!s)
                     return std::nullopt;
-                return s->sum.template rounded<T>(g_, {}, {}, 0, to_dyadic(1.0));
+                return s->sum.template rounded<T>(unused_, {}, {}, 0, to_dyadic(1.0));
             }
 
             // Signe exact de A − B (comparaison affine) ; vide hors de la voie exacte.
@@ -690,7 +696,7 @@ namespace wsl::probability
                     return std::nullopt;
                 if (s->sum.size() == 0)                                     // constante seule (X − X…)
                     return s->constant.is_zero() ? 0 : s->constant.m.negative ? -1 : 1;
-                return s->sum.compare(g_, {}, {}, 0, to_dyadic(1.0), {});
+                return s->sum.compare(unused_, {}, {}, 0, to_dyadic(1.0), {});
             }
 
             // Somme paresseuse exacte d'une forme affine (et sa constante) ; vide si un
@@ -727,7 +733,7 @@ namespace wsl::probability
                         f.constants.push_back({d.offset * t.numerator, t.denominator});
                     if (d.root)
                         s.use_root(d.variance);
-                    s.add_shared(t.numerator * d.coefficient, s.divisor_slot(q), d.v, g_, d.root);
+                    s.add_shared(t.numerator * d.coefficient, s.divisor_slot(q), d.v, *d.source, d.root);
                 }
                 auto const constant = exact_constant_sum(std::move(f.constants));
                 if (!constant)
@@ -771,14 +777,14 @@ namespace wsl::probability
             {
                 auto const& law = std::get<J>(leaf_)->law();
                 using law_type = std::remove_cvref_t<decltype(law)>;
-                if constexpr (lazy_samplable<law_type, G>)
+                if constexpr (lazy_samplable<law_type, random::engines::philox4x64>)
                 {
-                    lazy_draw d = lazy_sample(law, g_);
+                    lazy_draw d = lazy_sample(law, streams_[J]);
                     reals_[J] = std::move(d.v);
-                    lazy_[J] = {&reals_[J], std::move(d.offset), std::move(d.coefficient), d.divisor, d.root, d.variance};
+                    lazy_[J] = {&reals_[J], &streams_[J], std::move(d.offset), std::move(d.coefficient), d.divisor, d.root, d.variance};
                 }
                 else
-                    std::get<J>(slots_) = detail::native_sample(law, g_);
+                    std::get<J>(slots_) = detail::native_sample(law, streams_[J]);
             }
             template <std::size_t J, std::size_t F>
             constexpr void share()
@@ -790,16 +796,17 @@ namespace wsl::probability
                 }
             }
 
-            G& g_;
             std::tuple<variable<L> const*...> leaf_;
+            std::array<random::engines::philox4x64, n> streams_{};                   // un flux par feuille
+            random::engines::philox4x64 unused_{};                                   // chaque terme a son flux
             std::array<lazy_real, n> reals_{};
             std::array<lazy_leaf, n> lazy_{};
             std::tuple<std::optional<typename L::value_type>...> slots_;
             std::size_t first_ = 0;
         };
 
-        template <class G, class... L>
-        omega(G&, std::tuple<variable<L> const*...> const&) -> omega<G, L...>;
+        template <class... L>
+        omega(outcome const&, std::tuple<variable<L> const*...> const&) -> omega<L...>;
     }
 
     // -----------------------------------------------------------------------
@@ -826,18 +833,31 @@ namespace wsl::probability
             return expression<detail::component_op, variable>(detail::component_op{i}, *this);
         }
 
-        // Tirage : approché sans étiquette, exact sur wsl::exact (décision 63).
+        // Valeur en l'issue w (dans son flux) : approchée sans étiquette, exacte sur wsl::exact
+        // (décision 63) ; X(g) : une issue nouvelle (décision 72).
+        template <class... M>
+            requires mode_set<M...>
+        constexpr value_type operator()(outcome const& w, M... m) const
+        {
+            auto stream = w.stream(id_);
+            return law_(stream, m...);
+        }
         template <std::uniform_random_bit_generator G, class... M>
             requires mode_set<M...>
         constexpr value_type operator()(G& g, M... m) const
         {
-            return law_(g, m...);
+            return (*this)(outcome(g), m...);
         }
+        // n issues indépendantes.
         template <std::uniform_random_bit_generator G, class... M>
             requires mode_set<M...>
         constexpr std::vector<value_type> operator()(std::size_t n, G& g, M... m) const
         {
-            return law_(n, g, m...);
+            std::vector<value_type> out;
+            out.reserve(n);
+            for (std::size_t i = 0; i < n; ++i)
+                out.push_back((*this)(g, m...));
+            return out;
         }
 
     private:
@@ -866,21 +886,27 @@ namespace wsl::probability
         // Un ω neuf, (décision 63). wsl::exact : chaque variable
         // de base tirée une fois, exactement (exact pour une combinaison affine) ; approché, sans
         // étiquette : calcul flottant sur des tirages approchés.
-        template <std::uniform_random_bit_generator G, class... M>
+        template <class... M>
             requires mode_set<M...>
-        constexpr value_type operator()(G& g, M...) const
+        constexpr value_type operator()(outcome const& w, M...) const
         {
             if constexpr (std::same_as<algorithm_of<M...>, exact_t>)
             {
                 auto const leaf = detail::leaves(*this);
-                detail::omega w(g, leaf);
-                return w.template value_of<0>(*this);
+                detail::omega o(w, leaf);
+                return o.template value_of<0>(*this);
             }
             else
             {
-                auto const values = detail::draw_leaves(g, detail::leaves(*this), true);
+                auto const values = detail::draw_leaves(w, detail::leaves(*this), true);
                 return detail::value_at<0>(*this, values);
             }
+        }
+        template <std::uniform_random_bit_generator G, class... M>
+            requires mode_set<M...>
+        constexpr value_type operator()(G& g, M... m) const
+        {
+            return (*this)(outcome(g), m...);
         }
         template <std::uniform_random_bit_generator G, class... M>
             requires mode_set<M...>
@@ -898,12 +924,13 @@ namespace wsl::probability
         std::tuple<A...> args_;
     };
 
-    // Plusieurs expressions sur le même ω.
-    template <std::uniform_random_bit_generator G, random_variable... E>
-    constexpr std::tuple<typename detail::node_value<std::remove_cvref_t<E>>::type...> evaluate(G& g, E const&... e)
+    // Plusieurs expressions sur la même issue (exactes, comme Z(w, wsl::exact)) ; evaluate(g, …) :
+    // une issue nouvelle.
+    template <random_variable... E>
+    constexpr std::tuple<typename detail::node_value<std::remove_cvref_t<E>>::type...> evaluate(outcome const& o, E const&... e)
     {
         auto const leaf = std::tuple_cat(detail::leaves(e)...);
-        detail::omega w(g, leaf);
+        detail::omega w(o, leaf);
         constexpr std::size_t counts[] = {detail::leaf_count<std::remove_cvref_t<E>>..., 0};
         return [&]<std::size_t... K>(std::index_sequence<K...>) {
             constexpr auto offset = [](std::size_t k) {
@@ -914,6 +941,12 @@ namespace wsl::probability
             };
             return std::tuple<typename detail::node_value<std::remove_cvref_t<E>>::type...>{w.template value_of<offset(K)>(e)...};
         }(std::index_sequence_for<E...>{});
+    }
+
+    template <std::uniform_random_bit_generator G, random_variable... E>
+    constexpr std::tuple<typename detail::node_value<std::remove_cvref_t<E>>::type...> evaluate(G& g, E const&... e)
+    {
+        return evaluate(outcome(g), e...);
     }
 
     // -----------------------------------------------------------------------

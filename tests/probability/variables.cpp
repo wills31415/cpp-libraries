@@ -67,18 +67,22 @@ int main()
         static_assert(wr::random_variable<decltype(X)> && wr::random_variable<decltype(2 * X + Y)> && !wr::random_variable<wr::normal<>>);
         for (int i = 0; i < 1000; ++i)
             assert((X - X)(g) == 0 && (X - X2)(g) == 0);
-        // une variable seule : le tirage de sa loi, même consommation
+        // une variable seule : le tirage de sa loi dans son flux de l'issue ; une issue prend deux mots
         wr::xoshiro256pp a(7), b(7);
-        assert(X(a) == wr::normal()(b) && a == b);
-        // expression : chaque variable de base tirée une fois, par identifiant croissant
+        auto const wb = wr::outcome(b);
+        auto sb = wb.stream(X.id());
+        assert(X(a) == wr::normal()(sb) && a == b);
+        // expression : chaque variable de base tirée une fois, dans son flux (décision 72)
         wr::xoshiro256pp c(9), d(9);
         double const z = (2 * X + Y - X)(c);                                // X apparaît deux fois
-        double const x = wr::normal()(d), y = wr::exponential()(d);
+        auto const wd = wr::outcome(d);
+        auto sx = wd.stream(X.id()), sy = wd.stream(Y.id());
+        double const x = wr::normal()(sx), y = wr::exponential()(sy);
         assert(z == 2 * x + y - x && c == d);
-        wr::xoshiro256pp e(9), f(9);
-        double const w = (Y + X)(e);                                        // ordre d'écriture sans effet
-        double const x2 = wr::normal()(f), y2 = wr::exponential()(f);
-        assert(w == y2 + x2 && e == f);
+        // l'ordre d'écriture et l'ordre des lectures sont sans effet
+        wr::xoshiro256pp e(9);
+        auto const we = wr::outcome(e);
+        assert((Y + X)(we) == y + x && X(we) == x && Y(we) == y && (2 * X + Y - X)(we) == z);
         // même ω pour plusieurs expressions
         for (int i = 0; i < 100; ++i)
         {
@@ -143,7 +147,9 @@ int main()
         wr::xoshiro256pp a(5), b(5);
         wr::variable const Y{wr::exponential()};
         double const f = (2 * X + Y)(a);
-        double const fx = wr::normal({.mean = 0.5, .stddev = 3.0})(b), fy = wr::exponential()(b);
+        auto const wb = wr::outcome(b);
+        auto sx = wb.stream(X.id()), sy = wb.stream(Y.id());
+        double const fx = wr::normal({.mean = 0.5, .stddev = 3.0})(sx), fy = wr::exponential()(sy);
         assert(f == 2 * fx + fy && a == b);
     }
     // ---- Lot 1c : loi d'une expression (V4) ----------------------------------------------------
@@ -203,7 +209,7 @@ int main()
                 hash = (hash ^ std::bit_cast<std::uint64_t>(v)) * 0x100000001b3;
         }
         std::printf("variables functions    %016llx\n", static_cast<unsigned long long>(hash));
-        assert(hash == 0x93f4e7f5ae31e15a || wsl::floating_point_arithmetic::detail::hardware_fma);   // approché : vérifié sans fma (décision 51)
+        assert(hash == 0x412b0f5a0b48b2cd || wsl::floating_point_arithmetic::detail::hardware_fma);   // approché : vérifié sans fma (décision 51)
     }
 
     // ---- Lot 2 : événements, probabilités, conditionnement --------------------------------------
@@ -300,7 +306,7 @@ int main()
             add(d);
         }
         std::printf("variables              %016llx\n", static_cast<unsigned long long>(h));
-        assert(h == 0x0949c24e8827fb5f || wsl::floating_point_arithmetic::detail::hardware_fma);   // approché : vérifié sans fma (décision 51)
+        assert(h == 0x3d323fb61739406a || wsl::floating_point_arithmetic::detail::hardware_fma);   // approché : vérifié sans fma (décision 51)
     }
     // ---- Empreinte des événements et du conditionnement ---------------------------------------
     {
@@ -316,7 +322,7 @@ int main()
             h = (h ^ std::bit_cast<std::uint64_t>(c)) * 0x100000001b3;
         }
         std::printf("variables events       %016llx\n", static_cast<unsigned long long>(h));
-        assert(h == 0xd86c1f4992ee39c0 || wsl::floating_point_arithmetic::detail::hardware_fma);   // approché : vérifié sans fma (décision 51)
+        assert(h == 0x7d46250c7e9606bb || wsl::floating_point_arithmetic::detail::hardware_fma);   // approché : vérifié sans fma (décision 51)
     }
     // ---- Empreinte des variables vectorielles ---------------------------------------------------
     {
@@ -332,7 +338,7 @@ int main()
             h = (h ^ std::uint64_t{c}) * 0x100000001b3;
         }
         std::printf("variables vectors      %016llx\n", static_cast<unsigned long long>(h));
-        assert(h == 0x7d67eaa28ed5efff || wsl::floating_point_arithmetic::detail::hardware_fma);   // approché : vérifié sans fma (décision 51)
+        assert(h == 0x2808411cbbe15145 || wsl::floating_point_arithmetic::detail::hardware_fma);   // approché : vérifié sans fma (décision 51)
     }
     std::printf("test_random_variables : ok\n");
 }
