@@ -80,9 +80,11 @@ namespace wsl::probability::detail
 namespace wsl::probability::laws
 {
 
-    template <law_real T = double>
+    template <law_number RealType = double>
     class normal : public law_interface
     {
+        using T = RealType;
+
     public:
         using value_type = T;
         static constexpr exactness sampling = exactness::exact;
@@ -360,5 +362,100 @@ namespace wsl::probability::laws
         T sd_ = 0;                                                          // σ s'il est un T (sinon 0)
         detail::scaled var_{1.0, 0.0, 0};                                   // variance exacte
         detail::scaled sigma_{1.0, 0.0, 0};                                 // √v, si sd_ == 0
+    };
+
+    // Normale sur les nombres rigoureux (#109) : moyenne et variance dans P, densité, répartition
+    // (erfc) et quantile (erf⁻¹) réels, en précision arbitraire.
+    template <detail::rigorous::rigorous_real P>
+    class normal<P> : public law_interface
+    {
+        using R = detail::rigorous::real_t<P>;
+
+    public:
+        using real_type = P;
+        using value_type = R;
+        static constexpr exactness sampling = exactness::exact;
+
+        // Écart type .stddev ou variance .variance (l'un des deux au plus ; aucun : σ = 1).
+        struct parameters
+        {
+            P mean = 0;
+            std::optional<P> stddev = std::nullopt, variance = std::nullopt;
+        };
+        using param_type = parameters;
+        param_type param() const { return {.mean = mean_, .stddev = sd_, .variance = var_}; }
+
+        normal() : normal(parameters{}) {}
+        normal(parameters q) : mean_(q.mean), sd_(q.stddev), var_(q.variance)
+        {
+            if (q.stddev && q.variance)
+                throw std::domain_error("wsl::probability::laws::normal : .stddev ou .variance, pas les deux");
+            if (!sd_ && !var_)
+                sd_ = P(1);
+            if (sd_ ? !detail::rigorous::decided(P(0) < *sd_) : !detail::rigorous::decided(P(0) < *var_))
+                throw std::domain_error("wsl::probability::laws::normal : écart type ou variance > 0");
+        }
+
+        P mean() const { return mean_; }
+        P median() const { return mean_; }
+        P mode() const { return mean_; }
+        P skewness() const { return P(0); }
+        P excess_kurtosis() const { return P(0); }
+        P variance() const { return sd_ ? *sd_ * *sd_ : *var_; }
+        R stddev() const { return sd_ ? R(*sd_) : sqrt(R(*var_)); }
+        sets::interval<R> support() const { return sets::interval<R>::entire(); }
+        // ½ ln(2πe σ²).
+        R entropy() const { return log(R(2) * R::pi() * exp(R(1)) * R(variance())) / 2; }
+
+        template <detail::rigorous::exact_argument X>
+        R pdf(X const& x) const
+        {
+            R const z = (R(x) - R(mean_)) / stddev();
+            return exp(-z * z / 2) / (stddev() * sqrt(2 * R::pi()));
+        }
+        template <detail::rigorous::exact_argument X>
+        R log_pdf(X const& x) const
+        {
+            R const z = (R(x) - R(mean_)) / stddev();
+            return -z * z / 2 - log(stddev()) - log(2 * R::pi()) / 2;
+        }
+        template <detail::rigorous::exact_argument X>
+        R cdf(X const& x) const
+        {
+            return erfc(-(R(x) - R(mean_)) / (stddev() * sqrt(R(2)))) / 2;
+        }
+        template <detail::rigorous::exact_argument X>
+        R ccdf(X const& x) const
+        {
+            return erfc((R(x) - R(mean_)) / (stddev() * sqrt(R(2)))) / 2;
+        }
+        // μ + σ √2 erf⁻¹(2p − 1), p ∈ (0, 1).
+        template <detail::rigorous::exact_argument X>
+        R quantile(X const& p) const
+        {
+            detail::rigorous::check_open_probability(R(p), "normal");
+            return R(mean_) + stddev() * sqrt(R(2)) * erf_inv(2 * R(p) - 1);
+        }
+        template <detail::rigorous::exact_argument X>
+        R cquantile(X const& q) const
+        {
+            detail::rigorous::check_open_probability(R(q), "normal");
+            return R(mean_) - stddev() * sqrt(R(2)) * erf_inv(2 * R(q) - 1);
+        }
+        template <class G>
+        R operator()(G&) const
+        {
+            detail::rigorous::refuse_sampling<G>();
+            return {};
+        }
+
+        friend bool operator==(normal const& a, normal const& b)
+        {
+            return detail::rigorous::decided(a.mean_ == b.mean_) && detail::rigorous::decided(a.variance() == b.variance());
+        }
+
+    private:
+        P mean_;
+        std::optional<P> sd_, var_;
     };
 }

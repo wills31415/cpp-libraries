@@ -117,7 +117,7 @@ namespace wsl::probability::laws
                     c[i, j] = covariance_entry(i, j);
             return c;
         }
-        constexpr binomial<I> marginal(std::size_t i) const { return binomial<I>({.trials = n_, .p = p_[i]}); }
+        constexpr binomial<double, I> marginal(std::size_t i) const { return binomial<double, I>({.trials = n_, .p = p_[i]}); }
 
         template <class... Mode>
             requires approximate_allowed<Mode...>
@@ -150,7 +150,7 @@ namespace wsl::probability::laws
                 if (rest == 0)
                     break;
                 double const c = M.conditional_[i];
-                I const v = c >= 1 ? rest : c <= 0 ? I(0) : detail::native_sample(binomial<I>({.trials = rest, .p = c}), g);
+                I const v = c >= 1 ? rest : c <= 0 ? I(0) : detail::native_sample(binomial<double, I>({.trials = rest, .p = c}), g);
                 k[i] = v;
                 rest = static_cast<I>(rest - v);
             }

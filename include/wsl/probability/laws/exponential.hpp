@@ -36,9 +36,11 @@ namespace wsl::probability::laws
     template <law_real T>
     class gamma;                                                            // E ∗ E (laws/gamma.hpp, inclus à la fin)
 
-    template <law_real T = double>
+    template <law_number RealType = double>
     class exponential : public law_interface
     {
+        using T = RealType;
+
     public:
         using value_type = T;
         static constexpr exactness sampling = exactness::exact;
@@ -282,6 +284,98 @@ namespace wsl::probability::laws
 
         detail::exact_rate lambda_;
         double rate_ = 0;                                                   // λ s'il est un double (sinon 0)
+    };
+
+    // Exponentielle sur les nombres rigoureux (#109) : densité λ e^{−λx} sur [0, +∞) ; moments dans
+    // P, densité, répartition, quantile réels.
+    template <detail::rigorous::rigorous_real P>
+    class exponential<P> : public law_interface
+    {
+        using R = detail::rigorous::real_t<P>;
+
+    public:
+        using real_type = P;
+        using value_type = R;
+        static constexpr exactness sampling = exactness::exact;
+
+        // Intensité .rate ou échelle .scale (l'une des deux au plus ; aucune : λ = 1).
+        struct parameters
+        {
+            std::optional<P> rate = std::nullopt, scale = std::nullopt;
+        };
+        using param_type = parameters;
+        param_type param() const { return {.rate = lambda_, .scale = std::nullopt}; }
+
+        exponential() : exponential(parameters{}) {}
+        exponential(parameters q) : lambda_(q.rate ? *q.rate : q.scale ? P(1) / *q.scale : P(1))
+        {
+            if ((q.rate && q.scale) || !detail::rigorous::decided(P(0) < lambda_))
+                throw std::domain_error("wsl::probability::laws::exponential : il faut .rate ou .scale (pas les deux), > 0");
+        }
+
+        P rate() const { return lambda_; }
+        P scale() const { return P(1) / lambda_; }
+        sets::interval<R> support() const { return {R(0), wsl::infinity}; }
+        P mean() const { return P(1) / lambda_; }
+        P variance() const { return P(1) / (lambda_ * lambda_); }
+        P mode() const { return P(0); }
+        P skewness() const { return P(2); }
+        P excess_kurtosis() const { return P(6); }
+        R median() const { return log(R(2)) / R(lambda_); }
+        R entropy() const { return R(1) - log(R(lambda_)); }
+
+        template <detail::rigorous::exact_argument X>
+        R pdf(X const& x) const
+        {
+            if (detail::rigorous::decided(R(x) < R(0)))
+                return R(0);
+            return R(lambda_) * exp(-R(lambda_) * R(x));
+        }
+        template <detail::rigorous::exact_argument X>
+        R log_pdf(X const& x) const
+        {
+            if (detail::rigorous::decided(R(x) < R(0)))
+                throw std::domain_error("wsl::probability::laws::exponential : log_pdf hors du support");
+            return log(R(lambda_)) - R(lambda_) * R(x);
+        }
+        template <detail::rigorous::exact_argument X>
+        R cdf(X const& x) const
+        {
+            if (detail::rigorous::decided(R(x) <= R(0)))
+                return R(0);
+            return R(1) - exp(-R(lambda_) * R(x));
+        }
+        template <detail::rigorous::exact_argument X>
+        R ccdf(X const& x) const
+        {
+            if (detail::rigorous::decided(R(x) <= R(0)))
+                return R(1);
+            return exp(-R(lambda_) * R(x));
+        }
+        // −ln(1 − p)/λ, p ∈ (0, 1).
+        template <detail::rigorous::exact_argument X>
+        R quantile(X const& p) const
+        {
+            detail::rigorous::check_open_probability(R(p), "exponential");
+            return -log(R(1) - R(p)) / R(lambda_);
+        }
+        template <detail::rigorous::exact_argument X>
+        R cquantile(X const& q) const
+        {
+            detail::rigorous::check_open_probability(R(q), "exponential");
+            return -log(R(q)) / R(lambda_);
+        }
+        template <class G>
+        R operator()(G&) const
+        {
+            detail::rigorous::refuse_sampling<G>();
+            return {};
+        }
+
+        friend bool operator==(exponential const& a, exponential const& b) { return detail::rigorous::decided(a.lambda_ == b.lambda_); }
+
+    private:
+        P lambda_;
     };
 }
 

@@ -148,7 +148,7 @@ namespace wsl::probability::laws
             double const t = detail::floor_small(X.sigma_) + 1;
             double const delta = X.mu_ - double(X.center_);                 // |δ| <= ½, exact
             double const shift = sd::unfused_mul(X.sigma_, X.sigma_) / sd::unfused_mul(2.0, sd::unfused_mul(t, t)) + detail::magnitude(delta) / t;
-            geometric<I> const magnitude({.p = -wsl::random::detail::pm::expm1(-1.0 / t)});
+            geometric<double, I> const magnitude({.p = -wsl::random::detail::pm::expm1(-1.0 / t)});
             for (;;)
             {
                 bool const negative = random::bernoulli_trial(0.5, g);

@@ -32,9 +32,11 @@
 
 namespace wsl::probability::laws
 {
-    template <law_integer I = std::int64_t>
+    template <law_number RealType = double, law_integer IntType = std::int64_t>
     class geometric : public law_interface
     {
+        using I = IntType;
+
     public:
         using value_type = I;
         static constexpr exactness sampling = exactness::approximate;
@@ -244,5 +246,72 @@ namespace wsl::probability::laws
 
         double p_;
         detail::sd::double_double log_q_{0.0, 0.0};                         // log(1 − p) ; 0 pour p = 1
+    };
+
+    // Géométrique sur les nombres rigoureux (#109) : P(X = k) = p (1 − p)^k, k >= 0 ; masses,
+    // répartition, moments exacts dans P, quantile entier, entropie réelle.
+    template <detail::rigorous::rigorous_real P, law_integer I>
+    class geometric<P, I> : public law_interface
+    {
+    public:
+        using real_type = P;
+        using value_type = I;
+        static constexpr exactness sampling = exactness::exact;
+
+        struct parameters
+        {
+            P p;
+        };
+        using param_type = parameters;
+        param_type param() const { return {.p = p_}; }
+
+        geometric(parameters q) : p_(q.p)
+        {
+            if (detail::rigorous::decided(p_ <= P(0)) || detail::rigorous::decided(P(1) < p_))
+                throw std::domain_error("wsl::probability::laws::geometric : p doit être dans (0, 1]");
+        }
+
+        P p() const { return p_; }
+        sets::interval<I> support() const { return {I(0), wsl::infinity}; }
+        P mean() const { return (P(1) - p_) / p_; }
+        P variance() const { return (P(1) - p_) / (p_ * p_); }
+
+        P pmf(I k) const { return k < 0 ? P(0) : p_ * detail::rigorous::power(P(1) - p_, static_cast<std::int64_t>(k)); }
+        detail::rigorous::real_t<P> log_pmf(I k) const
+        {
+            P const m = pmf(k);
+            if (detail::rigorous::decided(m == P(0)))
+                throw std::domain_error("wsl::probability::laws::geometric : log_pmf hors du support");
+            return log(detail::rigorous::real_t<P>(m));
+        }
+        P cdf(I k) const { return k < 0 ? P(0) : P(1) - detail::rigorous::power(P(1) - p_, static_cast<std::int64_t>(k) + 1); }
+        P ccdf(I k) const { return P(1) - cdf(k); }
+        template <detail::rigorous::exact_argument X>
+        I quantile(X const& u) const
+        {
+            using R = detail::rigorous::closure_t<P, X>;
+            detail::rigorous::check_open_probability(R(u), "geometric");
+            return detail::rigorous::discrete_quantile([&](I k) { return R(cdf(k)); }, I(0), I(-1), R(u));
+        }
+        // (−(1 − p) ln(1 − p) − p ln p) / p.
+        detail::rigorous::real_t<P> entropy() const
+        {
+            using R = detail::rigorous::real_t<P>;
+            if (detail::rigorous::decided(p_ == P(1)))
+                return R(0);
+            R const p(p_), q(P(1) - p_);
+            return -(q * log(q) + p * log(p)) / p;
+        }
+        template <class G>
+        I operator()(G&) const
+        {
+            detail::rigorous::refuse_sampling<G>();
+            return {};
+        }
+
+        friend bool operator==(geometric const& a, geometric const& b) { return detail::rigorous::decided(a.p_ == b.p_); }
+
+    private:
+        P p_;
     };
 }

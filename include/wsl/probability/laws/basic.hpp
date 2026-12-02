@@ -18,6 +18,7 @@
 
 #include <wsl/random/detail/arithmetic.hpp>
 #include <wsl/probability/law.hpp>
+#include <wsl/probability/detail/rigorous.hpp>
 #include <wsl/random/uniform.hpp>
 #include <wsl/random/detail/float_math.hpp>
 
@@ -31,6 +32,9 @@ namespace wsl::probability::laws
 {
     template <class T>
     concept law_real = std::same_as<T, float> || std::same_as<T, double>;
+    // Le premier argument des lois génériques (décisions 67 et 77) : un flottant, ou un corps exact.
+    template <class T>
+    concept law_number = law_real<T> || detail::rigorous::rigorous_real<T>;
 
     template <class I>
     concept law_integer = std::integral<I> && !std::same_as<I, bool> && sizeof(I) <= 8;
@@ -42,9 +46,11 @@ namespace wsl::probability::laws
     // fois (high exclu) : approximate (l'arrondi du produit n'est pas celui d'un
     // réel uniforme exact sur [low, high)).
     // -----------------------------------------------------------------------
-    template <law_real T = double>
+    template <law_number RealType = double>
     class uniform : public law_interface
     {
+        using T = RealType;
+
     public:
         using value_type = T;
         static constexpr exactness sampling = exactness::approximate;
@@ -231,9 +237,11 @@ namespace wsl::probability::laws
     // -----------------------------------------------------------------------
     // Uniforme discrète sur {low, …, high} (bornes comprises). Tirage exact.
     // -----------------------------------------------------------------------
-    template <law_integer I = std::int64_t>
+    template <law_number RealType = double, law_integer IntType = std::int64_t>
     class discrete_uniform : public law_interface
     {
+        using I = IntType;
+
     public:
         using value_type = I;
         static constexpr exactness sampling = exactness::exact;
@@ -420,6 +428,7 @@ namespace wsl::probability::laws
     // -----------------------------------------------------------------------
     // Bernoulli : vrai avec probabilité p. Tirage exact.
     // -----------------------------------------------------------------------
+    template <law_number RealType = double>
     class bernoulli : public law_interface
     {
     public:
@@ -493,5 +502,225 @@ namespace wsl::probability::laws
 
     private:
         double p_;
+    };
+
+    // -----------------------------------------------------------------------
+    // Lois sur les nombres rigoureux (décisions 67, 68 et 77 ; #109) : rational ou real. Fonctions
+    // exactes, résultat par clôture (detail/rigorous.hpp) ; pas encore de tirage (#111).
+    // -----------------------------------------------------------------------
+    namespace rg = detail::rigorous;
+
+    // Uniforme continue sur [a, b) : densité 1/(b − a).
+    template <rg::rigorous_real P>
+    class uniform<P> : public law_interface
+    {
+    public:
+        using real_type = P;
+        using value_type = rg::real_t<P>;
+        static constexpr exactness sampling = exactness::exact;
+
+        struct bounds
+        {
+            P lower = 0, upper = 1;
+        };
+        using param_type = bounds;
+        param_type param() const { return {.lower = low_, .upper = high_}; }
+
+        uniform() : uniform(bounds{}) {}
+        uniform(bounds b) : low_(b.lower), high_(b.upper)
+        {
+            if (!rg::decided(low_ < high_))
+                throw std::domain_error("wsl::probability::laws::uniform : il faut lower < upper");
+        }
+
+        P lower() const { return low_; }
+        P upper() const { return high_; }
+        sets::interval<value_type> support() const { return {value_type(low_), value_type(high_)}; }
+
+        P mean() const { return (low_ + high_) / 2; }
+        P median() const { return mean(); }
+        P variance() const { return (high_ - low_) * (high_ - low_) / 12; }
+        P skewness() const { return P(0); }
+        P excess_kurtosis() const { return P(-6) / 5; }
+        value_type entropy() const { return log(value_type(high_ - low_)); }
+
+        template <rg::exact_argument X>
+        rg::closure_t<P, X> pdf(X const& x) const
+        {
+            using R = rg::closure_t<P, X>;
+            return inside(x) ? R(P(1) / (high_ - low_)) : R(0);
+        }
+        template <rg::exact_argument X>
+        value_type log_pdf(X const& x) const
+        {
+            if (!inside(x))
+                throw std::domain_error("wsl::probability::laws::uniform : log_pdf hors du support");
+            return -log(value_type(high_ - low_));
+        }
+        template <rg::exact_argument X>
+        rg::closure_t<P, X> cdf(X const& x) const
+        {
+            using R = rg::closure_t<P, X>;
+            if (rg::decided(R(x) <= R(low_)))
+                return R(0);
+            if (rg::decided(R(high_) <= R(x)))
+                return R(1);
+            return (R(x) - R(low_)) / R(high_ - low_);
+        }
+        template <rg::exact_argument X>
+        rg::closure_t<P, X> ccdf(X const& x) const
+        {
+            return rg::closure_t<P, X>(1) - cdf(x);
+        }
+        template <rg::exact_argument X>
+        rg::closure_t<P, X> quantile(X const& p) const
+        {
+            using R = rg::closure_t<P, X>;
+            rg::check_open_probability(R(p), "uniform");
+            return R(low_) + R(p) * R(high_ - low_);
+        }
+        template <rg::exact_argument X>
+        rg::closure_t<P, X> cquantile(X const& q) const
+        {
+            using R = rg::closure_t<P, X>;
+            rg::check_open_probability(R(q), "uniform");
+            return quantile(R(1) - R(q));
+        }
+        template <class G>
+        value_type operator()(G&) const
+        {
+            rg::refuse_sampling<G>();
+            return {};
+        }
+
+        friend bool operator==(uniform const& a, uniform const& b) { return rg::decided(a.low_ == b.low_) && rg::decided(a.high_ == b.high_); }
+
+    private:
+        template <class X>
+        bool inside(X const& x) const
+        {
+            using R = rg::closure_t<P, X>;
+            return rg::decided(R(low_) <= R(x)) && rg::decided(R(x) < R(high_));
+        }
+        P low_, high_;
+    };
+
+    // Uniforme discrète sur {lower, …, upper} : masse 1/n.
+    template <rg::rigorous_real P, law_integer I>
+    class discrete_uniform<P, I> : public law_interface
+    {
+    public:
+        using real_type = P;
+        using value_type = I;
+        static constexpr exactness sampling = exactness::exact;
+
+        struct bounds
+        {
+            I lower, upper;
+        };
+        using param_type = bounds;
+        param_type param() const { return {.lower = low_, .upper = high_}; }
+
+        discrete_uniform(bounds b) : low_(b.lower), high_(b.upper)
+        {
+            if (high_ < low_)
+                throw std::domain_error("wsl::probability::laws::discrete_uniform : il faut lower <= upper");
+        }
+
+        sets::interval<I> support() const { return {low_, high_}; }
+        P count() const { return P(rg::integer_t<P>(high_) - rg::integer_t<P>(low_) + 1); }
+        P mean() const { return (P(low_) + P(high_)) / 2; }
+        P median() const { return mean(); }
+        P variance() const { return (count() * count() - 1) / 12; }
+        rg::real_t<P> entropy() const { return log(rg::real_t<P>(count())); }
+
+        P pmf(I k) const { return k < low_ || high_ < k ? P(0) : P(1) / count(); }
+        rg::real_t<P> log_pmf(I k) const
+        {
+            if (k < low_ || high_ < k)
+                throw std::domain_error("wsl::probability::laws::discrete_uniform : log_pmf hors du support");
+            return -log(rg::real_t<P>(count()));
+        }
+        P cdf(I k) const { return k < low_ ? P(0) : high_ <= k ? P(1) : P(rg::integer_t<P>(k) - rg::integer_t<P>(low_) + 1) / count(); }
+        P ccdf(I k) const { return P(1) - cdf(k); }
+        template <rg::exact_argument X>
+        I quantile(X const& p) const
+        {
+            rg::check_open_probability(rg::closure_t<P, X>(p), "discrete_uniform");
+            return rg::discrete_quantile(
+                [&](I k) { return rg::closure_t<P, X>(cdf(k)); }, low_, high_, rg::closure_t<P, X>(p));
+        }
+        template <class G>
+        I operator()(G&) const
+        {
+            rg::refuse_sampling<G>();
+            return {};
+        }
+
+        friend bool operator==(discrete_uniform const&, discrete_uniform const&) = default;
+
+    private:
+        I low_, high_;
+    };
+
+    // Bernoulli : vrai avec probabilité p.
+    template <rg::rigorous_real P>
+    class bernoulli<P> : public law_interface
+    {
+    public:
+        using real_type = P;
+        using value_type = bool;
+        static constexpr exactness sampling = exactness::exact;
+
+        struct probability
+        {
+            P p;
+        };
+        using param_type = probability;
+        param_type param() const { return {.p = p_}; }
+
+        bernoulli(probability parameter) : p_(parameter.p)
+        {
+            rg::check_probability(p_, "wsl::probability::laws::bernoulli : p doit être dans [0, 1]");
+        }
+
+        P p() const { return p_; }
+        sets::interval<bool> support() const { return {rg::decided(p_ == P(1)), !rg::decided(p_ == P(0))}; }
+        P mean() const { return p_; }
+        P variance() const { return p_ * (P(1) - p_); }
+        rg::real_t<P> entropy() const
+        {
+            using R = rg::real_t<P>;
+            if (rg::decided(p_ == P(0)) || rg::decided(p_ == P(1)))
+                return R(0);
+            return -(R(p_) * log(R(p_)) + R(P(1) - p_) * log(R(P(1) - p_)));
+        }
+        P pmf(bool k) const { return k ? p_ : P(1) - p_; }
+        rg::real_t<P> log_pmf(bool k) const
+        {
+            if (rg::decided(pmf(k) == P(0)))
+                throw std::domain_error("wsl::probability::laws::bernoulli : log_pmf hors du support");
+            return log(rg::real_t<P>(pmf(k)));
+        }
+        P cdf(bool k) const { return k ? P(1) : P(1) - p_; }
+        P ccdf(bool k) const { return k ? P(0) : p_; }
+        template <rg::exact_argument X>
+        bool quantile(X const& u) const
+        {
+            using R = rg::closure_t<P, X>;
+            rg::check_open_probability(R(u), "bernoulli");
+            return !rg::decided(R(u) <= R(P(1) - p_));
+        }
+        template <class G>
+        bool operator()(G&) const
+        {
+            rg::refuse_sampling<G>();
+            return {};
+        }
+
+        friend bool operator==(bernoulli const& a, bernoulli const& b) { return rg::decided(a.p_ == b.p_); }
+
+    private:
+        P p_;
     };
 }
