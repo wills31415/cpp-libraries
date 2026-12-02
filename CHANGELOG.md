@@ -6,6 +6,15 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+### numbers
+- Nouveauté : écriture décimale à précision choisie (décision 76 ; #128). `wsl::to_string(x)` et
+  `wsl::to_string(x, n)` pour tous les nombres (`int`, `double`, `integer`, `rational`, `certified`,
+  `real`), visibles par `wsl::to_string` ; `std::format` accepte `{:.n}`, `{:.nf}`, `{:.ne}`, `{:.{}}` ;
+  chaque chiffre est l'arrondi correct, les chiffres garantis suivis de « … » quand le dernier n'est
+  pas décidé ; `certified` sans précision : tous les chiffres garantis. Test `numbers.to_string`.
+- Rupture : `wsl::real` exige la précision (`to_string(x)` et `std::format("{}", x)` ne compilent
+  plus ; un flux prend sa précision) ; `wsl::real(q)` d'un rationnel de dénominateur 2^k est exact.
+
 ### numbers, sets, elementary_functions, mdarray
 - Rupture : `wsl::interval<T>` est scindé (décision 76 ; #128). L'encadrement d'un nombre devient
   `wsl::certified<F>` (`<wsl/numbers/certified>`, F = `float`, `double`) : un nombre, né d'une valeur

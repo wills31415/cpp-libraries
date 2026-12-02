@@ -140,6 +140,6 @@ int main()
     C const mixed = C(1) + s2;
     assert(mixed.lower() <= 1 + std::sqrt(2.0) && 1 + std::sqrt(2.0) <= mixed.upper() && fpa::successor(mixed.lower()) >= mixed.upper());
     assert(same(C(wsl::real(3)), C(3)));
-    assert(std::format("{}", make(1.5, 2)) == "[1.5, 2]" && to_string(C(2)) == "2");
+    assert(std::format("{}", make(1.5, 2)) == "2" && std::format("{}", make(1.25, 2.75)) == "…" && wsl::to_string(C(2)) == "2");
     std::puts("numbers.certified : OK");
 }

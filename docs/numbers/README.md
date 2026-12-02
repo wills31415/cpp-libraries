@@ -107,6 +107,27 @@ wsl::certified<double>(wsl::real(2) / 3);   // un réel : l'encadrement le plus 
 - **La dépendance n'est pas suivie** : x − x contient 0 sans valoir 0 ; `wsl::real` n'a pas cette
   limite.
 
+## Écriture décimale
+
+`wsl::to_string(x)` et `wsl::to_string(x, n)` (n chiffres significatifs) pour **tous** les nombres,
+`int` et `double` compris (décision 76) ; `std::format` accepte la syntaxe d'un `double` : `{:.50}`,
+`{:.50f}`, `{:.20e}`, `{:.{}}`. Chaque chiffre affiché est l'**arrondi correct** (au pair) du nombre.
+
+```cpp
+wsl::to_string(wsl::rational(1, 3));           // "1/3" : l'écriture exacte
+wsl::to_string(wsl::rational(1, 3), 5);        // "0.33333"
+std::format("{:.50}", wsl::real::pi());        // 50 chiffres, tous corrects
+std::format("{}", wsl::real::pi());            // ne compile pas : préciser le nombre de chiffres
+wsl::to_string(wsl::certified<double>(1) / 3); // "0.333333333333333" : tous les chiffres garantis
+std::format("{:.20f}", wsl::certified<double>(1) / 3);   // "0.333333333333333…"
+```
+
+- **Sans précision** : `integer`, `rational`, l'écriture exacte ; `certified`, tous les chiffres que
+  l'encadrement garantit ; `double`, l'écriture la plus courte ; **`real` exige la précision** (un
+  réel n'a pas de nombre de chiffres naturel) ; un flux (`<<`) donne la sienne (`std::setprecision`).
+- **Chiffre indécidable** (un réel exactement au milieu de deux décimales sans que ce soit
+  prouvable, un encadrement trop large) : les chiffres garantis seulement, suivis de « … ».
+
 ## Réels calculables : `wsl::real`
 
 Un `wsl::real` garde le **graphe** de son calcul et le réévalue à précision croissante, à la

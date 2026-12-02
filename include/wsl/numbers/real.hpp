@@ -32,7 +32,9 @@
 #include <wsl/numbers/real/detail/ball.hpp>
 #include <wsl/numbers/real/detail/functions.hpp>
 
+#include <algorithm>
 #include <array>
+#include <ios>
 #include <concepts>
 #include <cstdint>
 #include <format>
@@ -261,8 +263,14 @@ namespace wsl
         real(integer const& n) : node_(std::make_shared<detail::reals::exact_node>(dyadic_of(n))) {}
         real(rational const& q)
         {
-            if (q.denominator() == 1)
-                node_ = std::make_shared<detail::reals::exact_node>(dyadic_of(q.numerator()));
+            int const shift = q.denominator().bit_length() - 1;
+            if (q.denominator() == integer(2).pow(static_cast<unsigned>(shift)))
+            {
+                auto d = dyadic_of(q.numerator());             // dénominateur 2^k : un dyadique exact
+                if (!d.is_zero())
+                    d.e -= shift;
+                node_ = std::make_shared<detail::reals::exact_node>(d);
+            }
             else
                 node_ = std::make_shared<detail::reals::rational_node>(dyadic_of(q.numerator()), dyadic_of(q.denominator()));
         }
@@ -380,9 +388,8 @@ namespace wsl
         }
         friend tribool operator!=(real const& x, real const& y) { return !(x == y); }
 
-        // Affichage : la valeur en double (std::format, <<).
-        friend std::string to_string(real const& x) { return std::format("{}", static_cast<double>(x)); }
-        friend std::ostream& operator<<(std::ostream& os, real const& x) { return os << to_string(x); }
+        // Affichage (décision 76) : wsl::to_string(x, n), std::format("{:.50}", x)… ; la précision est
+        // exigée (un réel n'a pas de nombre de chiffres naturel) ; un flux prend la sienne.
 
         // Un flottant mêlé à un réel est refusé (décision 60) : wsl::real(x) pour sa valeur exacte.
 #define WSL_REAL_REFUSE(op)                                                                                            \
@@ -491,6 +498,24 @@ namespace wsl
         // Pour les tests : un encadrement rationnel [a, b] de x, b − a ≤ 2^−bits (ou au plafond).
         struct inspector
         {
+            // L'écriture décimale : le premier niveau qui décide la précision demandée ; au plafond,
+            // les chiffres garantis suivis de « … ».
+            static std::string text(real const& x, numbers::decimal_spec const& spec)
+            {
+                std::string last = "…";
+                for (int level = 0; level < levels; ++level)
+                {
+                    auto const b = x.node_->evaluate(level);
+                    if (b.radius.infinite)
+                        continue;
+                    auto const [low, high] = reals::bounds(b);
+                    last = numbers::decided(to_rational(low), to_rational(high), spec);
+                    if (!last.ends_with("…"))
+                        return last;
+                }
+                return last;
+            }
+
             static std::pair<rational, rational> enclosure(real const& x, int bits)
             {
                 for (int level = 0; level < levels; ++level)
@@ -505,6 +530,24 @@ namespace wsl
                 throw undecidable();
             }
         };
+    }
+
+    inline std::ostream& operator<<(std::ostream& os, real const& x)
+    {
+        auto const field = os.flags() & std::ios_base::floatfield;
+        char const type = field == std::ios_base::fixed ? 'f' : field == std::ios_base::scientific ? 'e' : 'g';
+        return os << detail::reals::inspector::text(x, {type, static_cast<int>(os.precision())});
+    }
+
+    // n chiffres significatifs, arrondis au pair : wsl::to_string(real::pi(), 50).
+    inline std::string to_string(real const& x, int digits) { return detail::reals::inspector::text(x, {'g', digits}); }
+    // Sans précision : refusé (décision 76).
+    template <class R>
+        requires std::same_as<R, real>
+    std::string to_string(R const&)
+    {
+        static_assert(!std::same_as<R, real>, "wsl::real : préciser le nombre de chiffres, wsl::to_string(x, n)");
+        return {};
     }
 
     // certified et real : certifié (décision 59), le réel encadré au plus serré.
@@ -556,10 +599,18 @@ namespace wsl
 }
 
 template <>
-struct std::formatter<wsl::real> : std::formatter<double>
+struct std::formatter<wsl::real>
 {
+    wsl::detail::numbers::decimal_spec spec;
+    constexpr auto parse(std::format_parse_context& context)
+    {
+        return wsl::detail::numbers::parse_decimal_spec(context, spec, true,
+                                                        "wsl::real : préciser le nombre de chiffres ({:.50})");
+    }
     auto format(wsl::real const& x, std::format_context& context) const
     {
-        return std::formatter<double>::format(static_cast<double>(x), context);
+        auto const spec = wsl::detail::numbers::resolved(this->spec, context);
+        std::string const text = wsl::detail::reals::inspector::text(x, spec);
+        return std::ranges::copy(text, context.out()).out;
     }
 };
