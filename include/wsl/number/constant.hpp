@@ -77,8 +77,17 @@ namespace wsl
             tan,
             atan,
             cbrt,
-            sqrt
+            sqrt,
+            erf,                                        // fonctions spéciales (#125)
+            erfc,
+            lgamma,
+            tgamma
         };
+
+        // Les fonctions spéciales sur certified<F>, évaluées par wsl::real (<wsl/numbers/real>) :
+        // static std::pair<F, F> apply(elementary, F lower, F upper).
+        template <class F>
+        struct certified_evaluator;
 
         // Marque des constantes (feuilles et expressions).
         struct constant_base
