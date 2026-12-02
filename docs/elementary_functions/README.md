@@ -46,4 +46,7 @@ ef::exp(I);       // [e, e²], à un ulp près
 ef::sin(wsl::interval(0.0, 3.2));   // [sin 3,2, 1] : le sommet π/2 est dedans
 ```
 
+**Sur les réels calculables** (`wsl::real` ; #108) : `ef::exp(x)`… rendent le réel f(x), calculé en
+précision arbitraire à la lecture (voir [`docs/numbers`](../numbers/README.md)).
+
 Exemple : [`examples/elementary_functions/modes.cpp`](../../examples/elementary_functions/modes.cpp).

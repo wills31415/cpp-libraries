@@ -129,12 +129,18 @@ s * s == 2;                          // wsl::undecided : l'égalité de deux ré
 
 - **Indécidables** (théorème de Richardson) : une lecture dont la valeur exacte est le milieu de
   deux `double` (sauf si le graphe est exact : somme ou produit de flottants), une division par un
-  réel exactement nul, l'égalité de deux réels égaux. Au plafond de précision (65 536 bits), la
+  réel exactement nul, l'égalité de deux réels égaux. Au plafond de précision (16 384 bits), la
   lecture lève `wsl::undecidable`, la comparaison rend `wsl::undecided`. Une valeur exactement
   nulle se lit +0.
 - **Opérations** : `+ − × ÷`, `-x`, `abs`, `sqrt` (un réel négatif : `std::domain_error` à la
-  lecture) ; `wsl::less(x, y, bits)` compare à la précision absolue 2⁻ᵇⁱᵗˢ au plus. Les fonctions
-  élémentaires (exp, log, sin…), π et e en `real` arrivent avec la suite de #108.
+  lecture) ; `wsl::less(x, y, bits)` compare à la précision absolue 2⁻ᵇⁱᵗˢ au plus.
+- **Fonctions élémentaires** en précision arbitraire : `exp`, `exp2`, `expm1`, `log`, `log2`,
+  `log10`, `log1p`, `sin`, `cos`, `tan`, `atan`, `cbrt`, `pow` (x > 0), `hypot` (par ADL, ou
+  `ef::exp(x)`) ; constantes `wsl::numbers::pi_v<wsl::real>`, `e`, `ln2`, `sqrt2`, `phi`… (pas encore
+  γ d'Euler). Arithmétique de boules (π par Machin, ln 2 par atanh 1/3, exp par réduction et
+  Taylor, log par racines et atanh, sin et cos par réduction par π/2, atan par divisions de
+  l'argument) : la lecture d'une fonction d'un double est son arrondi correct, la même que
+  `ef::exp(x, wsl::exact)`, et `exp(log(7))` se lit exactement 7.
 - **Mélanges** : entiers, `wsl::integer`, `wsl::rational` et constantes (`0.1_q`) se convertissent
   sans perte ; un flottant est refusé (décision 60) : `wsl::real(x)` prend sa valeur exacte.
 - **Entre fils** (décision 70) : sûr comme la bibliothèque standard ; nœuds partagés (comptage
