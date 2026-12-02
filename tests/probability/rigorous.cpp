@@ -4,6 +4,7 @@
 // entiers décidés dans ℚ, et les mêmes valeurs que les lois en double, à l'arrondi près.
 #include <wsl/numbers.hpp>
 #include <wsl/probability.hpp>
+#include <wsl/random.hpp>
 
 #include <cassert>
 #include <cmath>
@@ -80,6 +81,31 @@ int main()
     assert(double(Z.quantile(Q(1, 2))) == 1 && double(Z.cdf(Z.quantile(Q(1, 3)))) == double(Q(1, 3)));
     assert(wsl::to_string(laws::normal<Q>().quantile(Q(39, 40)), 30) == "1.95996398454005423552459443052");
     assert(throws<std::domain_error>([&] { return Z.quantile(1); }));
+    // Variables de lois rigoureuses : réels exacts (décision 79), lus d'un seul arrondi.
+    {
+        wsl::random::engines::xoshiro256pp g(79);
+        wsl::probability::variable const X{laws::exponential<Q>({.rate = 2})};
+        wsl::probability::variable const Y{laws::normal<Q>({.mean = 1, .stddev = Q(1, 2)})};
+        wsl::probability::variable const B{laws::bernoulli<Q>({.p = Q(1, 3)})};
+        wsl::probability::variable const K{laws::binomial<Q>({.trials = 10, .p = Q(1, 3)})};
+        static_assert(std::is_same_v<decltype(X(g)), real> && std::is_same_v<decltype(K(g)), std::int64_t>);
+        auto const w = wsl::probability::outcome(g);
+        real const x = X(w);
+        assert(double(X(w)) == double(x) && double((X - X)(w)) == 0 && double(x) > 0);   // une valeur par issue
+        double sx = 0, sy = 0, sb = 0, sk = 0;
+        int const n = 400;
+        for (int i = 0; i < n; ++i)
+        {
+            sx += double(X(g));
+            sy += double(Y(g));
+            sb += B(g);
+            sk += double(K(g));
+        }
+        assert(std::fabs(sx / n - 0.5) < 0.1 && std::fabs(sy / n - 1) < 0.1 && std::fabs(sb / n - 1.0 / 3) < 0.1 && std::fabs(sk / n - 10.0 / 3) < 0.4);
+        // Une expression de variables rigoureuses : réelle, exacte.
+        real const z = (X * Y + exp(X))(w);
+        assert(std::fabs(double(z) - (double(x) * double(Y(w)) + std::exp(double(x)))) < 1e-12 * (1 + std::fabs(double(z))));
+    }
     // Paramètres hors du domaine.
     assert(throws<std::domain_error>([] { return laws::bernoulli<Q>({.p = Q(3, 2)}); }));
     assert(throws<std::domain_error>([] { return laws::exponential<Q>({.rate = -1}); }));

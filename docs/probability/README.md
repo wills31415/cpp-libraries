@@ -67,7 +67,9 @@ N.quantile(wsl::rational(39, 40));  // wsl::real, autant de chiffres qu'on veut
 ```
 
 Hors du domaine (quantile en 0 ou 1, log-densité hors du support) : `std::domain_error`. Une
-variable d'une loi rigoureuse ne se lit pas encore : il lui faut les issues ω de #111.
+variable d'une loi rigoureuse se lit en `wsl::real` exact (décision 79) : `proba::variable
+X{laws::exponential<wsl::rational>({.rate = 2})}; wsl::real x = X(g);`. En `double`,
+`Z(g, wsl::exact)` est l'arrondi correct du réel exact de toute expression (`X * Y`, `exp(X)`…).
 
 **Supports** (décision 76) : `X.support()` est un [`wsl::sets::interval`](../sets/README.md) :
 `exponential` donne [0, +∞[ (le côté infini est ouvert), `bernoulli` {faux, vrai} en

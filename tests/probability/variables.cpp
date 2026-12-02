@@ -134,6 +134,13 @@ int main()
             auto const [u, e, s] = wr::evaluate(g, U, E, U + E);
             assert(std::abs(s - (u + e)) <= 2.3e-16 * s);
         }
+        // l'accélérateur affine (lazy_sum) rend les mêmes bits que l'évaluation en réel exact (décision 79)
+        auto const affine = [](auto const& a, auto const& b) { return 2 * a - b / 4 + 1; };
+        for (int i = 0; i < 300; ++i)
+        {
+            auto const w = wr::outcome(g);
+            assert((2 * X - E / 4 + 1)(w, wsl::exact) == wr::apply(affine, X, E)(w, wsl::exact));
+        }
         // loi exacte d'une somme : N(0.5, 9) + N(0.5, 9) indépendantes = N(1, 18)
         auto const Z = X + X.independent_copy();
         wr::normal const N({.mean = 1.0, .variance = 18.0});
@@ -192,10 +199,14 @@ int main()
         namespace sp = wsl::special_functions::detail::pinned_approximate;   // fonctions figées en mode approché
         wr::variable const X{wr::normal({.mean = 0.2, .stddev = 0.7})};
         wr::variable const U{wr::uniform()};
-        for (int i = 0; i < 1000; ++i)
+        for (int i = 0; i < 100; ++i)   // mode exact en réel : ~100 µs par fonction transcendante
         {
             auto const [x, u, e, h, m, q, a, f] = wr::evaluate(g, X, U, exp(X), hypot(X, U), max(X, U), pow(X, 2.0), wr::abs(X), wr::apply([](double s, double t) { return s - t; }, X, U));
-            assert(e == sp::exp(x) && h == sp::hypot(x, u) && m == std::max(x, u) && q == sp::pow(x, 2.0) && a == std::abs(x) && f == x - u);
+            // mode exact (décision 79) : exp, hypot, pow sont l'arrondi correct du réel exact (x*, u* non
+            // arrondis), donc à un ulp près des fonctions des valeurs arrondies ; max, abs coïncident ;
+            // une fonction de l'utilisateur sur des double reste calculée sur les valeurs arrondies.
+            auto const close = [](double r, double v) { return std::abs(r - v) <= 0x1p-51 * std::abs(v); };
+            assert(close(e, sp::exp(x)) && close(h, sp::hypot(x, u)) && m == std::max(x, u) && close(q, sp::pow(x, 2.0)) && a == std::abs(x) && f == x - u);
         }
         // loi de f(X) : mesure image ; f monotone déclarée → répartition, quantiles, densité
         auto const LN = wr::law(exp(X));
@@ -211,14 +222,14 @@ int main()
         // empreinte des fonctions
         wr::xoshiro256pp x(77);
         std::uint64_t hash = 0xcbf29ce484222325;
-        for (int i = 0; i < 4096; ++i)
+        for (int i = 0; i < 256; ++i)                                     // mode exact en réel : coûteux
         {
             auto const [a1, a2, a3] = wr::evaluate(x, exp(X) * U + log1p(U), atan2(X, U) - erf(X), cbrt(X) / (1 + abs(X)));
             for (double v : {a1, a2, a3})
                 hash = (hash ^ std::bit_cast<std::uint64_t>(v)) * 0x100000001b3;
         }
         std::printf("variables functions    %016llx\n", static_cast<unsigned long long>(hash));
-        assert(hash == 0x1815f24418226402 || wsl::floating_point_arithmetic::detail::hardware_fma);   // approché : vérifié sans fma (décision 51)
+        assert(hash == 0x4339a6fddcc73a24 || wsl::floating_point_arithmetic::detail::hardware_fma);   // approché : vérifié sans fma (décision 51)
     }
 
     // ---- Lot 2 : événements, probabilités, conditionnement --------------------------------------
@@ -315,7 +326,7 @@ int main()
             add(d);
         }
         std::printf("variables              %016llx\n", static_cast<unsigned long long>(h));
-        assert(h == 0x5507d114429690a4 || wsl::floating_point_arithmetic::detail::hardware_fma);   // approché : vérifié sans fma (décision 51)
+        assert(h == 0xdcddc02f4fd9edd3 || wsl::floating_point_arithmetic::detail::hardware_fma);   // approché : vérifié sans fma (décision 51)
     }
     // ---- Empreinte des événements et du conditionnement ---------------------------------------
     {

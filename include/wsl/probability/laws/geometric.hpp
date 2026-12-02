@@ -303,10 +303,10 @@ namespace wsl::probability::laws
             return -(q * log(q) + p * log(p)) / p;
         }
         template <class G>
-        I sample(G&) const
+        I sample(G& g) const
         {
-            detail::rigorous::refuse_sampling<G>();
-            return {};
+            auto const U = detail::rigorous::uniform_of(g);
+            return detail::rigorous::discrete_quantile([&](I k) { return detail::rigorous::real_t<P>(cdf(k)); }, I(0), I(-1), U);
         }
 
         friend bool operator==(geometric const& a, geometric const& b) { return detail::rigorous::decided(a.p_ == b.p_); }

@@ -443,10 +443,12 @@ namespace wsl::probability::laws
             return R(mean_) - stddev() * sqrt(R(2)) * erf_inv(2 * R(q) - 1);
         }
         template <class G>
-        R sample(G&) const
+        R sample(G& g) const
         {
-            detail::rigorous::refuse_sampling<G>();
-            return {};
+            auto const v = random::detail::exact_half_normal(g);
+            bool const negative = (random::random_bits(g) >> 63) != 0;
+            R const z = detail::rigorous::lazy_of(v, g);
+            return R(mean_) + stddev() * (negative ? -z : z);
         }
 
         friend bool operator==(normal const& a, normal const& b)

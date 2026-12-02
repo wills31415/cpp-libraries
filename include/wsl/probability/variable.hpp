@@ -56,6 +56,7 @@
 #include <wsl/measure_theory/pushforward.hpp>
 #include <wsl/probability/detail/lazy_sum.hpp>
 #include <wsl/probability/outcome.hpp>
+#include <wsl/probability/detail/real_draws.hpp>
 #include <wsl/random/engines.hpp>
 #include <wsl/probability/law.hpp>
 #include <wsl/measure_theory/pushforward.hpp>
@@ -236,7 +237,11 @@ namespace wsl::probability
         struct component_op
         {
             std::size_t index;
-            constexpr auto operator()(auto const& v) const { return v[index]; }
+            constexpr auto operator()(auto const& v) const
+                requires requires { v[index]; }
+            {
+                return v[index];
+            }
         };
 
         // Événements : comparaisons (indicatrices), et, ou, non.
@@ -285,6 +290,8 @@ namespace wsl::probability
         {
             F f;
             constexpr auto operator()(auto const&... a) const
+                requires((measure_theory::detail::is_monotone_map<F>::value && requires { f.forward(a...); })
+                         || (!measure_theory::detail::is_monotone_map<F>::value && std::invocable<F const&, decltype(a)...>))
             {
                 if constexpr (measure_theory::detail::is_monotone_map<F>::value)
                     return f.forward(a...);
@@ -603,6 +610,21 @@ namespace wsl::probability
             scaled variance{1.0, 0.0, 0};
         };
 
+        // Une expression évaluable en réel exact (décision 79) : feuilles à tirage réel (paresseux, ou
+        // exact entier), constantes, opérations définies sur wsl::real.
+        template <class N>
+        struct real_evaluation : std::false_type {};
+        template <class L>
+        struct real_evaluation<variable<L>> : std::bool_constant<real_draws::real_samplable<L>> {};
+        template <class S>
+        struct real_evaluation<constant<S>> : std::bool_constant<std::is_arithmetic_v<S> && !std::same_as<S, bool>> {};
+        template <class Op, class... A>
+        struct real_evaluation<expression<Op, A...>>
+            : std::bool_constant<(real_evaluation<A>::value && ...)
+                                 && requires(Op const& op, std::conditional_t<true, wsl::real, A> const&... x) { wsl::real(op(x...)); }> {};
+        template <class N>
+        concept real_evaluable = real_evaluation<N>::value;
+
         // Un ω : les feuilles (de toutes les expressions évaluées ensemble) tirées une fois par
         // identifiant, paresseusement si leur loi le permet, sinon par leur loi.
         template <class... L>
@@ -759,13 +781,54 @@ namespace wsl::probability
                 }
                 else if constexpr (logical<N>)
                     return children<First>(node);
-                return value_at<First>(node, leaf_values());
+                if constexpr (std::floating_point<T> && real_evaluable<N>)
+                    return static_cast<T>(real_value<First>(node));      // toute expression : l'arrondi du réel exact
+                else
+                    return value_at<First>(node, leaf_values());
             }
             template <std::size_t First, class Op, class... A>
             constexpr auto children(expression<Op, A...> const& e)
             {
                 return [&]<std::size_t... K>(std::index_sequence<K...>) {
                     return e.operation()(value_of<First + leaf_offset<K, A...>()>(std::get<K>(e.arguments()))...);
+                }(std::index_sequence_for<A...>{});
+            }
+
+            // La valeur réelle exacte de la feuille J (décision 79) : le réel que son tirage exact
+            // arrondit (tirage paresseux), ou l'entier tiré.
+            template <std::size_t J>
+            wsl::real const& leaf_real()
+            {
+                auto& r = exact_[J];
+                if (!r)
+                {
+                    lazy_leaf const& d = lazy_[J];
+                    if (d.v)
+                        r = real_draws::draw_value(*d.v, size_[J], after_[J], d.offset, d.coefficient, d.divisor, d.root, d.variance);
+                    else
+                        r = wsl::real(wsl::integer(leaf_value<J>()));
+                }
+                return *r;
+            }
+            // Un nœud évalué en réel exact (feuilles : leaf_real ; constantes : leur valeur exacte).
+            template <std::size_t First, class L2>
+            wsl::real real_value(variable<L2> const&)
+            {
+                return leaf_real<First>();
+            }
+            template <std::size_t First, class S>
+            wsl::real real_value(constant<S> const& c)
+            {
+                if constexpr (std::floating_point<S>)
+                    return wsl::real(c.value);
+                else
+                    return wsl::real(wsl::integer(c.value));
+            }
+            template <std::size_t First, class Op, class... A>
+            wsl::real real_value(expression<Op, A...> const& e)
+            {
+                return [&]<std::size_t... K>(std::index_sequence<K...>) {
+                    return wsl::real(e.operation()(real_value<First + leaf_offset<K, A...>()>(std::get<K>(e.arguments()))...));
                 }(std::index_sequence_for<A...>{});
             }
 
@@ -778,6 +841,8 @@ namespace wsl::probability
                 if constexpr (lazy_samplable<law_type, random::engines::splitmix64>)
                 {
                     lazy_draw d = lazy_sample(law, streams_[J]);
+                    after_[J] = streams_[J].state();
+                    size_[J] = d.v.fraction.size();
                     reals_[J] = std::move(d.v);
                     lazy_[J] = {&reals_[J], &streams_[J], std::move(d.offset), std::move(d.coefficient), d.divisor, d.root, d.variance};
                 }
@@ -791,11 +856,16 @@ namespace wsl::probability
                 {
                     lazy_[J] = lazy_[F];
                     std::get<J>(slots_) = std::get<F>(slots_);
+                    after_[J] = after_[F];
+                    size_[J] = size_[F];
                 }
             }
 
             std::tuple<variable<L> const*...> leaf_;
-            std::array<random::engines::splitmix64, n> streams_{};                   // un flux par feuille
+            std::array<random::engines::splitmix64, n> streams_{};
+            std::array<std::uint64_t, n> after_{};                          // état du flux après le tirage
+            std::array<int, n> size_{};                                     // mots de V tirés avec lui
+            std::array<std::optional<wsl::real>, n> exact_{};               // la valeur réelle de la feuille                   // un flux par feuille
             random::engines::splitmix64 unused_{};                                   // chaque terme a son flux
             std::array<lazy_real, n> reals_{};
             std::array<lazy_leaf, n> lazy_{};
