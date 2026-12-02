@@ -10,6 +10,15 @@
           - 'docs/modes/**'
           - 'examples/modes/**'
           - 'tools/modes/**'
+"numbers":
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'include/wsl/number.hpp'
+          - 'include/wsl/numbers.hpp'
+          - 'include/wsl/numbers/**'
+          - 'tests/numbers/**'
+          - 'docs/numbers/**'
+          - 'examples/numbers/**'
 "floating_point_arithmetic":
   - changed-files:
       - any-glob-to-any-file:

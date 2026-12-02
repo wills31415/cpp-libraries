@@ -70,13 +70,18 @@ function(wsl_library_id name variable)
 endfunction()
 
 function(wsl_add_library name)
-    cmake_parse_arguments(PARSE_ARGV 1 ARG "" "STANDARD" "DEPENDS")
+    cmake_parse_arguments(PARSE_ARGV 1 ARG "" "STANDARD;PATH" "DEPENDS")
     if(NOT ARG_STANDARD)
         message(FATAL_ERROR "wsl_add_library(${name}) : STANDARD manquant")
     endif()
 
     wsl_library_id(${name} id)
+    # Chemin des en-têtes et des tests : l'espace de noms (décision 29), sauf PATH, pour un type de
+    # wsl:: rangé dans le dossier de sa notion (wsl::integer dans numbers/integer, décision 74).
     string(REPLACE "::" "/" path "${name}")
+    if(ARG_PATH)
+        set(path ${ARG_PATH})
+    endif()
     set(target wsl_${id})
     add_library(${target} INTERFACE)
     add_library(wsl::${name} ALIAS ${target})
@@ -165,11 +170,16 @@ define_property(TARGET PROPERTY WSL_STANDARD
 # décision 36).
 wsl_add_library(modes                     STANDARD 23)
 wsl_add_library(floating_point_arithmetic STANDARD 23 DEPENDS modes)
+# Nombres (décision 74) : le concept, léger, dont dépendent les domaines ; un type par cible.
+wsl_add_library(number                    STANDARD 23 DEPENDS modes)
+wsl_add_library(integer                   STANDARD 23 PATH numbers/integer DEPENDS number floating_point_arithmetic)
+wsl_add_library(rational                  STANDARD 23 PATH numbers/rational DEPENDS number integer floating_point_arithmetic)
+wsl_add_library(numbers                   STANDARD 23 DEPENDS number integer rational)
 wsl_add_library(elementary_functions      STANDARD 23 DEPENDS modes floating_point_arithmetic)
 wsl_add_library(special_functions         STANDARD 23 DEPENDS modes floating_point_arithmetic elementary_functions)
 wsl_add_library(permutation  STANDARD 23)
 wsl_add_library(random                    STANDARD 23
-                DEPENDS modes floating_point_arithmetic elementary_functions special_functions permutation)
+                DEPENDS modes floating_point_arithmetic elementary_functions special_functions permutation integer)
 wsl_add_library(measure_theory            STANDARD 23
                 DEPENDS modes random floating_point_arithmetic elementary_functions special_functions)
 wsl_add_library(probability               STANDARD 23

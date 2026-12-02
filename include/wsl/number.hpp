@@ -1,0 +1,124 @@
+#pragma once
+
+// Les nombres de la bibliothèque (design/interfaces.md, décisions 58 à 60, 62, 74 et 75) : le
+// concept wsl::number, et pour chaque type l'ensemble qu'il représente et la garantie de ses
+// opérations. La garantie est portée par le type (décision 58) ; le type d'un résultat vient de la
+// clôture de l'ensemble par l'opération (rational / rational : rational ; integer / integer :
+// rational, ℤ n'étant pas clos par la division).
+//
+//   static_assert(wsl::number<double> && wsl::number<wsl::rational> && !wsl::number<long double>);
+//   wsl::number_set_v<wsl::rational> == wsl::number_set::rationals
+//   wsl::guarantee_v<double> == wsl::guarantee::approximate
+//
+// La liste des types acceptés est fermée (décision 65) : float, double, les entiers machine
+// (sauf bool et les types de caractères), et les types de la bibliothèque, déclarés ici sans être
+// définis. long double est refusé : sa précision dépend de la plateforme (décision 62).
+//
+// Mélange : un flottant mêlé à un type exact ne compile pas (0.1 n'est pas 1/10, décision 60) ;
+// un entier machine se mêle à tout ; une donnée en double entre par une conversion écrite,
+// vérifiée (wsl::rational(d), décision 69).
+//
+// Léger : les domaines n'incluent que cet en-tête (décision 74).
+
+#include <wsl/modes.hpp>
+
+#include <concepts>
+#include <type_traits>
+
+namespace wsl
+{
+    // Les types de la bibliothèque, déclarés d'avance : la liste fermée.
+    class integer;
+    class rational;
+
+    enum class number_set
+    {
+        integers,     // ℤ
+        rationals,    // ℚ
+        reals,        // ℝ
+        complexes     // ℂ
+    };
+
+    enum class guarantee
+    {
+        approximate,  // float, double : erreur bornée et documentée
+        certified,    // intervalles de flottants : contient la vraie valeur
+        exact         // entiers, rationnels, réels calculables : la vraie valeur
+    };
+
+    namespace detail::numbers
+    {
+        template <class T>
+        concept machine_integer = std::integral<T> && !std::same_as<T, bool> && !std::same_as<T, char>
+                               && !std::same_as<T, wchar_t> && !std::same_as<T, char8_t>
+                               && !std::same_as<T, char16_t> && !std::same_as<T, char32_t>;
+
+        template <class T>
+        struct traits
+        {
+            static constexpr bool known = false;
+        };
+        template <machine_integer T>
+        struct traits<T>
+        {
+            static constexpr bool known = true;
+            static constexpr number_set set = number_set::integers;
+            static constexpr guarantee kind = guarantee::exact;   // sauf débordement, comme en C++
+        };
+        template <>
+        struct traits<float>
+        {
+            static constexpr bool known = true;
+            static constexpr number_set set = number_set::reals;
+            static constexpr guarantee kind = guarantee::approximate;
+        };
+        template <>
+        struct traits<double> : traits<float>
+        {
+        };
+        template <>
+        struct traits<integer>
+        {
+            static constexpr bool known = true;
+            static constexpr number_set set = number_set::integers;
+            static constexpr guarantee kind = guarantee::exact;
+        };
+        template <>
+        struct traits<rational>
+        {
+            static constexpr bool known = true;
+            static constexpr number_set set = number_set::rationals;
+            static constexpr guarantee kind = guarantee::exact;
+        };
+    }
+
+    // Un nombre de la bibliothèque (cv et références ignorés).
+    template <class T>
+    concept number = detail::numbers::traits<std::remove_cvref_t<T>>::known;
+
+    template <number T>
+    inline constexpr number_set number_set_v = detail::numbers::traits<std::remove_cvref_t<T>>::set;
+
+    template <number T>
+    inline constexpr guarantee guarantee_v = detail::numbers::traits<std::remove_cvref_t<T>>::kind;
+
+    // Un nombre exact (entiers, rationnels…) et un flottant ne se mêlent pas (décision 60).
+    template <class T>
+    concept exact_number = number<T> && guarantee_v<T> == guarantee::exact;
+
+    namespace detail::numbers
+    {
+        template <class>
+        inline constexpr bool always_false = false;
+
+        // Le message du refus d'un mélange, déclenché par une surcharge réservée à cela.
+        template <class F>
+        constexpr void refuse_floating_mix() noexcept
+        {
+            static_assert(always_false<F>,
+                          "wsl : un flottant ne se mêle pas à un nombre exact (0.1 n'est pas 1/10) : écrire "
+                          "0.1_q (using namespace wsl::literals), ou wsl::rational(x) pour la valeur exacte "
+                          "du flottant x (design/interfaces.md, décision 60)");
+        }
+    }
+}

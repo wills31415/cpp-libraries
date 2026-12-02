@@ -6,6 +6,22 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+### number, numbers, integer, rational
+- Nouveauté : les nombres exacts (design/interfaces.md, décisions 58 à 60, 62, 74 et 75 ; #105).
+  `<wsl/number>` : le concept `wsl::number` (liste fermée : `float`, `double`, entiers machine, types
+  de la collection ; `long double` refusé), les traits `wsl::number_set_v<T>` et `wsl::guarantee_v<T>`.
+  `<wsl/numbers/integer>` : `wsl::integer` (ℤ sans borne : `+ − ×`, `pow`, `div_euclid`,
+  `rem_euclid`, `gcd`, `abs`, comparaisons, `static_cast<double>` correctement arrondi, conversions
+  vérifiées depuis un flottant et vers un entier machine, écriture décimale). `<wsl/numbers/rational>` :
+  `wsl::rational` (ℚ, forme réduite : `+ − × ÷`, `pow`, `floor`, `ceil`, valeur exacte d'un flottant,
+  arrondi correct vers `float` et `double`) ; `integer / integer` est un `rational`. Un flottant mêlé
+  à un nombre exact ne compile pas, avec un message (décision 60). Cibles `wsl::number`,
+  `wsl::integer`, `wsl::rational`, `wsl::numbers` (décision 74).
+
+### random
+- Interne : les grands entiers des tirages exacts (`random::detail::big`) sont ceux de
+  `wsl::integer` (même code, mêmes résultats) ; `random` dépend de la cible `wsl::integer`.
+
 ### floating_point_arithmetic
 - Nouveauté : interface publique, la théorie des flottants (design/interfaces.md, décision 66 ; #22),
   pour `float` et `double` : représentation (`fpa::exponent`, `ulp`, `successor`, `predecessor`,
