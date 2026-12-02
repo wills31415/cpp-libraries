@@ -211,8 +211,8 @@ namespace wsl::probability::detail
         {
             while (v->fraction.size() < level_)
                 v->fraction.refine(g);
-            random::engines::philox4x64* source = nullptr;
-            if constexpr (std::same_as<G, random::engines::philox4x64>)
+            random::engines::splitmix64* source = nullptr;
+            if constexpr (std::same_as<G, random::engines::splitmix64>)
                 source = &g;
             atoms_.push_back({std::move(c), divisor_index, {}, v, {}, 0, 0, root, source});
             refresh(atoms_.size() - 1);
@@ -332,7 +332,7 @@ namespace wsl::probability::detail
             double width;                                                   // >= |c| 2^-b / q (réductible)
             double error;                                                   // >= |mid − c mid(V)/q| (fixe)
             bool root = false;                                              // terme c √v V
-            random::engines::philox4x64* source = nullptr;                           // flux propre de V
+            random::engines::splitmix64* source = nullptr;                           // flux propre de V
 
             constexpr lazy_real& real() noexcept { return external ? *external : own; }
             constexpr lazy_real const& real() const noexcept { return external ? *external : own; }

@@ -52,7 +52,7 @@ Copie indépendante explicite : `X.independent_copy()` (même loi, nouvelle iden
 ### V2. Évaluation et ω ✅ (2026-11-21) — remplacée par les issues ω (décision 72, #111)
 
 - **Depuis #111** : `auto w = wr::outcome(g);` (deux mots de g), chaque variable de base tirée
-  dans son propre flux à compteur (`w.stream(id)`, philox4x64) ; `Z(w)`, `wr::evaluate(w, …)` ;
+  dans son propre flux à compteur (`w.stream(id)`, SplitMix64, décision 78) ; `Z(w)`, `wr::evaluate(w, …)` ;
   `Z(g)` = `Z(wr::outcome(g))`. L'ordre ci-dessous n'a plus cours.
 
 - `Z(g)` : un ω neuf à chaque appel ; chaque variable de base de Z est tirée **une fois**

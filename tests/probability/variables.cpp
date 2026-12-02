@@ -218,7 +218,7 @@ int main()
                 hash = (hash ^ std::bit_cast<std::uint64_t>(v)) * 0x100000001b3;
         }
         std::printf("variables functions    %016llx\n", static_cast<unsigned long long>(hash));
-        assert(hash == 0x412b0f5a0b48b2cd || wsl::floating_point_arithmetic::detail::hardware_fma);   // approché : vérifié sans fma (décision 51)
+        assert(hash == 0x1815f24418226402 || wsl::floating_point_arithmetic::detail::hardware_fma);   // approché : vérifié sans fma (décision 51)
     }
 
     // ---- Lot 2 : événements, probabilités, conditionnement --------------------------------------
@@ -315,7 +315,7 @@ int main()
             add(d);
         }
         std::printf("variables              %016llx\n", static_cast<unsigned long long>(h));
-        assert(h == 0x3d323fb61739406a || wsl::floating_point_arithmetic::detail::hardware_fma);   // approché : vérifié sans fma (décision 51)
+        assert(h == 0x5507d114429690a4 || wsl::floating_point_arithmetic::detail::hardware_fma);   // approché : vérifié sans fma (décision 51)
     }
     // ---- Empreinte des événements et du conditionnement ---------------------------------------
     {
@@ -331,7 +331,7 @@ int main()
             h = (h ^ std::bit_cast<std::uint64_t>(c)) * 0x100000001b3;
         }
         std::printf("variables events       %016llx\n", static_cast<unsigned long long>(h));
-        assert(h == 0x7d46250c7e9606bb || wsl::floating_point_arithmetic::detail::hardware_fma);   // approché : vérifié sans fma (décision 51)
+        assert(h == 0x98b4bd895a2a3db7 || wsl::floating_point_arithmetic::detail::hardware_fma);   // approché : vérifié sans fma (décision 51)
     }
     // ---- Empreinte des variables vectorielles ---------------------------------------------------
     {
@@ -347,7 +347,7 @@ int main()
             h = (h ^ std::uint64_t{c}) * 0x100000001b3;
         }
         std::printf("variables vectors      %016llx\n", static_cast<unsigned long long>(h));
-        assert(h == 0x2808411cbbe15145 || wsl::floating_point_arithmetic::detail::hardware_fma);   // approché : vérifié sans fma (décision 51)
+        assert(h == 0x1324efba8e74d604 || wsl::floating_point_arithmetic::detail::hardware_fma);   // approché : vérifié sans fma (décision 51)
     }
     std::printf("test_random_variables : ok\n");
 }

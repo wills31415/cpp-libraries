@@ -164,32 +164,30 @@ namespace wsl::probability
             {
                 std::array<std::uint64_t, n> ids{};
                 [&]<std::size_t... J>(std::index_sequence<J...>) { ((ids[J] = std::get<J>(leaf)->id()), ...); }(std::make_index_sequence<n>{});
-                std::array<std::size_t, n> order{};
-                for (std::size_t i = 0; i < n; ++i)
-                    order[i] = i;
-                std::ranges::sort(order, [&](std::size_t a, std::size_t b) { return ids[a] != ids[b] ? ids[a] < ids[b] : a < b; });
-                std::size_t first = 0;
-                for (std::size_t p = 0; p < n; ++p)
-                {
-                    std::size_t const j = order[p];
-                    if (p == 0 || ids[j] != ids[order[p - 1]])
-                    {
-                        first = j;
-                        with_index<n>(j, [&]<std::size_t J>() {
-                            auto stream = w.stream(std::get<J>(leaf)->id());
+                // Chaque feuille tirée dans son flux ; une même variable (même identifiant) une seule
+                // fois : l'ordre ne compte pas (décision 72).
+                [&]<std::size_t... J>(std::index_sequence<J...>) {
+                    ([&] {
+                        std::size_t first = J;
+                        for (std::size_t k = 0; k < J; ++k)
+                            if (ids[k] == ids[J])
+                            {
+                                first = k;
+                                break;
+                            }
+                        if (first == J)
+                        {
+                            auto stream = w.stream(ids[J]);
                             std::get<J>(slots) = fast ? std::get<J>(leaf)->law()(stream) : detail::native_sample(std::get<J>(leaf)->law(), stream);
-                        });
-                        continue;
-                    }
-                    with_index<n>(j, [&]<std::size_t J>() {
-                        with_index<n>(first, [&]<std::size_t F>() {
-                            using vj = std::tuple_element_t<J, std::tuple<typename L::value_type...>>;
-                            using vf = std::tuple_element_t<F, std::tuple<typename L::value_type...>>;
-                            if constexpr (std::is_same_v<vj, vf>)                // même identifiant : même variable
-                                std::get<J>(slots) = std::get<F>(slots);
-                        });
-                    });
-                }
+                        }
+                        else
+                            with_index<n>(first, [&]<std::size_t F>() {
+                                if constexpr (std::is_same_v<std::tuple_element_t<J, std::tuple<typename L::value_type...>>,
+                                                             std::tuple_element_t<F, std::tuple<typename L::value_type...>>>)
+                                    std::get<J>(slots) = std::get<F>(slots);
+                            });
+                    }(), ...);
+                }(std::make_index_sequence<n>{});
             }
             return std::apply([](auto&... s) { return std::tuple<typename L::value_type...>{std::move(*s)...}; }, slots);
         }
@@ -598,7 +596,7 @@ namespace wsl::probability
         struct lazy_leaf
         {
             lazy_real* v = nullptr;                                         // dans le ω (adresse stable)
-            random::engines::philox4x64* source = nullptr;                           // son flux (adresse stable)
+            random::engines::splitmix64* source = nullptr;                           // son flux (adresse stable)
             dyadic_value offset, coefficient;
             double divisor = 1;
             bool root = false;
@@ -777,7 +775,7 @@ namespace wsl::probability
             {
                 auto const& law = std::get<J>(leaf_)->law();
                 using law_type = std::remove_cvref_t<decltype(law)>;
-                if constexpr (lazy_samplable<law_type, random::engines::philox4x64>)
+                if constexpr (lazy_samplable<law_type, random::engines::splitmix64>)
                 {
                     lazy_draw d = lazy_sample(law, streams_[J]);
                     reals_[J] = std::move(d.v);
@@ -797,8 +795,8 @@ namespace wsl::probability
             }
 
             std::tuple<variable<L> const*...> leaf_;
-            std::array<random::engines::philox4x64, n> streams_{};                   // un flux par feuille
-            random::engines::philox4x64 unused_{};                                   // chaque terme a son flux
+            std::array<random::engines::splitmix64, n> streams_{};                   // un flux par feuille
+            random::engines::splitmix64 unused_{};                                   // chaque terme a son flux
             std::array<lazy_real, n> reals_{};
             std::array<lazy_leaf, n> lazy_{};
             std::tuple<std::optional<typename L::value_type>...> slots_;
