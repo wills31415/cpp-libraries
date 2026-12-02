@@ -9,7 +9,7 @@
 // correspondants sont absents, has_mean<cauchy> est faux).
 //
 //   wsl::probability::laws::cauchy C({.location = 0, .scale = 1});
-//   C.cdf(3.0); C.quantile(0.99); C.entropy(); C(g);
+//   C.cdf(3.0); C.quantile(0.99); C.entropy();
 //
 // z en double-double (comme pour la normale). Répartition : P(X > x) = atan(1/z)/π
 // pour z >= 1, 1/2 − atan(z)/π sinon (noyau atan de special_functions à argument

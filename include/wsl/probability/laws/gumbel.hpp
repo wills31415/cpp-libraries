@@ -7,7 +7,7 @@
 //
 //   wsl::probability::laws::gumbel G({.location = 0, .scale = 1});               // P(X <= x) = e^{−e^{−(x−μ)/β}}
 //   wsl::probability::laws::frechet F({.location = 0, .scale = 2, .shape = 3});   // P(X <= x) = e^{−((x−m)/s)^{−α}}, x > m
-//   G.cdf(1.0); F.quantile(0.99); G.mean(); F(g);
+//   G.cdf(1.0); F.quantile(0.99); G.mean();
 //
 // Noyau commun : y = (x − μ)/β (Gumbel) ou α log((x − m)/s) (Fréchet, log du rapport par
 // log1p près de 1), en double-double ; t = e^{−y} ; répartition e^{−t}, survie −expm1(−t)

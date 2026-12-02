@@ -17,8 +17,9 @@ int main()
     std::printf("N : P(X <= 3) = %.17g, quantile 0.975 = %.17g, moyenne %g\n", N.cdf(3.0), N.quantile(0.975), N.mean());
 
     rnd::engines::pcg64 g(7);
-    double const x = N(g);                  // tirage approché (ziggourat), le défaut
-    double const y = N(g, wsl::exact);      // tirage exact : arrondi correct d'un tirage réel exact
+    proba::variable const X{N};             // une loi ne se tire pas : une variable de loi N
+    double const x = X(g);                  // tirage approché (ziggourat), le défaut
+    double const y = X(g, wsl::exact);      // tirage exact : arrondi correct d'un tirage réel exact
     std::printf("tirages : %.17g (approché), %.17g (exact)\n", x, y);
 
     // Somme de deux lois indépendantes (convolution, une construction de la théorie de la mesure) :

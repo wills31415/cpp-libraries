@@ -8,7 +8,7 @@
 //   proba::normalize(μ)                         // μ/μ(E), une mesure de probabilité
 //   auto M = proba::mixture(meas::weighted(0.3, laws::normal({.mean = -2, .stddev = 1})),
 //                           meas::weighted(0.7, laws::gamma({.rate = 1, .shape = 3})));
-//   M.pdf(0.5); M.cdf(1.0); M.quantile(0.9); M.mean(); M.variance(); M(g);
+//   M.pdf(0.5); M.cdf(1.0); M.quantile(0.9); M.mean(); M.variance();
 //
 // proba::mixture est défini comme proba::normalize ∘ meas::weighted_sum : un seul type,
 // normalized_measure<meas::weighted_sum_measure<L...>>.
@@ -344,7 +344,7 @@ namespace wsl::probability
         constexpr value_type sample(G& g, wsl::detail::approximate_t) const
         {
             auto const& M = *this;
-            return M.visit(M.choose(g), [&g](auto const& c) { return static_cast<value_type>(wsl::probability::sample(c, g)); });
+            return M.visit(M.choose(g), [&g](auto const& c) { return static_cast<value_type>(wsl::probability::detail::sample(c, g)); });
         }
 
         friend constexpr bool operator==(normalized_measure const& a, normalized_measure const& b) noexcept { return a.sum_ == b.sum_; }

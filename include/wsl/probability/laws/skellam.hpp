@@ -8,7 +8,7 @@
 // P(K = k) = e^{−(μ₁ + μ₂)} (μ₁/μ₂)^{k/2} I_|k|(2√(μ₁μ₂)).
 //
 //   wsl::probability::laws::skellam K({.mean1 = 3.0, .mean2 = 1.5});
-//   K.pmf(1); K.cdf(-2); K.quantile(0.9); K.mean(); K(g);
+//   K.pmf(1); K.cdf(-2); K.quantile(0.9); K.mean();
 //
 // Masse en logarithme double-double : −(μ₁ + μ₂) + (k/2) log(μ₁/μ₂) + log I_|k|(z) (detail de
 // special_functions) ; z = 2√(μ₁μ₂) n'est pas un double en général : log I_n(z_hi + z_lo) =
@@ -171,8 +171,8 @@ namespace wsl::probability::laws
         constexpr I sample(G& g, wsl::detail::approximate_t) const
         {
             auto const& X = *this;
-            I const a = wsl::probability::sample(poisson<I>({.mean = X.mu1_}), g);
-            I const b = wsl::probability::sample(poisson<I>({.mean = X.mu2_}), g);
+            I const a = wsl::probability::detail::sample(poisson<I>({.mean = X.mu1_}), g);
+            I const b = wsl::probability::detail::sample(poisson<I>({.mean = X.mu2_}), g);
             return a - b;
         }
 

@@ -7,7 +7,7 @@
 //   auto L3 = meas::tensor_power<3>(meas::lebesgue);      // λ³, points std::array<double, 3>
 //   auto Ln = meas::tensor_power(meas::lebesgue, n);      // λⁿ, points std::vector<double>
 //   auto X = meas::tensor_power<3>(laws::normal<>{});     // N(0, 1)^⊗3
-//   X(g); meas::density(X, {0.1, 0.2, 0.3}); X.mean();     // tirés dans l'ordre des coordonnées
+// meas::density(X, {0.1, 0.2, 0.3}); X.mean();     // tirés dans l'ordre des coordonnées
 //
 // Dimension fixée dans le type (rien n'est stocké), ou lue à l'exécution et portée par l'objet,
 // comme std::span (décision 55). Théorie de la mesure (décision 56) : mesure de référence ν^⊗n ;

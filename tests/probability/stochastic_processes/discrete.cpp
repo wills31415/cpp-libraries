@@ -220,7 +220,7 @@ int main()
         std::vector<std::size_t> head;
         for (std::size_t t : wr::trajectory(R, c) | std::views::take_while([](std::size_t t) { return t < 3; }))
             head.push_back(t);
-        auto const ref = wr::sample(R.at(head.size() + 1), d);
+        auto const ref = wr::detail::sample(R.at(head.size() + 1), d);
         assert(std::equal(head.begin(), head.end(), ref.begin()) && ref.back() >= 3 && c() == d());
     }
 

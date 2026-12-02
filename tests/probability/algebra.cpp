@@ -255,7 +255,7 @@ int main()
         assert(wr::quantile(T, 0.0) == 10 && wr::quantile(T, 1.0) == INFINITY);
         double s = 0;                                                        // E[N | N >= a] = φ(a)/Φ̄(a)
         for (int i = 0; i < 20000; ++i)
-            s += T(g);
+            s += wr::detail::sample(T, g);
         assert(std::abs(s / 20000 - wr::pdf(N, 10.0) / wr::ccdf(N, 10.0)) < 0.005);
         assert(kolmogorov_smirnov(T, g) < 1.95);
         auto const G = wr::truncate(wr::gamma({.rate = 1.0, .shape = 2.0}), {.lower = 1.0, .upper = 3.0});   // masse 0,54 : rejet
@@ -444,11 +444,11 @@ int main()
                              meas::weighted(0x1p599, wr::laplace({.location = 0.0, .scale = 1.0})));
         auto const D = wr::mixture(meas::weighted(1.0, wr::poisson({.mean = 2.0})), meas::weighted(3.0, wr::binomial({.trials = 40, .p = 0.5})));
         ok &= check("affine", fingerprint([&] { return bits(wr::native(Z, x)); }), 0x44509b09b529826c, exact_draws(Z));
-        ok &= check("truncated (inv.)", fingerprint([&] { return bits(T(x)); }), 0x398b1148ffa1462f);
-        ok &= check("truncated (rejet)", fingerprint([&] { return bits(R(x)); }), 0x550c9bd3098ec373);
+        ok &= check("truncated (inv.)", fingerprint([&] { return bits(wr::detail::sample(T, x)); }), 0x398b1148ffa1462f);
+        ok &= check("truncated (rejet)", fingerprint([&] { return bits(wr::detail::sample(R, x)); }), 0x550c9bd3098ec373);
         ok &= check("mixture", fingerprint([&] { return bits(wr::native(M, x)); }), 0x1cd22859dc5c692f, exact_draws(M));
         ok &= check("mixture (grands)", fingerprint([&] { return bits(wr::native(H, x)); }), 0xa71e5cac21b536d6, exact_draws(H));
-        ok &= check("mixture discrète", fingerprint([&] { return static_cast<std::uint64_t>(D(x)); }), 0x2c54e55c5ac36aab);
+        ok &= check("mixture discrète", fingerprint([&] { return static_cast<std::uint64_t>(wr::detail::sample(D, x)); }), 0x2c54e55c5ac36aab);
         auto const PB = meas::convolution(wr::poisson({.mean = 3.5}), wr::binomial({.trials = 20, .p = 0.3}));
         auto const ST = meas::convolution(wr::student_t({.degrees_of_freedom = 3.0}), wr::uniform({.lower = 0.0, .upper = 1.0}));
         auto const J = meas::product(wr::normal({.mean = 0.0, .stddev = 1.0}), wr::gamma({.rate = 1.0, .shape = 2.0}));

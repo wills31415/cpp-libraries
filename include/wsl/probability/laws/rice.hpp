@@ -8,7 +8,7 @@
 // densité g(y) = y e^{−(y² + c²)/2} I₀(c y) ; répartition 1 − Q₁(c, y) (Marcum).
 //
 //   wsl::probability::laws::rice R({.scale = 1.5, .noncentrality = 2.0});
-//   R.pdf(2.0); R.cdf(1.0); R.quantile(0.9); R.mean(); R(g);
+//   R.pdf(2.0); R.cdf(1.0); R.quantile(0.9); R.mean();
 //
 // Densité en logarithme double-double (log I₀ de special_functions, corrigé au premier ordre de
 // l'arrondi de z = c y par I₁/I₀). Répartition par les séries de Marcum, termes positifs :

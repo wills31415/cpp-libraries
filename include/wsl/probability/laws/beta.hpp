@@ -8,7 +8,7 @@
 // sur [0, 1].
 //
 //   wsl::probability::laws::beta X({.alpha = 2, .beta = 5});
-//   X.mean(); X.a(); X.b(); X.pdf(0.3); X.log_pdf(0.3); X(g);
+//   X.mean(); X.a(); X.b(); X.pdf(0.3); X.log_pdf(0.3);
 //
 // (Une fonction membre ne peut pas s'appeler comme sa classe : les paramètres se
 // lisent par a() et b().)

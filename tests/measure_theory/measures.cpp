@@ -43,7 +43,7 @@ namespace
     concept has_sampling = requires { M::sampling; };
     template <class M>
     concept has_cdf = requires(M const& m, typename M::value_type x) { m.cdf(x); };
-    static_assert(!callable<decltype(L3)> && !has_sampling<decltype(L3)> && callable<meas::tensor_power_measure<laws::normal<>, 3>>);
+    static_assert(!callable<decltype(L3)> && !has_sampling<decltype(L3)> && !callable<meas::tensor_power_measure<laws::normal<>, 3>>);
     static_assert(!proba::probability_law<decltype(L3)>);
 
     // Références des lois (décision 55) : déduites, ou déclarées par les lois multivariées continues.
@@ -83,13 +83,13 @@ namespace
         auto const x = X.sample(g);
         for (double v : x)
             assert(same(v, N.sample(h)));
-        auto const y = X(g, wsl::exact);
+        auto const y = proba::detail::sample(X, g, wsl::exact);
         for (double v : y)
-            assert(same(v, wsl::probability::sample(N, h, wsl::exact)));
-        auto const z = X(g);
+            assert(same(v, wsl::probability::detail::sample(N, h, wsl::exact)));
+        auto const z = proba::detail::sample(X, g);
         for (double v : z)
-            assert(same(v, wsl::probability::sample(N, h)));
-        assert(X(4, g).size() == 4 && proba::sample(X, g).size() == 3);
+            assert(same(v, wsl::probability::detail::sample(N, h)));
+        assert(proba::detail::sample(X, g).size() == 3);
 
         // Densité : produit arrondi une fois ; log-densité : somme ; les objets-fonctions de proba.
         std::array<double, 3> const p{0.5, -1.0, 3.0};
@@ -144,10 +144,10 @@ namespace
         assert(std::abs(K.entropy() - (N.entropy() + E.entropy())) < 1e-15 && K.support().lower()[1] == 0);
 
         wsl::random::engines::xoshiro256pp g(39), h(39);
-        auto const [x, k] = J(g);
-        assert(same(x, proba::sample(N, h)) && k == proba::sample(P, h));
-        auto const [u, v] = K(g, wsl::exact);
-        assert(same(u, proba::sample(N, h, wsl::exact)) && same(v, proba::sample(E, h, wsl::exact)));
+        auto const [x, k] = proba::detail::sample(J, g);
+        assert(same(x, proba::detail::sample(N, h)) && k == proba::detail::sample(P, h));
+        auto const [u, v] = proba::detail::sample(K, g, wsl::exact);
+        assert(same(u, proba::detail::sample(N, h, wsl::exact)) && same(v, proba::detail::sample(E, h, wsl::exact)));
         assert(meas::product(N, E) == K && K.component<1>() == E && decltype(K)::size() == 2);
         // Domaine commun (décision 56) : N ⊗ λ n'est pas une loi ; théorie de la mesure seulement.
         auto const NL = meas::product(N, meas::lebesgue);
@@ -215,8 +215,8 @@ namespace
         auto const ST = meas::convolution(laws::student_t({.degrees_of_freedom = 3.0}), laws::uniform({.lower = 0.0, .upper = 1.0}));
         static_assert(std::is_same_v<meas::reference_measure_t<decltype(ST)>, meas::lebesgue_measure<double>> && !meas::has_density<decltype(ST)>);
         wsl::random::engines::xoshiro256pp g(5), h(5);
-        auto const k = PB(g);
-        assert(k == proba::sample(laws::poisson({.mean = 2.0}), h) + proba::sample(laws::binomial({.trials = 10, .p = 0.3}), h));
+        auto const k = proba::detail::sample(PB, g);
+        assert(k == proba::detail::sample(laws::poisson({.mean = 2.0}), h) + proba::detail::sample(laws::binomial({.trials = 10, .p = 0.3}), h));
     }
 
     // Contextes (décision 56) : la mesure de Dirac et la loi de Dirac, une seule définition ;
@@ -229,7 +229,7 @@ namespace
         static_assert(proba::probability_law<laws::dirac<>> && !proba::probability_law<meas::dirac_measure<double>> && !callable<decltype(m)>);
         assert(m == D && D == m && meas::reference_measure(D) == m && meas::dirac_measure<double>(D) == D);
         wsl::random::engines::xoshiro256pp g(3), h(3);
-        assert(D(g) == 2.0 && D(g, wsl::exact) == 2.0 && g == h);                 // aucun mot consommé
+        assert(proba::detail::sample(D, g) == 2.0 && proba::detail::sample(D, g, wsl::exact) == 2.0 && g == h);                 // aucun mot consommé
         assert(D.pmf(2.0) == 1 && D.pmf(1.0) == 0 && D.cdf(1.9) == 0 && D.cdf(2.0) == 1 && D.ccdf(2.0) == 0);
         assert(D.quantile(0.3) == 2.0 && D.mean() == 2.0 && D.variance() == 0 && D.support().lower() == 2.0 && proba::has_support<laws::dirac<>>);
         // Loi gonflée en zéro : 0,3 δ₀ + 0,7 Γ ; référence δ₀ + λ (décision 56).
@@ -239,17 +239,17 @@ namespace
         assert(std::abs(Z.cdf(0.0) - 0.3) < 1e-16 && std::abs(Z.cdf(1.0) - (0.3 + 0.7 * G.cdf(1.0))) < 1e-15);
         int zeros = 0;
         for (int i = 0; i < 10000; ++i)
-            zeros += Z(g) == 0.0;
+            zeros += proba::detail::sample(Z, g) == 0.0;
         assert(zeros > 2800 && zeros < 3200);
         // Lois uniformes sur les groupes compacts : densité 1 par rapport à la mesure de Haar normalisée.
         laws::uniform_orthogonal_group<double, 3> const O;
         using O_t = std::remove_const_t<decltype(O)>;
         static_assert(std::is_same_v<meas::reference_measure_t<O_t>, meas::orthogonal_group_haar_measure<proba::square_matrix<double, 3>, 3>>);
         static_assert(proba::probability_law<O_t> && meas::measure<O_t> && O_t::sampling == proba::exactness::approximate);
-        auto const Q = O(g);
+        auto const Q = proba::detail::sample(O, g);
         assert(meas::density(O, Q) == 1 && meas::total_mass(O) == 1 && O.dimension() == 3);
         laws::uniform_unitary_group<> const U({.dimension = 2});
-        assert(U(g).extent(0) == 2 && meas::reference_measure(U).dimension() == 2);
+        assert(proba::detail::sample(U, g).extent(0) == 2 && meas::reference_measure(U).dimension() == 2);
         auto const J = meas::product(O, laws::normal<>{});                      // un produit de lois : une loi
         static_assert(proba::probability_law<decltype(J)>);
     }

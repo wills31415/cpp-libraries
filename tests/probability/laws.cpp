@@ -193,6 +193,10 @@ namespace
 
 // ---- Concept, attributs présents ou absents, déduction du type ------------------
 static_assert(wr::probability_law<wr::uniform<>> && wr::probability_law<wr::uniform<float>>);
+// Une loi ne se tire pas (décision 72) : seules les variables.
+template <class T>
+concept drawable = requires(T const& t, wsl::random::engines::xoshiro256pp g) { t(g); };
+static_assert(!drawable<wr::normal<>> && drawable<wr::variable<wr::normal<>>>);
 static_assert(wr::probability_law<wr::discrete_uniform<>> && wr::probability_law<wr::bernoulli<>>);
 static_assert(wr::has_mean<wr::uniform<>> && wr::has_entropy<wr::uniform<>> && wr::has_quantile<wr::uniform<>>);
 static_assert(wr::has_pdf<wr::uniform<>> && !wr::has_pmf<wr::uniform<>>);
@@ -278,7 +282,7 @@ int main()
         wr::uniform<float> const F({.lower = -1, .upper = 1});
         for (int i = 0; i < 10000; ++i)
         {
-            float const x = F(g);
+            float const x = wr::detail::sample(F, g);
             assert(x >= -1 && x < 1);
         }
         assert(F.mean() == 0 && wr::cdf(F, 0.5f) == 0.75f);
@@ -299,7 +303,7 @@ int main()
         assert(wr::quantile(D, 0.5 + 0x1p-52) == 4);                            // juste au-dessus de 3/6
         std::array<int, 7> counts{};
         for (int i = 0; i < 60000; ++i)
-            ++counts[static_cast<std::size_t>(D(g))];
+            ++counts[static_cast<std::size_t>(wr::detail::sample(D, g))];
         for (int k = 1; k <= 6; ++k)
             assert(std::abs(counts[static_cast<std::size_t>(k)] - 10000) < 450);
 
@@ -347,14 +351,14 @@ int main()
         for (int i = 0; i < 20000; ++i)
         {
             exact.push_back(wr::native(E, g));
-            fast.push_back(wr::sample(E, g));
+            fast.push_back(wr::detail::sample(E, g));
         }
         assert(std::ranges::all_of(exact, [](double x) { return x >= 0; }));
         assert(kolmogorov_smirnov(E, exact) < 1.95 && kolmogorov_smirnov(E, fast) < 1.95);
         wr::exponential<float> const F({.rate = 0.5f});
         std::vector<double> floats;
         for (int i = 0; i < 20000; ++i)
-            floats.push_back(F(g));
+            floats.push_back(wr::detail::sample(F, g));
         assert(kolmogorov_smirnov(wr::exponential({.rate = 0.5}), floats) < 1.95);
     }
 
@@ -384,7 +388,7 @@ int main()
         for (int i = 0; i < 40000; ++i)
         {
             exact.push_back(wr::native(N, g));
-            fast.push_back(wr::sample(N, g));
+            fast.push_back(wr::detail::sample(N, g));
             tail += std::abs(fast.back() - 1) > 2 * 3.6541528853610088;     // queue de la ziggourat
         }
         assert(kolmogorov_smirnov(N, exact) < 1.95 && kolmogorov_smirnov(N, fast) < 1.95);
@@ -392,12 +396,12 @@ int main()
         wr::normal<float> const F({.mean = -3, .stddev = 0.25f});
         std::vector<double> floats;
         for (int i = 0; i < 20000; ++i)
-            floats.push_back(F(g));
+            floats.push_back(wr::detail::sample(F, g));
         assert(kolmogorov_smirnov(wr::normal({.mean = -3.0, .stddev = 0.25}), floats) < 1.95);
         // Tirage exact par la voie lente (σ hors de la voie rapide) : même loi.
         std::vector<double> slow;
         for (int i = 0; i < 300; ++i)
-            slow.push_back(T(g));
+            slow.push_back(wr::detail::sample(T, g));
         assert(kolmogorov_smirnov(T, slow) < 1.95);
     }
 
@@ -548,12 +552,12 @@ int main()
             assert(u == 0.5 ? t == 0 : std::abs(wr::cdf(T5, t) / u - 1) < 1e-14);
         }
         assert(kolmogorov_smirnov(T5, [&] { std::vector<double> v; for (int i = 0; i < 20000; ++i) v.push_back(wr::native(T5, g)); return v; }()) < 1.95);
-        assert(kolmogorov_smirnov(wr::student_t({.degrees_of_freedom = 0.7}), [&] { std::vector<double> v; wr::student_t const T({.degrees_of_freedom = 0.7}); for (int i = 0; i < 20000; ++i) v.push_back(T(g)); return v; }()) < 1.95);
+        assert(kolmogorov_smirnov(wr::student_t({.degrees_of_freedom = 0.7}), [&] { std::vector<double> v; wr::student_t const T({.degrees_of_freedom = 0.7}); for (int i = 0; i < 20000; ++i) v.push_back(wr::detail::sample(T, g)); return v; }()) < 1.95);
         wr::lognormal const L({.log_mean = 0.3, .log_stddev = 0.5});
         assert(std::abs(L.median() - std::exp(0.3)) < 3e-16 && std::abs(L.mean() - std::exp(0.3 + 0.125)) < 1e-15 && std::abs(wr::cdf(L, L.median()) - 0.5) < 2e-16);
         assert(wr::cdf(L, 0.0) == 0 && wr::pdf(L, -1.0) == 0 && wr::quantile(L, 0.0) == 0 && wr::quantile(L, 1.0) == INFINITY);
         assert(kolmogorov_smirnov(L, [&] { std::vector<double> v; for (int i = 0; i < 20000; ++i) v.push_back(wr::native(L, g)); return v; }()) < 1.95);
-        assert(kolmogorov_smirnov(L, [&] { std::vector<double> v; for (int i = 0; i < 20000; ++i) v.push_back(wr::sample(L, g)); return v; }()) < 1.95);
+        assert(kolmogorov_smirnov(L, [&] { std::vector<double> v; for (int i = 0; i < 20000; ++i) v.push_back(wr::detail::sample(L, g)); return v; }()) < 1.95);
         wr::cauchy const C2({.location = 1, .scale = 2});
         assert(wr::cdf(C2, 3.0) == 0.75 && wr::quantile(C2, 0.75) == 3 && C2.median() == 1 && std::abs(C2.entropy() - std::log(8 * 3.141592653589793)) < 1e-15);
         assert(kolmogorov_smirnov(C2, [&] { std::vector<double> v; for (int i = 0; i < 20000; ++i) v.push_back(wr::native(C2, g)); return v; }()) < 1.95);
@@ -658,7 +662,7 @@ int main()
             wr::von_mises const V({.location = 1.0, .concentration = kappa});
             std::vector<double> v;
             for (int i = 0; i < 2000; ++i)
-                v.push_back(V(g));
+                v.push_back(wr::detail::sample(V, g));
             assert(kolmogorov_smirnov(V, v) < 1.95);
             assert(wr::cdf(V, 1.0) == 0.5 && wr::ccdf(V, 1.0) == 0.5 && wr::quantile(V, 0.5) == 1.0);
             assert(wr::cdf(V, 1.0 - 3.2) == 0 && wr::cdf(V, 1.0 + 3.2) == 1 && wr::quantile(V, 0.0) == 1.0 - 3.141592653589793);
@@ -812,19 +816,11 @@ int main()
         for (double v : lazy)
             assert(v == wr::native(N, b));
         assert(a == b);                                                     // même consommation
-        // membres et appel X(g), X(n, g) : mêmes valeurs et même consommation que sample
+        // membres ; une loi ne se tire pas (décision 72) : son tirage interne, lu par les variables
         assert(N.pdf(0.5) == wr::pdf(N, 0.5) && N.density(0.5) == N.pdf(0.5) && P.density(2) == P.pmf(2) && P.cdf(3) == wr::cdf(P, 3));
-        wr::xoshiro256pp c(11), d(11), e(11);
-        std::vector<double> const batch = N(5, c);
-        for (double v : batch)
-            assert(v == N(d));
-        for (double v : batch)
-            assert(v == wr::sample(N, e));
-        assert(c == d && d == e && N(c) == wr::sample(N, d));
-        // Le défaut est approché (décision 27) : X(g) == X(g) ; wsl::exact
-        // donne le tirage natif d'une loi exacte.
+        // Le défaut est approché (décision 27) ; wsl::exact donne le tirage natif d'une loi exacte.
         wr::xoshiro256pp g1(5), g2(5), g3(5), g4(5);
-        assert(N(g1) == N(g2) && N(g3, wsl::exact) == wr::native(N, g4) && g1 == g2 && g3 == g4);
+        assert(wr::detail::sample(N, g1) == wr::detail::sample(N, g2) && wr::detail::sample(N, g3, wsl::exact) == wr::native(N, g4) && g1 == g2 && g3 == g4);
     }
 
     // ---- Tirage rapide demandé : à défaut de méthode propre, le tirage par défaut ----
@@ -832,7 +828,7 @@ int main()
         wr::xoshiro256pp a(5), b(5);
         wr::uniform const X({.lower = 0, .upper = 1});
         for (int i = 0; i < 100; ++i)
-            assert(wr::sample(X, a) == wr::native(X, b));
+            assert(wr::detail::sample(X, a) == wr::native(X, b));
     }
 
     // ---- Adaptateur vers <random> -------------------------------------------------
@@ -856,9 +852,9 @@ int main()
         wr::uniform<float> const F({.lower = 0, .upper = 7});
         wr::discrete_uniform const D({.lower = -1000, .upper = 1000000});
         wr::bernoulli<> const B({.p = 0.125});
-        ok &= check("uniform", fingerprint([&] { return std::bit_cast<std::uint64_t>(U(x)); }), 0xe9028c88f6ddde7f);
-        ok &= check("uniform float", fingerprint([&] { return std::uint64_t{std::bit_cast<std::uint32_t>(F(x))}; }), 0x53a47c22e845da0b);
-        ok &= check("discrete_uniform", fingerprint([&] { return static_cast<std::uint64_t>(D(x)); }), 0x3f058c88c4d229e8);
+        ok &= check("uniform", fingerprint([&] { return std::bit_cast<std::uint64_t>(wr::detail::sample(U, x)); }), 0xe9028c88f6ddde7f);
+        ok &= check("uniform float", fingerprint([&] { return std::uint64_t{std::bit_cast<std::uint32_t>(wr::detail::sample(F, x))}; }), 0x53a47c22e845da0b);
+        ok &= check("discrete_uniform", fingerprint([&] { return static_cast<std::uint64_t>(wr::detail::sample(D, x)); }), 0x3f058c88c4d229e8);
         ok &= check("bernoulli", fingerprint([&] { return std::uint64_t{wr::native(B, x)}; }), 0x88e84634bf3325c5, exact_draws(B));
         ok &= check("uniform quantile", fingerprint([&] {
             double const p = wr::uniform_real(x, wsl::exact);
@@ -871,10 +867,10 @@ int main()
         auto bits = [](auto v) { if constexpr (sizeof(v) == 8) return std::bit_cast<std::uint64_t>(v); else return std::uint64_t{std::bit_cast<std::uint32_t>(v)}; };
         ok &= check("exponential", fingerprint([&] { return bits(wr::native(E, x)); }), 0x93410ac575f17399, exact_draws(E));
         ok &= check("exponential float", fingerprint([&] { return bits(wr::native(EF, x)); }), 0x707f86aa03e3abe5, exact_draws(EF));
-        ok &= check("exponential fast", fingerprint([&] { return bits(wr::sample(E, x)); }), 0xf0883bbac7b578e0);
+        ok &= check("exponential fast", fingerprint([&] { return bits(wr::detail::sample(E, x)); }), 0xf0883bbac7b578e0);
         ok &= check("normal", fingerprint([&] { return bits(wr::native(N, x)); }), 0xb505dc877374dd0a, exact_draws(N));
         ok &= check("normal float", fingerprint([&] { return bits(wr::native(NF, x)); }), 0x1c5f8b545c8869d7, exact_draws(NF));
-        ok &= check("normal fast", fingerprint([&] { return bits(wr::sample(N, x)); }), 0xd599f5eebf8f926d);
+        ok &= check("normal fast", fingerprint([&] { return bits(wr::detail::sample(N, x)); }), 0xd599f5eebf8f926d);
         ok &= check("normal functions", fingerprint([&] {
             double const p = wr::uniform_real(x, wsl::exact), y = wr::quantile(N, p);
             return bits(y) ^ bits(wr::cdf(N, y)) ^ (bits(wr::ccdf(N, y)) << 1) ^ (bits(wr::pdf(N, y)) << 2) ^ (bits(wr::log_pdf(N, y)) << 3);
@@ -1137,7 +1133,7 @@ int main()
             assert(exact == reference);
         }
         assert(wsl::probability::detail::lazy_sample(V, h).root && !wsl::probability::detail::lazy_sample(R, h).root);   // somme exacte : terme √v V
-        assert(kolmogorov_smirnov(V, [&] { std::vector<double> d; for (int i = 0; i < 20000; ++i) d.push_back(V(h)); return d; }()) < 1.95);
+        assert(kolmogorov_smirnov(V, [&] { std::vector<double> d; for (int i = 0; i < 20000; ++i) d.push_back(wr::detail::sample(V, h)); return d; }()) < 1.95);
     }
 
     // ---- Skellam ----------------------------------------------------------------------------------

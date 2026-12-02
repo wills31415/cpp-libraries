@@ -8,7 +8,7 @@
 // (somme des carrés de k normales centrées réduites, pour k entier).
 //
 //   wsl::probability::laws::chi_squared X({.degrees_of_freedom = 3});
-//   X.mean(); X.cdf(7.81); X.quantile(0.95); X(g);
+//   X.mean(); X.cdf(7.81); X.quantile(0.95);
 //
 // Tout est délégué à wsl::probability::laws::gamma (k/2 et l'échelle 2 sont exacts) : mêmes méthodes,
 // même précision.

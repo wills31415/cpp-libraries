@@ -330,7 +330,7 @@ int main()
         wr::brownian_motion const B({.drift = 0.1, .volatility = 1.3});
         wr::ornstein_uhlenbeck const O({.theta = 0.7, .mean = 1.0, .volatility = 0.5, .start = 0.0});
         ok &= check("brownian", fingerprint([&](fnv1a& h) { take(h, wr::trajectory(B, x, {.step = 0.1}) | std::views::take(20)); }), 0x74f897663e90c36e);
-        ok &= check("bridge", fingerprint([&](fnv1a& h) { for (double v : wr::sample(wr::brownian_bridge({.from = {0, 0}, .to = {1, 1}}).on_grid({0.1, 0.4, 0.9}), x)) h.add(bits(v)); }), 0x637ed1f3e7bb1e29);
+        ok &= check("bridge", fingerprint([&](fnv1a& h) { for (double v : wr::detail::sample(wr::brownian_bridge({.from = {0, 0}, .to = {1, 1}}).on_grid({0.1, 0.4, 0.9}), x)) h.add(bits(v)); }), 0x637ed1f3e7bb1e29);
         ok &= check("ornstein_uhlenbeck", fingerprint([&](fnv1a& h) { take(h, wr::trajectory(O, x, {.step = 0.25}) | std::views::take(20)); }), 0xc1712e764addec70);
         ok &= check("poisson", fingerprint([&](fnv1a& h) { take(h, wr::trajectory(wr::poisson_process({.rate = 3.0}), x) | std::views::take(20)); }), 0x05e3b438010ccb3a);
         ok &= check("compound_poisson", fingerprint([&](fnv1a& h) { take(h, wr::trajectory(wr::compound_poisson(1.5, wr::laplace({.location = 0.0, .scale = 1.0})), x) | std::views::take(10)); }), 0x20e17e9986f507f7);

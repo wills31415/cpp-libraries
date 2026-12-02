@@ -80,7 +80,7 @@ namespace wsl::probability::detail::rules
     struct approximate_t_
     {
         template <class L, class G>
-        constexpr auto operator()(L const& law, G& g) const { return wsl::probability::sample(law, g); }
+        constexpr auto operator()(L const& law, G& g) const { return wsl::probability::detail::sample(law, g); }
     };
 
     // Chaque composante, dans l'ordre (accolades : ordre d'évaluation garanti).
@@ -563,24 +563,6 @@ namespace wsl::probability
         {
             return draw(s, g, detail::rules::approximate_t_{});
         }
-        // X(g, étiquettes…), X(n, g, étiquettes…) : comme les lois (law_interface).
-        template <class S, std::uniform_random_bit_generator G, class... M>
-            requires mode_set<M...>
-        constexpr auto operator()(this S const& s, G& g, M... m)
-        {
-            return wsl::probability::sample(s, g, m...);
-        }
-        template <class S, std::uniform_random_bit_generator G, class... M>
-            requires mode_set<M...>
-        constexpr auto operator()(this S const& s, std::size_t n, G& g, M... m)
-        {
-            std::vector<std::remove_cvref_t<decltype(wsl::probability::sample(s, g, m...))>> out;
-            out.reserve(n);
-            for (std::size_t i = 0; i < n; ++i)
-                out.push_back(wsl::probability::sample(s, g, m...));
-            return out;
-        }
-
         // pdf, pmf : la densité, selon la référence ; étiquettes transmises.
         template <class S, class... Mode>
             requires detail::rules::lebesgue_like<measure_theory::reference_measure_t<S>> && measure_theory::has_density<S>

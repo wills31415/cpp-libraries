@@ -8,7 +8,7 @@
 // de paramètre p, r > 0 réel : P(X = k) = Γ(k + r)/(k! Γ(r)) p^r (1 − p)^k, k >= 0.
 //
 //   wsl::probability::laws::negative_binomial X({.successes = 3.5, .p = 0.4});
-//   X.mean(); X.pmf(6); X.cdf(6); X.quantile(0.99); X(g);
+//   X.mean(); X.pmf(6); X.cdf(6); X.quantile(0.99);
 //
 // Masse : r/(k + r) fois la masse binomiale de r succès en n = k + r épreuves (Loader,
 // n réel en double-double) :

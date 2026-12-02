@@ -54,7 +54,7 @@ matrices des images de Lebesgue par des cartes, sans changer les valeurs.
 
 ```cpp
 auto X = meas::tensor_power<3>(laws::normal<>{});   // trois normales indépendantes
-X(g); X(g, wsl::exact); meas::density(X, {0.1, 0.2, 0.3}); X.mean();
+proba::variable{X}(g); meas::density(X, {0.1, 0.2, 0.3}); X.mean();
 ```
 
 Les capacités se propagent : densité (produit arrondi une fois), log-densité, répartition et

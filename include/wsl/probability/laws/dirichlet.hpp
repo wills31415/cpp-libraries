@@ -8,7 +8,7 @@
 //
 //   wsl::probability::laws::dirichlet<double, 3> D({.alpha = {1.0, 2.0, 3.0}});
 //   wsl::probability::laws::dirichlet<double, wsl::probability::dynamic> E({.alpha = std::vector<double>(10, 0.5)});
-//   D.mean(); D.covariance(); D.pdf({0.2, 0.3, 0.5}); D.marginal(0); D(g);
+//   D.mean(); D.covariance(); D.pdf({0.2, 0.3, 0.5}); D.marginal(0);
 //
 // Densité Γ(α₀)/Π Γ(αᵢ) Π xᵢ^{αᵢ − 1}, α₀ = Σ αᵢ, calculée en logarithme double-double
 // (log B(α) = Σ lgamma(αᵢ) − lgamma(α₀)) puis un arrondi ; x doit être dans le

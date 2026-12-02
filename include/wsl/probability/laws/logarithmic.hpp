@@ -6,7 +6,7 @@
 // Loi logarithmique (série logarithmique) de paramètre p dans (0, 1) :
 // P(X = k) = −p^k/(k log(1 − p)), k >= 1.
 //
-//   wsl::probability::laws::logarithmic X({.p = 0.9});   X.pmf(3); X.cdf(3); X.quantile(0.99); X(g);
+//   wsl::probability::laws::logarithmic X({.p = 0.9});   X.pmf(3); X.cdf(3); X.quantile(0.99);
 //
 // Masse : e^{k log p}/(k L), L = −log1p(−p), en double-double, un arrondi. Répartition :
 // F(k) = Σ_{j<=k} p^j/(j L) si elle est la plus petite part, sinon la survie

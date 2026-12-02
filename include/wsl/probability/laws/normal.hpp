@@ -8,7 +8,7 @@
 // densité e^{−z²/2} / (σ √(2π)), z = (x − μ)/σ.
 //
 //   wsl::probability::laws::normal X({.mean = 0, .stddev = 1});
-//   X.variance(); X.pdf(1.0); X.cdf(-3.0); X.quantile(0.975); X(g);
+//   X.variance(); X.pdf(1.0); X.cdf(-3.0); X.quantile(0.975);
 //
 // Tirage exact : |Z| tirée exactement (rejet exponentiel décidé en arithmétique
 // d'intervalles sur des réels paresseux, voir detail/lazy.hpp), signe uniforme,
@@ -443,7 +443,7 @@ namespace wsl::probability::laws
             return R(mean_) - stddev() * sqrt(R(2)) * erf_inv(2 * R(q) - 1);
         }
         template <class G>
-        R operator()(G&) const
+        R sample(G&) const
         {
             detail::rigorous::refuse_sampling<G>();
             return {};

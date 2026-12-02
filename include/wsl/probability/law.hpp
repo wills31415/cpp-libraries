@@ -222,6 +222,13 @@ namespace wsl::probability
         };
     }
 
+    // Le tirage d'une loi est interne (décision 72) : seules les variables se tirent
+    // (proba::variable X{P}; X(g)). detail::sample(law, g, étiquettes…) : approché ou exact.
+    namespace detail
+    {
+        inline constexpr cpo::sample_fn sample{};
+    }
+
     // Objets-fonctions : X.pdf(x), wsl::probability::mean(X)… (espace inline :
     // pas de conflit avec les fonctions amies des lois).
     inline namespace operations
@@ -236,7 +243,6 @@ namespace wsl::probability
         inline constexpr detail::cpo::ccdf_fn ccdf{};
         inline constexpr detail::cpo::quantile_fn quantile{};
         inline constexpr detail::cpo::cquantile_fn cquantile{};
-        inline constexpr detail::cpo::sample_fn sample{};
         inline constexpr detail::cpo::mean_fn mean{};
         inline constexpr detail::cpo::variance_fn variance{};
         inline constexpr detail::cpo::skewness_fn skewness{};
@@ -286,7 +292,7 @@ namespace wsl::probability
     template <class L> concept has_cquantile = requires(L const& law) { wsl::probability::cquantile(law, 0.5); };
 
     template <class L, class G>
-    concept samplable = std::uniform_random_bit_generator<G> && requires(L const& law, G& g) { wsl::probability::sample(law, g); };
+    concept samplable = std::uniform_random_bit_generator<G> && requires(L const& law, G& g) { wsl::probability::detail::sample(law, g); };
 
     // Mesure de référence : meas::reference_measure(X), meas::reference_measure_t<L>
     // (design/interfaces.md, décision 55) ; déduite par law_interface, sinon déclarée par la loi.
@@ -301,28 +307,12 @@ namespace wsl::probability
     };
 
     // -----------------------------------------------------------------------
-    // Base commune des lois (paramètre this explicite) : X(g, étiquettes…), X(n, g, étiquettes…) et X.density(x), X.log_density(x), à partir de X.sample(g) et de
-    // X.pdf / X.pmf. X(n, g) rend exactement les n valeurs, et consomme exactement les
-    // mots du moteur, de n appels X(g) successifs.
+    // Base commune des lois (paramètre this explicite) : X.density(x), X.log_density(x), à partir de
+    // X.pdf / X.pmf. Une loi ne se tire pas (décision 72) : son algorithme de tirage (X.sample(g))
+    // est lu par les variables.
     // -----------------------------------------------------------------------
     struct law_interface
     {
-        template <class Self, std::uniform_random_bit_generator G, class... M>
-            requires mode_set<M...>
-        constexpr auto operator()(this Self const& self, G& g, M... m)
-        {
-            return wsl::probability::sample(self, g, m...);
-        }
-        template <class Self, std::uniform_random_bit_generator G, class... M>
-            requires mode_set<M...>
-        constexpr auto operator()(this Self const& self, std::size_t n, G& g, M... m)
-        {
-            std::vector<std::remove_cvref_t<decltype(wsl::probability::sample(self, g, m...))>> out;
-            out.reserve(n);
-            for (std::size_t i = 0; i < n; ++i)
-                out.push_back(wsl::probability::sample(self, g, m...));
-            return out;
-        }
         template <class Self, class X, class... M>
             requires mode_set<M...> && (requires(Self const& self, X const& x) { self.pdf(x, M{}...); } || requires(Self const& self, X const& x) { self.pmf(x, M{}...); })
         constexpr auto density(this Self const& self, X const& x, M... m)
@@ -390,13 +380,13 @@ namespace wsl::probability
         template <std::uniform_random_bit_generator G>
         constexpr result_type operator()(G& g) const
         {
-            return sample(param_.law, g);
+            return detail::sample(param_.law, g);
         }
 
         template <std::uniform_random_bit_generator G>
         constexpr result_type operator()(G& g, param_type const& p) const
         {
-            return sample(p.law, g);
+            return detail::sample(p.law, g);
         }
 
         constexpr param_type param() const { return param_; }

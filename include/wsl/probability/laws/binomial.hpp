@@ -8,7 +8,7 @@
 // paramètre p, P(X = k) = C(n, k) p^k (1 − p)^(n−k), 0 <= k <= n.
 //
 //   wsl::probability::laws::binomial X({.trials = 20, .p = 0.3});
-//   X.mean(); X.pmf(6); X.log_pmf(6); X(g);
+//   X.mean(); X.pmf(6); X.log_pmf(6);
 //
 // Masse : décomposition de Loader (voir detail/loader.hpp),
 //   e^{δ(n) − δ(k) − δ(n−k) − bd0(k, np) − bd0(n−k, n(1−p))} √(n / (2π k (n−k))),
@@ -404,7 +404,7 @@ namespace wsl::probability::laws
             return h;
         }
         template <class G>
-        I operator()(G&) const
+        I sample(G&) const
         {
             detail::rigorous::refuse_sampling<G>();
             return {};

@@ -4,7 +4,7 @@
 // probabilité, la loi jointe de variables indépendantes.
 //
 //   auto J = meas::product(laws::normal<>{}, laws::exponential({.rate = 2.0}));
-//   auto [x, y] = J(g);                          // tirés dans cet ordre
+//   auto [x, y] =                          // tirés dans cet ordre
 //   meas::density(J, {0.5, 1.0}); J.cdf({0.0, 1.0}); J.mean(); J.entropy();
 //   meas::product(meas::lebesgue, meas::counting_measure<int>{})   // λ ⊗ comptage, sans tirage
 //

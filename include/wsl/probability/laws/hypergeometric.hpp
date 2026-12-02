@@ -9,7 +9,7 @@
 // max(0, n − (N − K)) <= k <= min(n, K).
 //
 //   wsl::probability::laws::hypergeometric X({.population = 50, .successes = 20, .draws = 10});
-//   X.pmf(4); X.cdf(4); X.quantile(0.5); X(g);
+//   X.pmf(4); X.cdf(4); X.quantile(0.5);
 //
 // Masse (Loader, comme dhyper de R) : avec π = n/N en double-double, le produit de deux
 // masses binomiales b(k; K, π) b(n − k; N − K, π) divisé par b(n; N, π), en logarithme

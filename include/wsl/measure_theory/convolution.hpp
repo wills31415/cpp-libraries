@@ -5,7 +5,7 @@
 //
 //   meas::convolution(laws::normal({.mean = 1, .stddev = 3}), laws::normal({.mean = 2, .stddev = 4}))   // normal : N(3, 5)
 //   auto P = meas::convolution(laws::poisson({.mean = 2.0}), laws::binomial({.trials = 10, .p = 0.3}));  // convolution_measure
-//   meas::density(P, 4); P.cdf(6); P.quantile(0.9); P.mean(); P(g);   // les quatre derniers : proba
+//   meas::density(P, 4); P.cdf(6); P.quantile(0.9); P.mean();   // les quatre derniers : proba
 //
 // convolution(P, P) est la loi de la somme de deux copies indépendantes (celle de 2X
 // seulement pour une loi stable). Différence : convolution(P, pushforward(Q, affine({.scale = -1}))).

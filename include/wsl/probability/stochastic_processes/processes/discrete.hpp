@@ -11,7 +11,7 @@
 //   wsl::probability::stochastic_processes::processes::polya_urn U({.balls = {1, 2}, .added = 1});
 //   wsl::probability::stochastic_processes::processes::chinese_restaurant R({.theta = 1.5});
 //   for (auto x : wsl::probability::trajectory(C, g) | std::views::take(100)) …
-//   C.at(5); C.stationary(); wsl::probability::sample(C.steps(100), g); wsl::probability::pmf(C.steps(3), {0, 0, 1, 1});
+//   C.at(5); C.stationary(); wsl::probability::detail::sample(C.steps(100), g); wsl::probability::pmf(C.steps(3), {0, 0, 1, 1});
 //   U.at(10);  R.at(100);                                                  // lois marginales
 //
 // Tous les tirages sont exacts : pas tirés exactement (sommes entières), transitions

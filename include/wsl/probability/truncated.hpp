@@ -7,7 +7,7 @@
 //
 //   wsl::probability::laws::normal N({.mean = 0, .stddev = 1});
 //   auto T = wsl::probability::truncate(N, {.lower = 10});   // N | N >= 10, masse ~ 7,6·10⁻²⁴
-//   T.cdf(10.5); T.quantile(0.5); T(g);
+//   T.cdf(10.5); T.quantile(0.5);
 //
 // Masse m = P(a <= X <= b), F_T(x) = P(a <= X <= x)/m et S_T(x) = P(x < X <= b)/m sont
 // des différences de répartitions F ou de survies S de X, choisies point par point pour
@@ -175,7 +175,7 @@ namespace wsl::probability
                     return Y.solve(random::uniform_real<double>(g, wsl::exact), false);
             for (;;)
             {
-                value_type const x = wsl::probability::sample(Y.law_, g);
+                value_type const x = wsl::probability::detail::sample(Y.law_, g);
                 if (x >= Y.low_ && x <= Y.high_)
                     return x;
             }

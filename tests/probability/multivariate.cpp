@@ -151,7 +151,7 @@ int main()
         double m[3] = {}, c01 = 0;
         for (int i = 0; i < n; ++i)
         {
-            auto const x = D(g);
+            auto const x = wr::detail::sample(D, g);
             assert(std::abs(x[0] + x[1] + x[2] - 1) < 1e-15 && x[0] >= 0 && x[1] >= 0);
             for (int j = 0; j < 3; ++j)
                 m[j] += x[j];
@@ -227,7 +227,7 @@ int main()
         std::vector<double> z;                                              // Archimède : x₃ uniforme sur [−1, 1]
         for (int i = 0; i < n; ++i)
         {
-            auto const x = S(g);
+            auto const x = wr::detail::sample(S, g);
             assert(std::abs(x[0] * x[0] + x[1] * x[1] + x[2] * x[2] - 1) < 4e-16);
             z.push_back(x[2]);
         }
@@ -245,7 +245,7 @@ int main()
         }
         assert(kolmogorov_smirnov(r, [](double v) { return v; }) < 1.95);
         wr::uniform_sphere<float> const F({.dimension = 2});
-        assert(F.variance()[0] == 0.5f && F(g).size() == 2);
+        assert(F.variance()[0] == 0.5f && wr::detail::sample(F, g).size() == 2);
         assert(throws_domain_error([] { wr::uniform_sphere<double, 3> X({.dimension = 2}); }));
     }
 
@@ -293,7 +293,7 @@ int main()
         double i00 = 0;
         for (int i = 0; i < n; ++i)
         {
-            auto const x = I(g);
+            auto const x = wr::detail::sample(I, g);
             assert((x[0, 1] == x[1, 0] && x[0, 0] > 0));
             i00 += x[0, 0];
         }
@@ -327,7 +327,7 @@ int main()
         std::vector<double> u2;
         for (int i = 0; i < n; ++i)
         {
-            auto const u = U(g);
+            auto const u = wr::detail::sample(U, g);
             for (int a = 0; a < 4; ++a)
                 for (int b = 0; b < 4; ++b)
                 {
@@ -380,7 +380,7 @@ int main()
             double c = 0;
             for (int i = 0; i < n; ++i)
             {
-                double const x = V(g);
+                double const x = wr::detail::sample(V, g);
                 assert(x >= V.support().lower() - 1e-15 && x <= V.support().upper() + 1e-15);
                 v.push_back(x);
                 c += std::cos(x - 1);
@@ -414,7 +414,7 @@ int main()
         assert(ulps(D.mean_direction()[1], 2 / std::sqrt(10.0), 1) && ulps(D.entropy(), 2.447886519925983, 2) && ulps(D.mean_resultant_length(), 0.53928842320413421, 2));
         double m1 = 0;
         for (int i = 0; i < n; ++i)
-            m1 += D(g)[1];
+            m1 += wr::detail::sample(D, g)[1];
         assert(std::abs(m1 / n - D.mean()[1]) < 0.01);
         wr::von_mises_fisher<double, 3> const Z({.mean_direction = {0, -1, 0}, .concentration = 0.0});
         assert(ulps(wr::pdf(Z, {0.0, 1.0, 0.0}), 1 / (4 * std::numbers::pi), 1));
@@ -430,11 +430,11 @@ int main()
         wr::multivariate_normal<double, 3> const X({.mean = {1, -1, 0}, .covariance = {{2, 0.3, 0.1}, {0.3, 1, -0.2}, {0.1, -0.2, 0.5}}});
         wr::uniform_sphere<double, 4> const S;
         wr::uniform_ball<double, 3> const B;
-        ok &= check("dirichlet", fingerprint([&](fnv1a& h) { for (double v : D(x)) h.add(bits(v)); }), 0xd64c83a93edccedb);
+        ok &= check("dirichlet", fingerprint([&](fnv1a& h) { for (double v : wr::detail::sample(D, x)) h.add(bits(v)); }), 0xd64c83a93edccedb);
         ok &= check("multinomial", fingerprint([&](fnv1a& h) { for (auto v : wr::native(M, x)) h.add(static_cast<std::uint64_t>(v)); }), 0x9160e76ae8ecf5e9, exact_draws(M));
         ok &= check("multivariate_normal", fingerprint([&](fnv1a& h) { for (double v : wr::native(X, x)) h.add(bits(v)); }), 0x3b220932212ad366, exact_draws(X));
-        ok &= check("mvn (fast)", fingerprint([&](fnv1a& h) { for (double v : wr::sample(X, x)) h.add(bits(v)); }), 0x885b367a151c3b43);
-        ok &= check("uniform_sphere", fingerprint([&](fnv1a& h) { for (double v : S(x)) h.add(bits(v)); }), 0xd472b57b4039a242);
+        ok &= check("mvn (fast)", fingerprint([&](fnv1a& h) { for (double v : wr::detail::sample(X, x)) h.add(bits(v)); }), 0x885b367a151c3b43);
+        ok &= check("uniform_sphere", fingerprint([&](fnv1a& h) { for (double v : wr::detail::sample(S, x)) h.add(bits(v)); }), 0xd472b57b4039a242);
         ok &= check("uniform_ball", fingerprint([&](fnv1a& h) { for (double v : wr::native(B, x)) h.add(bits(v)); }), 0x9a77e07637a1c221, exact_draws(B));
         wr::multivariate_student_t<double, 2> const T2({.location = {1, 0}, .scale = {{2, -0.4}, {-0.4, 1}}, .degrees_of_freedom = 3.5});
         wr::wishart<double> const W({.scale = {{1, 0.3, 0}, {0.3, 2, 0.1}, {0, 0.1, 0.5}}, .degrees_of_freedom = 4.5});

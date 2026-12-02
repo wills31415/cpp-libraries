@@ -8,7 +8,7 @@
 // x >= x_m.
 //
 //   wsl::probability::laws::pareto P({.scale = 1, .shape = 2.5});
-//   P.mean(); P.cdf(3.0); P.quantile(0.99); P(g);
+//   P.mean(); P.cdf(3.0); P.quantile(0.99);
 //
 // L = α log(x/x_m) en double-double (log du rapport, par log1p près de 1) ; survie
 // e^{−L}, répartition −expm1(−L), densité (α/x) e^{−L} ; quantile x_m e^{−log1p(−p)/α} ;

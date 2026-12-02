@@ -7,7 +7,7 @@
 // Loi de Poisson de moyenne μ > 0 : P(N = k) = e^{−μ} μ^k / k!, k >= 0.
 //
 //   wsl::probability::laws::poisson N({.mean = 3.5});
-//   N.variance(); N.pmf(2); N.log_pmf(40); N(g);
+//   N.variance(); N.pmf(2); N.log_pmf(40);
 //
 // Masse : décomposition de Loader, e^{−δ(k) − bd0(k, μ)} / √(2πk) (voir
 // detail/loader.hpp), un seul arrondi. Répartition P(N <= k) = Q(k + 1, μ) et survie

@@ -1,14 +1,15 @@
 # `wsl::probability` (`proba`)
 
 `#include <wsl/probability>` — les lois de probabilité comme **objets mathématiques** :
-paramètres nommés, opérations en membres, tirage `X(g)`.
+paramètres nommés, opérations en membres ; seules les variables se tirent (`proba::variable X{N}; X(g)`, décision 72).
 
 ```cpp
 namespace proba = wsl::probability;
 proba::laws::normal const N({.mean = 1.0, .stddev = 2.0});
 N.cdf(3.0); N.quantile(0.975); N.pdf(0.5); N.mean(); N.variance();
-double x = N(g);                  // tirage approché (le défaut : ziggourat)
-double y = N(g, wsl::exact);      // tirage exact
+proba::variable X{N};             // une loi ne se tire pas : une variable de loi N
+double x = X(g);                  // tirage approché (le défaut : ziggourat)
+double y = X(g, wsl::exact);      // tirage exact
 std::vector<double> v = N(1000, g);
 ```
 
@@ -34,7 +35,7 @@ mesurée sous 0,51 ulp, contre des références mpmath.
 
 ## Tirages et modes
 
-`X(g)` prend la variante approchée de la loi si elle en a une, son seul tirage sinon ;
+`X(g)`, X une variable, prend la variante approchée de sa loi si elle en a une, son seul tirage sinon ;
 `X(g, wsl::exact)` demande le tirage exact (arrondi correct d'un tirage réel exact, nombre de
 bits consommés fixé), **refusé à la compilation** pour une loi qui n'en a pas
 (`L::sampling` le dit). Reproductibilité (décision 51) : à build égal, mêmes tirages et mêmes

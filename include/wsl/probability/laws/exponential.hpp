@@ -7,7 +7,7 @@
 // Loi exponentielle de paramètre λ > 0 (rate) : densité λ e^{−λx} sur [0, +∞).
 //
 //   wsl::probability::laws::exponential X({.rate = 2});
-//   X.mean(); X.cdf(1.0); X.quantile(0.5); X(g); X(g);
+//   X.mean(); X.cdf(1.0); X.quantile(0.5);
 //
 // Tirage exact : E exponentielle de paramètre 1 tirée exactement (von Neumann,
 // réel paresseux), puis l'arrondi correct de E/λ — la valeur tirée suit donc la
@@ -366,7 +366,7 @@ namespace wsl::probability::laws
             return -log(R(q)) / R(lambda_);
         }
         template <class G>
-        R operator()(G&) const
+        R sample(G&) const
         {
             detail::rigorous::refuse_sampling<G>();
             return {};
