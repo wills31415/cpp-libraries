@@ -8,6 +8,7 @@ domaine (choix, algorithmes, mesures) est dans [`design/`](../design).
 
 | Domaine | Alias conseillé | En-tête | Cible CMake | Contenu |
 |---|---|---|---|---|
+| [`wsl::integer`, `wsl::rational`](numbers/README.md) | — | `<wsl/numbers>`, `<wsl/number>` | `wsl::numbers`, `wsl::integer`, `wsl::rational`, `wsl::number` | les nombres exacts, le concept `wsl::number` |
 | [`wsl::floating_point_arithmetic`](floating_point_arithmetic/README.md) | `fpa` | `<wsl/floating_point_arithmetic>` | `wsl::floating_point_arithmetic` | théorie des flottants : représentation, transformations exactes, arrondis dirigés, sommes |
 | [`wsl::elementary_functions`](elementary_functions/README.md) | `ef` | `<wsl/elementary_functions>` | `wsl::elementary_functions` | `exp`, `log`, `pow`, `sin`, `sqrt`… reproductibles |
 | [`wsl::special_functions`](special_functions/README.md) | `sf` | `<wsl/special_functions>` | `wsl::special_functions` | gamma, erreur, bêta et gamma incomplètes, Bessel |

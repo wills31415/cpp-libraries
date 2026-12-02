@@ -173,6 +173,14 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
   dans tous les jobs (un tirage exact n'a qu'un résultat, avec ou sans fma) ; l'approché, sans fma
   seulement. Toute nouvelle empreinte de tirage natif d'une loi exacte la porte.
 
+## number, numbers
+
+- `<wsl/number>` (cible `wsl::number`, légère : les domaines ne dépendent que d'elle) : concept, traits,
+  liste fermée (types déclarés d'avance), littéral et règles de mélange. Collection `<wsl/numbers/…>`, une
+  cible par type, déclarée avec `PATH` (`wsl_add_library(integer … PATH numbers/integer …)`, décision 74).
+  `wsl::integer` repose sur `wsl::detail::integers::big` (l'ancien `random::detail::big`, alias gardé).
+  Un flottant mêlé à un type exact est refusé par des surcharges réservées (`refuse_floating_mix`).
+
 ## measure_theory
 
 - Contextes (décision 56) : une mesure de `meas` qui est aussi une loi prend son domaine en paramètre
