@@ -6,6 +6,7 @@
 // ERREUR 2 : un flottant ne se mêle pas à un nombre exact
 // ERREUR 3 : un flottant ne se mêle pas à un nombre exact
 // ERREUR 4 : un flottant ne se mêle pas à un nombre exact
+// ERREUR 5 : un flottant ne se mêle pas à un nombre exact
 
 wsl::rational f(wsl::rational const& q, wsl::integer const& n)
 {
@@ -17,7 +18,10 @@ wsl::rational f(wsl::rational const& q, wsl::integer const& n)
     return q < 0.5 ? q : n;
 #elif CASE == 4
     return n == 2.0 ? q : n;
+#elif CASE == 5
+    return (wsl::interval(1.0, 2.0) * 0.5).lower() > 0 ? q : n;
 #else
+    (void)(wsl::interval(1.0, 2.0) * wsl::interval(0.5) + 2);
     return q + 1 + n * 2 + wsl::rational(0.1) + n / 3;
 #endif
 }

@@ -24,6 +24,7 @@
 
 #include <wsl/modes.hpp>
 #include <wsl/number/constant.hpp>
+#include <wsl/number/tribool.hpp>
 
 #include <concepts>
 #include <type_traits>
@@ -33,6 +34,8 @@ namespace wsl
     // Les types de la bibliothèque, déclarés d'avance : la liste fermée.
     class integer;
     class rational;
+    template <class T>
+    class interval;
 
     enum class number_set
     {
@@ -92,6 +95,15 @@ namespace wsl
             static constexpr bool known = true;
             static constexpr number_set set = number_set::rationals;
             static constexpr guarantee kind = guarantee::exact;
+        };
+        // Intervalle de flottants : ℝ, certifié ; intervalle d'entiers ⟦a, b⟧ : ℤ, exact (décision 74).
+        template <class T>
+            requires(std::same_as<T, float> || std::same_as<T, double> || machine_integer<T> || std::same_as<T, integer>)
+        struct traits<interval<T>>
+        {
+            static constexpr bool known = true;
+            static constexpr number_set set = std::floating_point<T> ? number_set::reals : number_set::integers;
+            static constexpr guarantee kind = std::floating_point<T> ? guarantee::certified : guarantee::exact;
         };
     }
 
