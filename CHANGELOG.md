@@ -19,9 +19,18 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   correct, domaines d'IEEE 1788. `elementary_functions` dépend de `wsl::number` (et non de
   `wsl::interval` : réalisations écrites contre l'interface publique de l'intervalle).
 
+### numbers (réels : fonctions), elementary_functions
+- Nouveauté : fonctions élémentaires en précision arbitraire sur `wsl::real` (#108, seconde partie) :
+  `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p`, `sin`, `cos`, `tan`, `atan`, `cbrt`,
+  `pow`, `hypot`, en arithmétique de boules (inclusion garantie, restes de séries majorés) ;
+  réduction de tout argument double (π et ln 2 à la précision de l'argument) ; constantes
+  `wsl::numbers::*_v<wsl::real>` (sauf γ) ; `ef::exp(x)`… sur un `real` ; sur un `wsl::integer` ou
+  un `wsl::rational`, le résultat est un `wsl::real` (ℚ n'est pas clos par exp, √… : décision 59). Plafond de précision de
+  `wsl::real` ramené à 16 384 bits (coût des fonctions transcendantes).
+
 ### numbers (réels)
 - Nouveauté : `wsl::real`, les réels calculables paresseux (décisions 61, 64 et 70 ; #108, première
-  partie) : graphe partagé, arithmétique de boules à précision arbitraire (niveaux de 64 à 65 536
+  partie) : graphe partagé, arithmétique de boules à précision arbitraire (niveaux de 64 à 16 384
   bits), lecture en `float`/`double` correctement arrondie sur l'expression entière (Ziv),
   `enclosure(bits)` (un `wsl::interval<wsl::rational>`), comparaisons à trois valeurs et
   `wsl::less(x, y, bits)`, `+ − × ÷`, `abs`, `sqrt` ; indécidables signalés (`wsl::undecidable`,

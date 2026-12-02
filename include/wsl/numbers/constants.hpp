@@ -32,6 +32,7 @@ namespace wsl::numbers
             static constexpr float as_float = std::numbers::name##_v<float>;                                           \
             static constexpr bool double_below = double_side;                                                          \
             static constexpr bool float_below = float_side;                                                            \
+            static constexpr auto id = wsl::detail::numbers::constant_id::name;                                       \
         };
         WSL_NAMED_CONSTANT(e, true, true)
         WSL_NAMED_CONSTANT(log2e, true, true)
@@ -52,7 +53,10 @@ namespace wsl::numbers
 #define WSL_NAMED_CONSTANT(name)                                                                                       \
     inline constexpr detail::numbers::named<constants::name##_tag> name{};                                             \
     template <number T>                                                                                                \
-    inline constexpr T name##_v = detail::numbers::evaluate<T>(name);
+    inline constexpr T name##_v = detail::numbers::evaluate<T>(name);                                                  \
+    template <number T>                                                                                                \
+        requires std::same_as<T, real>                                                                                 \
+    inline T const name##_v<T> = detail::numbers::evaluate<T>(name);
     WSL_NAMED_CONSTANT(e)
     WSL_NAMED_CONSTANT(log2e)
     WSL_NAMED_CONSTANT(log10e)

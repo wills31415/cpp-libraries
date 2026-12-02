@@ -29,6 +29,7 @@
 #include <wsl/numbers/interval.hpp>
 #include <wsl/numbers/rational.hpp>
 #include <wsl/numbers/real/detail/ball.hpp>
+#include <wsl/numbers/real/detail/functions.hpp>
 
 #include <array>
 #include <concepts>
@@ -48,8 +49,9 @@ namespace wsl
 {
     namespace detail::reals
     {
-        // Niveaux de précision : 64 · 2^k bits, k < levels (plafond : 65 536 bits).
-        inline constexpr int levels = 11;
+        // Niveaux de précision : 64 · 2^k bits, k < levels (plafond : 16 384 bits, soit environ 4 900
+        // chiffres décimaux ; au-delà, le coût des fonctions transcendantes devient prohibitif).
+        inline constexpr int levels = 9;
         constexpr int precision_of(int level) { return 64 << level; }
 
         // Un nœud du graphe : immuable, partagé ; ses boules, une par niveau, en cache.
@@ -115,7 +117,12 @@ namespace wsl
             divided,
             negate,
             absolute,
-            square_root
+            square_root,
+            exponential,
+            logarithm,
+            sine,
+            cosine,
+            arctangent
         };
 
         class operation_node final : public node
@@ -148,11 +155,27 @@ namespace wsl
                         throw std::domain_error("wsl::real : racine carrée d'un réel négatif");
                     return *r;
                 }
+                case operation::exponential: return reals::exp(x, p);
+                case operation::logarithm: return reals::log(x, p);
+                case operation::sine: return sin_cos(x, p, false);
+                case operation::cosine: return sin_cos(x, p, true);
+                case operation::arctangent: return reals::atan(x, p);
                 }
                 return ball::unbounded();
             }
             operation op_;
             node_ptr a_, b_;
+        };
+
+        // π et ln 2 : leurs boules à la précision du niveau.
+        class constant_node final : public node
+        {
+        public:
+            explicit constant_node(bool is_pi) : is_pi_(is_pi) {}
+
+        private:
+            ball compute(int level) const override { return is_pi_ ? pi(precision_of(level)) : ln2(precision_of(level)); }
+            bool is_pi_;
         };
 
         // Bornes d'une boule, en dyadiques exacts.
@@ -285,6 +308,52 @@ namespace wsl
         // Un réel négatif : std::domain_error à la lecture.
         friend real sqrt(real const& x) { return make(detail::reals::operation::square_root, x); }
 
+        // Fonctions élémentaires (en précision arbitraire, à la lecture) ; un argument hors du domaine :
+        // std::domain_error à la lecture (log d'un réel ≤ 0).
+        friend real exp(real const& x) { return make(detail::reals::operation::exponential, x); }
+        friend real log(real const& x) { return make(detail::reals::operation::logarithm, x); }
+        friend real sin(real const& x) { return make(detail::reals::operation::sine, x); }
+        friend real cos(real const& x) { return make(detail::reals::operation::cosine, x); }
+        friend real tan(real const& x) { return sin(x) / cos(x); }
+        friend real atan(real const& x) { return make(detail::reals::operation::arctangent, x); }
+        friend real exp2(real const& x) { return exp(x * ln2()); }
+        friend real expm1(real const& x) { return exp(x) - 1; }
+        friend real log2(real const& x) { return log(x) / ln2(); }
+        friend real log10(real const& x) { return log(x) / log(real(10)); }
+        friend real log1p(real const& x) { return log(x + 1); }
+        friend real pow(real const& x, real const& y) { return exp(y * log(x)); }   // x > 0
+        friend real hypot(real const& x, real const& y) { return sqrt(x * x + y * y); }
+        // ∛x pour x > 0 ou x < 0 (exp(log|x| / 3), signé) ; 0 exactement : indécidable.
+        friend real cbrt(real const& x) { return x / abs(x) * exp(log(abs(x)) / 3); }
+
+        static real pi() { return real(std::make_shared<detail::reals::constant_node>(true)); }
+        static real ln2() { return real(std::make_shared<detail::reals::constant_node>(false)); }
+
+        // Pour elementary_functions (ef::exp(x) sur un real), sans que les en-têtes se connaissent.
+        static real apply(detail::numbers::elementary f, real const& x)
+        {
+            using detail::numbers::elementary;
+            switch (f)
+            {
+            case elementary::exp: return exp(x);
+            case elementary::exp2: return exp2(x);
+            case elementary::expm1: return expm1(x);
+            case elementary::log: return log(x);
+            case elementary::log2: return log2(x);
+            case elementary::log10: return log10(x);
+            case elementary::log1p: return log1p(x);
+            case elementary::sin: return sin(x);
+            case elementary::cos: return cos(x);
+            case elementary::tan: return tan(x);
+            case elementary::atan: return atan(x);
+            case elementary::cbrt: return cbrt(x);
+            case elementary::sqrt: return sqrt(x);
+            }
+            return x;
+        }
+        static real apply_pow(real const& x, real const& y) { return pow(x, y); }
+        static real apply_hypot(real const& x, real const& y) { return hypot(x, y); }
+
         real& operator+=(real const& b) { return *this = *this + b; }
         real& operator-=(real const& b) { return *this = *this - b; }
         real& operator*=(real const& b) { return *this = *this * b; }
@@ -381,7 +450,31 @@ namespace wsl
 
     namespace detail::numbers
     {
-        // Les constantes nommées (π, e…) en real : à venir (#108, fonctions en précision arbitraire).
+        // Les constantes nommées (π, e…) en real : leur valeur exacte, calculée à la lecture.
+        template <class Tag>
+        struct named_value<Tag, real>
+        {
+            static real value()
+            {
+                switch (Tag::id)
+                {
+                case constant_id::e: return exp(real(1));
+                case constant_id::log2e: return 1 / real::ln2();
+                case constant_id::log10e: return 1 / log(real(10));
+                case constant_id::pi: return real::pi();
+                case constant_id::inv_pi: return 1 / real::pi();
+                case constant_id::inv_sqrtpi: return 1 / sqrt(real::pi());
+                case constant_id::ln2: return real::ln2();
+                case constant_id::ln10: return log(real(10));
+                case constant_id::sqrt2: return sqrt(real(2));
+                case constant_id::sqrt3: return sqrt(real(3));
+                case constant_id::inv_sqrt3: return 1 / sqrt(real(3));
+                case constant_id::egamma: throw std::domain_error("wsl::real : la constante d'Euler γ n'est pas encore disponible");
+                case constant_id::phi: return (1 + sqrt(real(5))) / 2;
+                }
+                return {};
+            }
+        };
     }
 }
 

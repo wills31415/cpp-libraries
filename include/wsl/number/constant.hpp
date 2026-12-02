@@ -41,6 +41,44 @@ namespace wsl
         inline constexpr bool is_interval = false;
         template <class T>
         inline constexpr bool is_interval<interval<T>> = true;
+        template <class T>
+        inline constexpr bool is_real = std::same_as<std::remove_cvref_t<T>, real>;
+
+        // Identité des constantes nommées et des fonctions élémentaires, pour les types qui les
+        // réalisent sans que leurs en-têtes se connaissent (real et constants, real et
+        // elementary_functions : décision 74).
+        enum class constant_id
+        {
+            e,
+            log2e,
+            log10e,
+            pi,
+            inv_pi,
+            inv_sqrtpi,
+            ln2,
+            ln10,
+            sqrt2,
+            sqrt3,
+            inv_sqrt3,
+            egamma,
+            phi
+        };
+        enum class elementary
+        {
+            exp,
+            exp2,
+            expm1,
+            log,
+            log2,
+            log10,
+            log1p,
+            sin,
+            cos,
+            tan,
+            atan,
+            cbrt,
+            sqrt
+        };
 
         // Marque des constantes (feuilles et expressions).
         struct constant_base
