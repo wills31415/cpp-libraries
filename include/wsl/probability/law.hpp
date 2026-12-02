@@ -354,60 +354,6 @@ namespace wsl::probability
         friend constexpr bool operator==(law_interface const&, law_interface const&) noexcept = default;
     };
 
-    // -----------------------------------------------------------------------
-    // Adaptateur : une loi scalaire vue comme une distribution de <random>
-    // (exigence RandomNumberDistribution, sans les flux << et >>).
-    // -----------------------------------------------------------------------
-    template <probability_law L>
-        requires std::is_arithmetic_v<typename L::value_type> && has_support<L>
-    class distribution
-    {
-    public:
-        using result_type = typename L::value_type;
-
-        struct param_type
-        {
-            using distribution_type = distribution;
-            L law;
-            friend constexpr bool operator==(param_type const&, param_type const&) = default;
-        };
-
-        constexpr explicit distribution(L law) : param_{law} {}
-        constexpr explicit distribution(param_type const& p) : param_(p) {}
-
-        constexpr void reset() noexcept {}
-
-        template <std::uniform_random_bit_generator G>
-        constexpr result_type operator()(G& g) const
-        {
-            return detail::sample(param_.law, g);
-        }
-
-        template <std::uniform_random_bit_generator G>
-        constexpr result_type operator()(G& g, param_type const& p) const
-        {
-            return detail::sample(p.law, g);
-        }
-
-        constexpr param_type param() const { return param_; }
-        constexpr void param(param_type const& p) { param_ = p; }
-        constexpr L const& law() const noexcept { return param_.law; }
-
-        constexpr result_type min() const { return param_.law.support().lower(); }
-        constexpr result_type max() const { return param_.law.support().upper(); }
-
-        friend constexpr bool operator==(distribution const&, distribution const&) = default;
-
-    private:
-        param_type param_;
-    };
-
-    template <probability_law L>
-        requires std::is_arithmetic_v<typename L::value_type> && has_support<L>
-    constexpr distribution<L> as_distribution(L law)
-    {
-        return distribution<L>(law);
-    }
 }
 
 // Les constructions de measure_theory vues par les probabilités : règles et extension du domaine.
