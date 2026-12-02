@@ -6,6 +6,11 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+### probability
+- Rupture : le flux d'une variable de base est un SplitMix64 à compteur (décision 78 ; #111), et
+  non plus philox 4×64 : `(X + Y)(g)` passe de 86 à 47 ns ; les valeurs tirées et les empreintes des
+  variables changent ; le tirage des feuilles ne trie plus les identifiants.
+
 ### random, probability
 - Nouveauté : `X()` (décision 72 ; #111, étape 2) : une issue nouvelle sur le générateur du fil
   courant, `wsl::random::thread_generator()` (un xoshiro256pp par fil, `thread_local`, sans verrou,
