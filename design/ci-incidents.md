@@ -50,6 +50,18 @@ Comportement :
 - Le résumé d'un job avertit quand un test dépasse la moitié de son délai : relever son
   `// Délai :` et consigner l'événement ici.
 
+## 2026-12-02 — `tools/check.sh` : « ninja: warning: premature end of file » (local)
+
+- **Fait** : la vérification FMA locale a signalé un avertissement, et n'a donc pas enregistré
+  l'état vérifié. Le seul avertissement venait de ninja (`premature end of file; recovering`),
+  aucun du compilateur.
+- **Cause** : `.ninja_deps` de `build/check-fma` tronqué, sans doute par une vérification
+  précédente interrompue (remise de côté du travail en cours pendant qu'elle tournait).
+- **Action** : ninja « récupère » mais garde le fichier tronqué : l'avertissement revenait à chaque
+  vérification. Supprimer `build/check-fma/.ninja_deps` (ninja le reconstruit) l'a fait disparaître.
+  Ne pas interrompre une vérification en cours.
+- **État** : résolu.
+
 ## 2026-12-02 — restauration du cache ccache bloquée 45 min (Apple Clang)
 
 - **Où** : PR #124, run 46798514557, job Sanitizers · Apple Clang, étape « ccache (cache) »
