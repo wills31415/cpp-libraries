@@ -50,6 +50,20 @@ Comportement :
 - Le résumé d'un job avertit quand un test dépasse la moitié de son délai : relever son
   `// Délai :` et consigner l'événement ici.
 
+## 2026-12-02 — `numbers.rational` au-delà de son délai (Sanitizers)
+
+- **Où** : PR #117, run 46781929580, jobs Sanitizers (GCC 14, Clang 18, Apple Clang), étape Tests.
+- **Symptôme** : `numbers.rational` atteint son délai de 120 s sur les trois compilateurs ; 151 s en
+  local (ASan + UBSan, `-O1`).
+- **Cause** : la division des grands entiers, bit à bit (un tour et des allocations par bit du
+  dividende), sur des rationnels venus de doubles quelconques (dénominateurs jusqu'à 2^1074) ;
+  le test n'avait été chronométré qu'optimisé, sans sanitizers.
+- **Action** : division par l'algorithme D de Knuth (mot par mot), pgcd binaire en place ; test
+  ramené de 20 000 à 4 000 tirages : 4 s en local sous sanitizers. Leçon : chronométrer tout
+  nouveau test lourd en Debug avec sanitizers avant de pousser (règle des délais : trois fois la
+  pire durée).
+- **État** : clos (à confirmer au prochain run).
+
 ## 2026-12-01 — `git fetch` local bloqué après une fusion
 
 - **Où** : poste local, `git pull` sur `main` juste après la fusion de #112.

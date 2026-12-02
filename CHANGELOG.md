@@ -15,7 +15,8 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   vérifiées depuis un flottant et vers un entier machine, écriture décimale). `<wsl/numbers/rational>` :
   `wsl::rational` (ℚ, forme réduite : `+ − × ÷`, `pow`, `floor`, `ceil`, valeur exacte d'un flottant,
   arrondi correct vers `float` et `double`) ; `integer / integer` est un `rational`. Un flottant mêlé
-  à un nombre exact ne compile pas, avec un message (décision 60). Cibles `wsl::number`,
+  à un nombre exact ne compile pas, avec un message (décision 60). Division des grands entiers par
+  l'algorithme D de Knuth, pgcd binaire en place. Cibles `wsl::number`,
   `wsl::integer`, `wsl::rational`, `wsl::numbers` (décision 74).
 
 ### random

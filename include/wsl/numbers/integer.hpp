@@ -176,22 +176,8 @@ namespace wsl
         // Plus grand commun diviseur, ≥ 0 (gcd(0, 0) = 0), par l'algorithme binaire.
         friend constexpr integer gcd(integer const& a, integer const& b)
         {
-            magnitude_type u = a.magnitude_, v = b.magnitude_;
-            if (u.is_zero())
-                return abs(b);
-            if (v.is_zero())
-                return abs(a);
-            int const shift = std::min(trailing_zeros(u), trailing_zeros(v));
-            u = u.shifted_right(trailing_zeros(u));
-            while (!v.is_zero())
-            {
-                v = v.shifted_right(trailing_zeros(v));
-                if (v < u)
-                    std::swap(u, v);
-                v = v - u;
-            }
             integer g;
-            g.magnitude_ = u.shifted_left(shift);
+            g.magnitude_ = gcd(a.magnitude_, b.magnitude_);
             return g;
         }
 
@@ -288,14 +274,6 @@ namespace wsl
 
     private:
         friend class rational;
-
-        static constexpr int trailing_zeros(magnitude_type const& m) noexcept
-        {
-            int k = 0;
-            while (!m.bit(k))
-                ++k;
-            return k;
-        }
 
         static constexpr std::pair<integer, integer> euclid(integer const& a, integer const& b)
         {

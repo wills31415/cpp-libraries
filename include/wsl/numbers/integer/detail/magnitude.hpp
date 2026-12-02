@@ -17,9 +17,13 @@ namespace wsl::detail::integers
 {
     __extension__ typedef unsigned __int128 uint128;
 
+    struct big_division;
+
     class big
     {
     public:
+        friend constexpr big_division divide(big const& a, big const& b);
+
         constexpr big() = default;
         constexpr explicit big(std::uint64_t v)
         {
@@ -178,6 +182,29 @@ namespace wsl::detail::integers
         }
         friend constexpr bool operator==(big const&, big const&) = default;
 
+        // Plus grand commun diviseur (algorithme binaire, en place : aucune allocation par tour).
+        friend constexpr big gcd(big a, big b)
+        {
+            if (a.is_zero())
+                return b;
+            if (b.is_zero())
+                return a;
+            int const za = a.trailing_zeros(), zb = b.trailing_zeros();
+            a.shift_right_in_place(za);
+            b.shift_right_in_place(zb);
+            for (;;)                                            // a et b impairs
+            {
+                auto const c = a <=> b;
+                if (c == 0)
+                    break;
+                if (c < 0)
+                    std::swap(a.words_, b.words_);
+                a.subtract_in_place(b);                         // a − b, pair et > 0
+                a.shift_right_in_place(a.trailing_zeros());
+            }
+            return a.shifted_left(za < zb ? za : zb);
+        }
+
     private:
         constexpr void trim() noexcept
         {
@@ -185,31 +212,56 @@ namespace wsl::detail::integers
                 words_.pop_back();
         }
 
+        constexpr int trailing_zeros() const noexcept      // non nul
+        {
+            int k = 0;
+            std::size_t i = 0;
+            while (words_[i] == 0)
+            {
+                ++i;
+                k += 64;
+            }
+            return k + std::countr_zero(words_[i]);
+        }
+
+        constexpr void shift_right_in_place(int n) noexcept
+        {
+            auto const whole = static_cast<std::size_t>(n / 64);
+            int const shift = n % 64;
+            std::size_t const size = words_.size();
+            for (std::size_t i = 0; i + whole < size; ++i)
+            {
+                std::uint64_t w = words_[i + whole] >> shift;
+                if (shift != 0 && i + whole + 1 < size)
+                    w |= words_[i + whole + 1] << (64 - shift);
+                words_[i] = w;
+            }
+            words_.resize(whole < size ? size - whole : 0);
+            trim();
+        }
+
+        constexpr void subtract_in_place(big const& b) noexcept   // *this ≥ b
+        {
+            std::uint64_t borrow = 0;
+            for (std::size_t i = 0; i < words_.size(); ++i)
+            {
+                std::uint64_t const bi = i < b.words_.size() ? b.words_[i] : 0;
+                std::uint64_t const d = words_[i] - bi - borrow;
+                borrow = (words_[i] < bi || (words_[i] == bi && borrow)) ? 1 : 0;
+                words_[i] = d;
+            }
+            trim();
+        }
+
         std::vector<std::uint64_t> words_;
     };
 
-    // Division euclidienne bit à bit : quotient et reste (b > 0).
+    // Division euclidienne (b > 0) : quotient et reste, par l'algorithme D de Knuth (TAOCP 2,
+    // §4.3.1), mot par mot sur 128 bits.
     struct big_division
     {
         big quotient, remainder;
     };
-
-    constexpr big_division divide(big const& a, big const& b)
-    {
-        big_division d;
-        for (int i = a.bit_length() - 1; i >= 0; --i)
-        {
-            d.remainder = d.remainder.shifted_left(1);
-            if (a.bit(i))
-                d.remainder = d.remainder + big(1);
-            if (!(d.remainder < b))
-            {
-                d.remainder = d.remainder - b;
-                d.quotient = d.quotient + big(1).shifted_left(i);
-            }
-        }
-        return d;
-    }
 
     // Division par un entier d'un mot (d > 0), mot par mot sur 128 bits.
     struct big_by_word
@@ -231,6 +283,77 @@ namespace wsl::detail::integers
         }
         return {big::from_digits(digits), static_cast<std::uint64_t>(r)};
     }
+
+    constexpr big_division divide(big const& a, big const& b)
+    {
+        if (a < b)
+            return {big(), a};
+        std::size_t const n = b.words_.size();
+        if (n == 1)
+        {
+            auto [q, r] = divide(a, b.words_[0]);
+            return {std::move(q), big(r)};
+        }
+        std::size_t const m = a.words_.size() - n;
+        // Normalisation : le mot de tête du diviseur a son bit de poids fort à 1.
+        int const s = std::countl_zero(b.words_.back());
+        std::vector<std::uint64_t> v(n), u(m + n + 1);
+        for (std::size_t i = n; i-- > 0;)
+            v[i] = (b.words_[i] << s) | (s != 0 && i > 0 ? b.words_[i - 1] >> (64 - s) : 0);
+        u[m + n] = s != 0 ? a.words_[m + n - 1] >> (64 - s) : 0;
+        for (std::size_t i = m + n; i-- > 0;)
+            u[i] = (a.words_[i] << s) | (s != 0 && i > 0 ? a.words_[i - 1] >> (64 - s) : 0);
+        big q;
+        q.words_.assign(m + 1, 0);
+        constexpr uint128 base = uint128{1} << 64;
+        for (std::size_t j = m + 1; j-- > 0;)
+        {
+            uint128 const numerator = (uint128{u[j + n]} << 64) | u[j + n - 1];
+            uint128 qhat = numerator / v[n - 1], rhat = numerator % v[n - 1];
+            while (qhat >= base || qhat * v[n - 2] > ((rhat << 64) | u[j + n - 2]))
+            {
+                --qhat;
+                rhat += v[n - 1];
+                if (rhat >= base)
+                    break;
+            }
+            // u[j .. j + n] −= qhat · v
+            std::uint64_t borrow = 0, carry = 0;
+            for (std::size_t i = 0; i < n; ++i)
+            {
+                uint128 const p = qhat * v[i] + carry;
+                carry = static_cast<std::uint64_t>(p >> 64);
+                std::uint64_t const low = static_cast<std::uint64_t>(p);
+                std::uint64_t const t = u[i + j] - low - borrow;
+                borrow = (u[i + j] < low || (u[i + j] == low && borrow)) ? 1 : 0;
+                u[i + j] = t;
+            }
+            std::uint64_t const t = u[j + n] - carry - borrow;
+            bool const negative = u[j + n] < carry || (u[j + n] == carry && borrow);
+            u[j + n] = t;
+            if (negative)                                       // qhat trop grand d'un : rajouter v
+            {
+                --qhat;
+                std::uint64_t c = 0;
+                for (std::size_t i = 0; i < n; ++i)
+                {
+                    uint128 const sum = uint128{u[i + j]} + v[i] + c;
+                    u[i + j] = static_cast<std::uint64_t>(sum);
+                    c = static_cast<std::uint64_t>(sum >> 64);
+                }
+                u[j + n] += c;
+            }
+            q.words_[j] = static_cast<std::uint64_t>(qhat);
+        }
+        q.trim();
+        big r;
+        r.words_.resize(n);
+        for (std::size_t i = 0; i < n; ++i)
+            r.words_[i] = (u[i] >> s) | (s != 0 ? u[i + 1] << (64 - s) : 0);
+        r.trim();
+        return {std::move(q), std::move(r)};
+    }
+
 
     // Grand entier signé (signe et valeur absolue), pour les bornes d'intervalles.
     struct signed_big

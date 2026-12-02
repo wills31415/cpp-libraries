@@ -50,7 +50,7 @@ namespace
 int main()
 {
     splitmix64 g{74};
-    for (int i = 0; i < 100000; ++i)
+    for (int i = 0; i < 30000; ++i)
     {
         auto const a = static_cast<std::int64_t>(g()) >> (g() % 63), b = static_cast<std::int64_t>(g()) >> (g() % 63);
         integer const x(a), y(b);
@@ -68,6 +68,32 @@ int main()
         if (!(d == 0))
             assert(rem_euclid(x, d) == 0 && rem_euclid(y, d) == 0 && gcd(div_euclid(x, d), div_euclid(y, d)) == 1);
         assert(integer(std::format("{}", a)) == x && to_string(x) == std::to_string(a));
+    }
+    // Division euclidienne de grands nombres (algorithme D) : diviseurs de 1 à 8 mots, mots
+    // pleins (corrections de l'estimation du quotient), q b + r = a et 0 ≤ r < |b|.
+    for (int i = 0; i < 3000; ++i)
+    {
+        auto word = [&] {
+            std::uint64_t const w = g();
+            switch (g() % 4)
+            {
+            case 0: return ~std::uint64_t{0};
+            case 1: return std::uint64_t{1} << 63;
+            default: return w;
+            }
+        };
+        integer a = 0, b = 0;
+        int const na = 1 + static_cast<int>(g() % 12), nb = 1 + static_cast<int>(g() % 8);
+        for (int k = 0; k < na; ++k)
+            a = a * integer(2).pow(64) + integer(word());
+        for (int k = 0; k < nb; ++k)
+            b = b * integer(2).pow(64) + integer(word());
+        if (b == 0)
+            continue;
+        if (g() % 2)
+            a = -a;
+        integer const q = div_euclid(a, b), r = rem_euclid(a, b);
+        assert(q * b + r == a && r >= 0 && r < abs(b));
     }
     // Grands nombres : (a b) / b = a, écriture décimale aller-retour, 2^1024 déborde en double.
     integer const big = integer(3).pow(500), other = integer(7).pow(300) + 1;

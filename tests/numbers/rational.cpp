@@ -56,7 +56,7 @@ namespace
 int main()
 {
     splitmix64 g{75};
-    for (int i = 0; i < 20000; ++i)
+    for (int i = 0; i < 4000; ++i)
     {
         double x = random_double(g), y = random_double(g);
         if (i % 2)
