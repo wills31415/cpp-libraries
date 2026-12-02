@@ -115,7 +115,7 @@ namespace wsl::probability::laws
         constexpr T b() const noexcept { return b_; }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<T> support(Mode...) const noexcept { return {T(0), T(1)}; }
+        constexpr sets::interval<T> support(Mode...) const noexcept { return {T(0), T(1)}; }
 
         // α/(α + β).
         template <class... Mode>

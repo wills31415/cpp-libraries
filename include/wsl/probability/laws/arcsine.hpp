@@ -55,7 +55,7 @@ namespace wsl::probability::laws
         constexpr T upper() const noexcept { return b_; }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<T> support(Mode...) const noexcept { return {a_, b_}; }
+        constexpr sets::interval<T> support(Mode...) const noexcept { return {a_, b_}; }
         template <class... Mode>
             requires approximate_allowed<Mode...>
         constexpr T mean(Mode...) const noexcept { return static_cast<T>(detail::sd::unfused_mul(double(a_), 0.5) + detail::sd::unfused_mul(double(b_), 0.5)); }

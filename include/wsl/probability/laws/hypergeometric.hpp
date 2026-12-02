@@ -64,7 +64,7 @@ namespace wsl::probability::laws
         constexpr I upper() const noexcept { return n_ < K_ ? n_ : K_; }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<I> support(Mode...) const noexcept { return {lower(), upper()}; }
+        constexpr sets::interval<I> support(Mode...) const noexcept { return {lower(), upper()}; }
         // n K/N
         template <class... Mode>
             requires mode_set<Mode...>

@@ -106,7 +106,7 @@ namespace wsl::probability::laws
         constexpr T scale() const noexcept { return beta_; }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<T> support(Mode...) const noexcept { return {-std::numeric_limits<T>::infinity(), std::numeric_limits<T>::infinity()}; }
+        constexpr sets::interval<T> support(Mode...) const noexcept { return {-std::numeric_limits<T>::infinity(), std::numeric_limits<T>::infinity()}; }
         template <class... Mode>
             requires approximate_allowed<Mode...>
         constexpr T mean(Mode...) const noexcept { return static_cast<T>(detail::affine(mu_, beta_, detail::sd::euler_gamma_hi, detail::sd::euler_gamma_lo)); }   // μ + βγ
@@ -235,7 +235,7 @@ namespace wsl::probability::laws
         constexpr T location() const noexcept { return m_; }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<T> support(Mode...) const noexcept { return {m_, std::numeric_limits<T>::infinity()}; }
+        constexpr sets::interval<T> support(Mode...) const noexcept { return {m_, std::numeric_limits<T>::infinity()}; }
 
         // m + s Γ(1 − 1/α), α > 1
         template <class... Mode>

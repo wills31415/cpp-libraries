@@ -112,7 +112,7 @@ namespace wsl::probability::laws
         constexpr auto reference_measure() const noexcept { return detail::dimensioned<measure_theory::sphere_surface_measure<T, N>, N>(dimension()); }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<value_type> support(Mode...) const noexcept
+        constexpr sets::interval<value_type> support(Mode...) const noexcept
         {
             return {detail::make_vector<T, N>(n_, T(-1)), detail::make_vector<T, N>(n_, T(1))};
         }
@@ -208,7 +208,7 @@ namespace wsl::probability::laws
         constexpr auto reference_measure() const noexcept { return detail::lebesgue_power<T, N>(dimension()); }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<value_type> support(Mode...) const noexcept
+        constexpr sets::interval<value_type> support(Mode...) const noexcept
         {
             return {detail::make_vector<T, N>(n_, T(-1)), detail::make_vector<T, N>(n_, T(1))};
         }

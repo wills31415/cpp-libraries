@@ -62,7 +62,7 @@ namespace wsl::probability::laws
         constexpr T noncentrality() const noexcept { return nu_; }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<T> support(Mode...) const noexcept { return {T(0), std::numeric_limits<T>::infinity()}; }
+        constexpr sets::interval<T> support(Mode...) const noexcept { return {T(0), std::numeric_limits<T>::infinity()}; }
 
         template <class... Mode>
             requires approximate_allowed<Mode...>

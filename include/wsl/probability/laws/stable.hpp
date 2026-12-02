@@ -208,7 +208,7 @@ namespace wsl::probability::laws
         constexpr T location() const noexcept { return delta_; }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<T> support(Mode...) const noexcept
+        constexpr sets::interval<T> support(Mode...) const noexcept
         {
             constexpr T inf = std::numeric_limits<T>::infinity();
             if (alpha_ < 1 && beta_ == 1)
@@ -563,9 +563,9 @@ namespace wsl::probability::laws
                 throw std::domain_error("wsl::probability::quantile : probabilité hors de [0, 1]");
             auto const sup = support();
             if (t == 0)
-                return upper ? sup.upper : sup.lower;
+                return upper ? sup.upper() : sup.lower();
             if (t == 1)
-                return upper ? sup.lower : sup.upper;
+                return upper ? sup.lower() : sup.upper();
             auto y = t <= 0.5 ? solve(t, upper) : solve(1.0 - t, !upper);
             if (alpha_ == 1 && beta_ != 0)
                 y = detail::sum(y, log_shift_);

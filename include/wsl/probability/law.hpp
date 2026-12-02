@@ -1,6 +1,7 @@
 #pragma once
 
 #include <wsl/modes.hpp>
+#include <wsl/sets/interval.hpp>
 #include <wsl/probability/detail/base.hpp>
 
 // Le concept de loi de probabilité (voir design/random.md §4.3 et design/interfaces.md, décisions 8).
@@ -49,13 +50,7 @@ namespace wsl::probability
     // Le tirage approché est le défaut, wsl::exact demande le tirage exact (design/interfaces.md,
     // décision 63).
 
-    // Intervalle fermé [lower, upper] (bornes éventuellement infinies).
-    template <class T>
-    struct interval
-    {
-        T lower, upper;
-        friend constexpr bool operator==(interval const&, interval const&) = default;
-    };
+    // Les supports sont des wsl::sets::interval (décision 76) : bornes fermées, ouvertes ou infinies.
 
     template <class L>
     concept probability_law = requires {
@@ -256,7 +251,7 @@ namespace wsl::probability
     // vectorielles ; les objets combinatoires (permutations, graphes…) n'en ont pas.
     template <class L>
     concept has_support = probability_law<L> && requires(L const& law) {
-        { wsl::probability::support(law) } -> std::same_as<interval<typename L::value_type>>;
+        { wsl::probability::support(law) } -> std::same_as<sets::interval<typename L::value_type>>;
     };
 
     // Lois à valeurs réelles.
@@ -408,8 +403,8 @@ namespace wsl::probability
         constexpr void param(param_type const& p) { param_ = p; }
         constexpr L const& law() const noexcept { return param_.law; }
 
-        constexpr result_type min() const { return param_.law.support().lower; }
-        constexpr result_type max() const { return param_.law.support().upper; }
+        constexpr result_type min() const { return param_.law.support().lower(); }
+        constexpr result_type max() const { return param_.law.support().upper(); }
 
         friend constexpr bool operator==(distribution const&, distribution const&) = default;
 

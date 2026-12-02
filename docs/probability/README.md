@@ -51,6 +51,11 @@ O(n), et les moments rationnels de l'exponentielle, de la gamma, des uniformes, 
 de la géométrique, de la bêta, de la χ²… (calculés en rationnels exacts, arrondis une fois) ; les
 répartitions exactes viendront loi par loi.
 
+**Supports** (décision 76) : `X.support()` est un [`wsl::sets::interval`](../sets/README.md) :
+`exponential` donne [0, +∞[ (le côté infini est ouvert), `bernoulli` {faux, vrai} en
+`sets::interval<bool>`, les lois matricielles un pavé de matrices dans l'ordre produit. Bornes :
+`S.lower()`, `S.upper()` (±∞ pour un côté non borné), `S.contains(x)`.
+
 ## Algèbre des lois et variables aléatoires
 
 Aux noms de la théorie de la mesure : `truncate`, `normalize` (mesure finie divisée par sa masse) et `mixture`,

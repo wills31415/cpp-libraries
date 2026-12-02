@@ -30,6 +30,7 @@
 // loi, répartition, quantiles, moments et tirage (f(x), approché) viennent de wsl::probability.
 
 #include <wsl/measure_theory/detail/construction.hpp>
+#include <wsl/sets/interval.hpp>
 #include <wsl/measure_theory/measure.hpp>
 #include <wsl/measure_theory/reference_measures.hpp>
 #include <wsl/modes.hpp>
@@ -149,10 +150,10 @@ namespace wsl::measure_theory
         template <class... Mode>
             requires mode_set<Mode...>
         constexpr auto support(Mode...) const noexcept
-            requires std::is_arithmetic_v<value_type> && requires(M const& m) { m.support().lower; }
+            requires std::is_arithmetic_v<value_type> && requires(M const& m) { m.support().lower(); }
         {
             auto const [lo, up] = detail::whole_type<value_type>();
-            return detail::rebind_interval_t<std::remove_cvref_t<decltype(m_.support())>, value_type>{lo, up};
+            return sets::interval<value_type>(lo, up);
         }
 
     private:
@@ -195,12 +196,12 @@ namespace wsl::measure_theory
 
             requires mode_set<Mode...>
 
-        constexpr auto support(Mode...) const noexcept requires requires(M const& m) { m.support().lower; m.support().upper; }
+        constexpr auto support(Mode...) const noexcept requires requires(M const& m) { m.support().lower(); m.support().upper(); }
         {
             auto const s = m_.support();
-            auto const u = image(s.lower), v = image(s.upper);
+            auto const u = image(s.lower()), v = image(s.upper());
             using I = std::remove_cvref_t<decltype(s)>;
-            return a_ > 0 ? I{u, v} : I{v, u};
+            return a_ > 0 ? I(u, v) : I(v, u);
         }
 
         // f(z)/|a|, z = (y − b)/a (la densité de la famille quand l'identité tient).
@@ -267,12 +268,12 @@ namespace wsl::measure_theory
 
             requires mode_set<Mode...>
 
-        constexpr auto support(Mode...) const noexcept requires requires(M const& m) { m.support().lower; m.support().upper; }
+        constexpr auto support(Mode...) const noexcept requires requires(M const& m) { m.support().lower(); m.support().upper(); }
         {
             auto const s = m_.support();
-            value_type const a = image(s.lower), b = image(s.upper);
-            using I = detail::rebind_interval_t<std::remove_cvref_t<decltype(s)>, value_type>;
-            return Increasing ? I{a, b} : I{b, a};
+            value_type const a = image(s.lower()), b = image(s.upper());
+            using I = sets::interval<value_type>;
+            return Increasing ? I(a, b) : I(b, a);
         }
         // f_X(f⁻¹(y)) |(f⁻¹)'(y)|, 0 hors de l'image du support.
         template <class... Mode>
@@ -280,7 +281,7 @@ namespace wsl::measure_theory
         constexpr value_type density(value_type y, Mode...) const requires Map::has_derivative && has_density<M> && requires(M const& m) { m.support(); }
         {
             auto const s = support();
-            if (!(y >= s.lower && y <= s.upper))
+            if (!(y >= s.lower() && y <= s.upper()))
                 return y == y ? value_type(0) : y;
             double const d = std::invoke(f_.inverse_derivative, y);
             return static_cast<value_type>(detail::rd::sd::unfused_mul(double(measure_theory::density(m_, preimage(y))), d < 0 ? -d : d));
@@ -290,7 +291,7 @@ namespace wsl::measure_theory
         constexpr value_type log_density(value_type y, Mode...) const requires Map::has_derivative && has_log_density<M> && requires(M const& m) { m.support(); }
         {
             auto const s = support();
-            if (!(y >= s.lower && y <= s.upper))
+            if (!(y >= s.lower() && y <= s.upper()))
                 return y == y ? -std::numeric_limits<value_type>::infinity() : y;
             double const d = std::invoke(f_.inverse_derivative, y);
             return static_cast<value_type>(double(measure_theory::log_density(m_, preimage(y))) + detail::rd::pm::log(d < 0 ? -d : d));

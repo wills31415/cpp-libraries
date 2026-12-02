@@ -46,15 +46,4 @@ namespace wsl::measure_theory::detail
         std::size_t n_;
     };
 
-    // Le même modèle d'intervalle (I<T> : lower, upper), pour d'autres points : le support d'une
-    // construction a la forme de celui de ses composants, sans nommer leur type.
-    template <class I, class T>
-    struct rebind_interval;
-    template <template <class> class I, class U, class T>
-    struct rebind_interval<I<U>, T>
-    {
-        using type = I<T>;
-    };
-    template <class I, class T>
-    using rebind_interval_t = typename rebind_interval<I, T>::type;
 }

@@ -85,7 +85,7 @@ namespace wsl::probability
             static constexpr double entropy(D const&, Mode...) { return 0; }
             template <class... Mode>
                 requires mode_set<Mode...>
-            static constexpr interval<T> support(D const& d, Mode...) { return {d.point(), d.point()}; }
+            static constexpr sets::interval<T> support(D const& d, Mode...) { return {d.point(), d.point()}; }
         };
     }
 }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <wsl/sets/interval.hpp>
 #include <wsl/modes.hpp>
 #include <wsl/probability/detail/base.hpp>
 
@@ -116,6 +117,36 @@ namespace wsl::probability
         std::size_t n_ = N == dynamic ? 0 : N;
         std::conditional_t<N == dynamic, std::vector<T>, std::array<T, N == dynamic ? 1 : N * N>> data_{};
     };
+}
+
+// Les matrices dans l'ordre produit (coefficient par coefficient) : les pavés de matrices
+// (supports de Wishart, des matrices aléatoires) sont des wsl::sets::interval (décision 76).
+template <class T, std::size_t N>
+struct wsl::sets::detail::lattice<wsl::probability::square_matrix<T, N>>
+{
+    using M = wsl::probability::square_matrix<T, N>;
+    static constexpr bool less_equal(M const& a, M const& b)
+    {
+        for (std::size_t i = 0; i < a.extent(0); ++i)
+            for (std::size_t j = 0; j < a.extent(0); ++j)
+                if (!wsl::sets::detail::less_equal(a[i, j], b[i, j]))
+                    return false;
+        return true;
+    }
+    static constexpr M meet(M const& a, M const& b) { return combine_value(a, b, false); }
+    static constexpr M join(M const& a, M const& b) { return combine_value(a, b, true); }
+    static constexpr M combine_value(M const& a, M const& b, bool upper)
+    {
+        M r = a;
+        for (std::size_t i = 0; i < a.extent(0); ++i)
+            for (std::size_t j = 0; j < a.extent(0); ++j)
+                r[i, j] = lattice<T>::combine_value(a[i, j], b[i, j], upper);
+        return r;
+    }
+};
+
+namespace wsl::probability
+{
 
     namespace detail
     {

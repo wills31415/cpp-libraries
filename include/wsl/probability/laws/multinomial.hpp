@@ -81,7 +81,7 @@ namespace wsl::probability::laws
         constexpr std::size_t dimension() const noexcept { return p_.size(); }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<value_type> support(Mode...) const noexcept
+        constexpr sets::interval<value_type> support(Mode...) const noexcept
         {
             return {detail::make_vector<I, N>(dimension(), I(0)), detail::make_vector<I, N>(dimension(), n_)};
         }

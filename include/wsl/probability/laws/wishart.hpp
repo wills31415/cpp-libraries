@@ -101,7 +101,7 @@ namespace wsl::probability::detail
                 return sum(h, product(nn, sd::unfused_mul(p, 0.5)));
             }
 
-            constexpr interval<square_matrix<T, N>> matrix_support() const
+            constexpr sets::interval<square_matrix<T, N>> matrix_support() const
             {
                 auto lo = make_matrix<T, N>(dimension()), up = make_matrix<T, N>(dimension());
                 for (std::size_t i = 0; i < dimension(); ++i)
@@ -151,7 +151,7 @@ namespace wsl::probability::laws
         constexpr square_matrix<T, N> const& scale() const noexcept { return b_.v; }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<value_type> support(Mode...) const { return b_.matrix_support(); }
+        constexpr sets::interval<value_type> support(Mode...) const { return b_.matrix_support(); }
 
         template <class... Mode>
             requires approximate_allowed<Mode...>
@@ -271,7 +271,7 @@ namespace wsl::probability::laws
         constexpr square_matrix<T, N> const& scale() const noexcept { return b_.v; }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<value_type> support(Mode...) const { return b_.matrix_support(); }
+        constexpr sets::interval<value_type> support(Mode...) const { return b_.matrix_support(); }
 
         // Ψ/(ν − p − 1), ν > p + 1
         template <class... Mode>

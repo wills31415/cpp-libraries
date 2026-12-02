@@ -18,6 +18,7 @@
 // tirages dans l'ordre) viennent de wsl::probability, par l'extension de son domaine.
 
 #include <wsl/measure_theory/detail/construction.hpp>
+#include <wsl/sets/interval.hpp>
 #include <wsl/measure_theory/detail/points.hpp>
 #include <wsl/measure_theory/measure.hpp>
 #include <wsl/modes.hpp>
@@ -66,10 +67,10 @@ namespace wsl::measure_theory
         // Le pavé des supports.
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr auto support(Mode...) const requires requires(M const& m) { m.support().lower; m.support().upper; }
+        constexpr auto support(Mode...) const requires requires(M const& m) { m.support().lower(); m.support().upper(); }
         {
             auto const s = m_.support();
-            return detail::rebind_interval_t<std::remove_cvref_t<decltype(s)>, value_type>{repeated(s.lower), repeated(s.upper)};
+            return sets::interval<value_type>(repeated(s.lower()), repeated(s.upper()));
         }
 
         friend constexpr bool operator==(tensor_power_measure const&, tensor_power_measure const&) = default;

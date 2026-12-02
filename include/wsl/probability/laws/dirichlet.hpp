@@ -73,7 +73,7 @@ namespace wsl::probability::laws
         constexpr value_type const& alpha() const noexcept { return alpha_; }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<value_type> support(Mode...) const noexcept
+        constexpr sets::interval<value_type> support(Mode...) const noexcept
         {
             return {detail::make_vector<T, N>(dimension(), T(0)), detail::make_vector<T, N>(dimension(), T(1))};
         }

@@ -168,14 +168,10 @@ namespace wsl::probability
 
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<value_type> support(Mode...) const noexcept
+        constexpr sets::interval<value_type> support(Mode...) const noexcept
         {
-            interval<value_type> s = std::get<0>(sum_.components()).support();
-            apply_all([&](auto const& c) {
-                auto const t = c.support();
-                s.lower = t.lower < s.lower ? t.lower : s.lower;
-                s.upper = t.upper > s.upper ? t.upper : s.upper;
-            });
+            sets::interval<value_type> s = std::get<0>(sum_.components()).support();
+            apply_all([&](auto const& c) { s = convex_hull(s, c.support()); });
             return s;
         }
 
@@ -407,16 +403,16 @@ namespace wsl::probability
 
         // [min, max] des quantiles des composantes.
         template <class Q>
-        constexpr interval<value_type> bracket(Q q) const
+        constexpr std::pair<value_type, value_type> bracket(Q q) const
         {
-            interval<value_type> b{};
+            std::pair<value_type, value_type> b{};
             bool started = false;
             apply_all([&](auto const& c) {
                 value_type const v = q(c);
-                if (!started || v < b.lower)
-                    b.lower = v;
-                if (!started || v > b.upper)
-                    b.upper = v;
+                if (!started || v < b.first)
+                    b.first = v;
+                if (!started || v > b.second)
+                    b.second = v;
                 started = true;
             });
             return b;

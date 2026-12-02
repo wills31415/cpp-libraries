@@ -65,7 +65,7 @@ namespace wsl::probability::laws
         constexpr double mean2() const noexcept { return mu2_; }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<I> support(Mode...) const noexcept { return {std::numeric_limits<I>::min(), std::numeric_limits<I>::max()}; }
+        constexpr sets::interval<I> support(Mode...) const noexcept { return {std::numeric_limits<I>::min(), std::numeric_limits<I>::max()}; }
 
         template <class... Mode>
             requires mode_set<Mode...>

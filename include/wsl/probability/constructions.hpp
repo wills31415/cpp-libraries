@@ -473,11 +473,11 @@ namespace wsl::probability::detail::rules
     {
         using V = typename M1::value_type;
         auto s = convolve(S, k, [&](V m) { return double(wsl::probability::cdf(S.second(), m)); });
-        auto const b = S.second().support().upper;
+        auto const b = S.second().support().upper();
         if (b < std::numeric_limits<V>::max())                             // j < k − sup Y : P(Y <= k − j) = 1
         {
             V const edge = rd::saturated_difference(rd::saturated_difference(k, b), V(1));
-            if (edge >= S.first().support().lower)
+            if (edge >= S.first().support().lower())
                 s = rd::sum(s, {double(wsl::probability::cdf(S.first(), edge)), 0.0});
         }
         return s;
@@ -488,8 +488,8 @@ namespace wsl::probability::detail::rules
     {
         using V = typename M1::value_type;
         auto s = convolve(S, k, [&](V m) { return double(wsl::probability::ccdf(S.second(), m)); });
-        V const edge = rd::saturated_difference(k, S.second().support().lower);   // j > k − inf Y : P(Y > k − j) = 1
-        if (edge < S.first().support().upper)
+        V const edge = rd::saturated_difference(k, S.second().support().lower());   // j > k − inf Y : P(Y > k − j) = 1
+        if (edge < S.first().support().upper())
             s = rd::sum(s, {double(wsl::probability::ccdf(S.first(), edge)), 0.0});
         return s;
     }
@@ -526,7 +526,8 @@ namespace wsl::probability::detail::rules
         if constexpr (sum_of<M1, M2>::has_family && has_quantile<typename sum_of<M1, M2>::family_type>)
             if (S.family())
                 return wsl::probability::quantile(*S.family(), p);
-        auto const [low, high] = S.support();
+        auto const S_support = S.support();
+        auto const low = S_support.lower(), high = S_support.upper();
         if (p == 0)
             return low;
         if (p == 1)

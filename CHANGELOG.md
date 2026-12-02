@@ -6,6 +6,13 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+### probability, measure_theory, sets
+- Rupture : les supports sont des `wsl::sets::interval<T>` (décision 76 ; #109), l'ancien
+  `wsl::probability::interval` (`{lower, upper}`) est retiré : bornes par `S.lower()`, `S.upper()`,
+  côtés infinis ouverts, égalité d'ensembles ; vecteurs, n-uplets, complexes et matrices dans l'ordre
+  produit (`sets::detail::lattice`, spécialisé pour `square_matrix`). `measure_theory` lit les
+  supports par `lower()` et `upper()` ; `probability` et `measure_theory` dépendent de `wsl::sets`.
+
 ### numbers, special_functions, elementary_functions
 - Nouveauté : fonctions spéciales et `atan2` sur les nombres rigoureux (#125). `wsl::real` :
   `atan2`, `erf`, `erfc`, `lgamma`, `tgamma` en précision arbitraire (séries à reste majoré,

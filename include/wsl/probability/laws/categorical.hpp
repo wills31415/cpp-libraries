@@ -69,7 +69,7 @@ namespace wsl::probability::laws
         constexpr std::vector<double> const& weights() const noexcept { return w_; }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<I> support(Mode...) const noexcept { return {I(0), static_cast<I>(w_.size() - 1)}; }
+        constexpr sets::interval<I> support(Mode...) const noexcept { return {I(0), static_cast<I>(w_.size() - 1)}; }
 
         template <class... Mode>
             requires approximate_allowed<Mode...>
