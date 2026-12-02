@@ -39,7 +39,7 @@ namespace wsl
     {
         template <class T>
         concept interval_bound = std::same_as<T, float> || std::same_as<T, double> || machine_integer<T>
-                              || std::same_as<T, integer>;
+                              || std::same_as<T, integer> || std::same_as<T, rational>;
 
         template <class T>
         constexpr bool is_finite_bound(T x) noexcept
@@ -52,7 +52,7 @@ namespace wsl
     class interval
     {
         static_assert(detail::numbers::interval_bound<T>,
-                      "wsl::interval<T> : T est float, double, un entier machine ou wsl::integer");
+                      "wsl::interval<T> : T est float, double, un entier machine, wsl::integer ou wsl::rational");
         static constexpr bool floating = std::floating_point<T>;
 
     public:
@@ -320,7 +320,7 @@ namespace wsl
         {
             if (I.empty_)
                 return "∅";
-            if constexpr (std::same_as<T, integer>)
+            if constexpr (std::same_as<T, integer> || std::same_as<T, rational>)
                 return "[" + to_string(I.lower_) + ", " + to_string(I.upper_) + "]";
             else
                 return std::format("[{}, {}]", I.lower_, I.upper_);
@@ -360,7 +360,7 @@ namespace wsl
         }
         static constexpr T absolute(T const& x)
         {
-            if constexpr (std::same_as<T, integer>)
+            if constexpr (std::same_as<T, integer> || std::same_as<T, rational>)
                 return abs(x);
             else
                 return x < T(0) ? T(-x) : x;

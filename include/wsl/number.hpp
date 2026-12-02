@@ -34,6 +34,7 @@ namespace wsl
     // Les types de la bibliothèque, déclarés d'avance : la liste fermée.
     class integer;
     class rational;
+    class real;
     template <class T>
     class interval;
 
@@ -96,13 +97,25 @@ namespace wsl
             static constexpr number_set set = number_set::rationals;
             static constexpr guarantee kind = guarantee::exact;
         };
-        // Intervalle de flottants : ℝ, certifié ; intervalle d'entiers ⟦a, b⟧ : ℤ, exact (décision 74).
+        // Réel calculable : ℝ, exact (chaque opération l'est ; la lecture en double arrondit).
+        template <>
+        struct traits<real>
+        {
+            static constexpr bool known = true;
+            static constexpr number_set set = number_set::reals;
+            static constexpr guarantee kind = guarantee::exact;
+        };
+        // Intervalle de flottants : ℝ, certifié ; intervalle d'entiers ⟦a, b⟧ : ℤ, et de rationnels : ℚ,
+        // exacts (décision 74).
         template <class T>
-            requires(std::same_as<T, float> || std::same_as<T, double> || machine_integer<T> || std::same_as<T, integer>)
+            requires(std::same_as<T, float> || std::same_as<T, double> || machine_integer<T> || std::same_as<T, integer>
+                     || std::same_as<T, rational>)
         struct traits<interval<T>>
         {
             static constexpr bool known = true;
-            static constexpr number_set set = std::floating_point<T> ? number_set::reals : number_set::integers;
+            static constexpr number_set set = std::floating_point<T>          ? number_set::reals
+                                            : std::same_as<T, rational>       ? number_set::rationals
+                                                                              : number_set::integers;
             static constexpr guarantee kind = std::floating_point<T> ? guarantee::certified : guarantee::exact;
         };
     }

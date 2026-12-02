@@ -19,6 +19,15 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   correct, domaines d'IEEE 1788. `elementary_functions` dépend de `wsl::number` (et non de
   `wsl::interval` : réalisations écrites contre l'interface publique de l'intervalle).
 
+### numbers (réels)
+- Nouveauté : `wsl::real`, les réels calculables paresseux (décisions 61, 64 et 70 ; #108, première
+  partie) : graphe partagé, arithmétique de boules à précision arbitraire (niveaux de 64 à 65 536
+  bits), lecture en `float`/`double` correctement arrondie sur l'expression entière (Ziv),
+  `enclosure(bits)` (un `wsl::interval<wsl::rational>`), comparaisons à trois valeurs et
+  `wsl::less(x, y, bits)`, `+ − × ÷`, `abs`, `sqrt` ; indécidables signalés (`wsl::undecidable`,
+  `wsl::undecided`) ; sûr entre fils (cache par niveau sous verrou). `wsl::interval<wsl::rational>`
+  (ℚ, exact). Cible `wsl::real`.
+
 ### number, numbers, integer, rational
 - Nouveauté : les nombres exacts (design/interfaces.md, décisions 58 à 60, 62, 74 et 75 ; #105).
   `<wsl/number>` : le concept `wsl::number` (liste fermée : `float`, `double`, entiers machine, types
