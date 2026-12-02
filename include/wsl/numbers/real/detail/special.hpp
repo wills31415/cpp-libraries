@@ -7,6 +7,7 @@
 //   atan2   par quadrant : atan(y/x), ± π, ± π/2 − atan(x/y) ; à cheval sur la coupure : sans borne
 //   erf     (2/√π) e^(−x²) Σ 2ⁿ x^(2n+1) / (1·3·…·(2n+1)) : termes positifs, sans cancellation ;
 //           |x| grand : ±1 à erfc(|x|) ≤ e^(−x²)/(|x|√π) près
+//   erf_inv encadrement par dichotomie, puis Newton par intervalles (théorème des accroissements finis)
 //   erfc    1 − erf, avec x² log2 e bits de plus (erfc ≈ e^(−x²)) ; très grand x : [0, e^(−x²)/(x√π)]
 //   lgamma  Stirling, x décalé au-delà de p/4 par Γ(x + m) = Γ(x) x (x + 1)…(x + m − 1), reste
 //           majoré par le premier terme omis ; nombres de Bernoulli exacts (nombres tangents,
@@ -128,6 +129,85 @@ namespace wsl::detail::reals
         }
         int const extra = static_cast<int>(a * a * 1.4426950408889634 + std::log2(a + 1)) + 16;
         return add(integer_ball(1), -erf(x, p + extra), p);
+    }
+
+    // erf⁻¹(y), |y| < 1 : un encadrement [a, b] (erf(a) < y < erf(b), décidé), resserré par
+    // dichotomie, puis Newton par intervalles : r = m − (erf(m) − y) / erf'(ξ), ξ ∈ [a, b], et
+    // erf'(X) = (2/√π) e^(−X²) encadré sur la boule X ; chaque pas double les bits exacts.
+    inline ball erf_inv(ball const& y, int p)
+    {
+        if (y.radius.infinite)
+            return ball::unbounded();
+        int const above = sign_of(add(integer_ball(1), -y, 64)), below = sign_of(add(integer_ball(1), y, 64));
+        if (above == -1 || above == 0 || below == -1 || below == 0)
+            throw std::domain_error("wsl::real : erf_inv hors de (−1, 1)");
+        if (above == 2 || below == 2)
+            return ball::unbounded();
+        int const w = p + 32;
+        auto side = [&](dyadic const& x) {                       // signe de erf(x) − y
+            return sign_of(add(erf(ball::exact(x), w), -y, w));
+        };
+        dyadic a{true, big(1), 0}, b{false, big(1), 0};
+        for (int i = 0; i < 2000 && side(b) != 1; ++i)
+            b.e += 1;
+        for (int i = 0; i < 2000 && side(a) != -1; ++i)
+            a.e += 1;
+        if (side(b) != 1 || side(a) != -1)
+            return ball::unbounded();
+        // Dichotomie jusqu'à 2^−40 (ou jusqu'à un milieu indécis : la racine en est tout près).
+        for (int i = 0; i < 200; ++i)
+        {
+            dyadic const width = add(b, -a);
+            if (!width.is_zero() && width.top() < -40)
+                break;
+            dyadic middle = add(a, b);
+            middle.e -= 1;
+            int const s = side(middle);
+            if (s == 0)
+                return ball::exact(middle);                     // erf(m) = y exactement
+            if (s == 1)
+                b = middle;
+            else if (s == -1)
+                a = middle;
+            else
+                break;
+        }
+        // Newton par intervalles.
+        ball const two_over_sqrt_pi = div(integer_ball(2), *sqrt(pi(w), w), w);
+        dyadic centre = add(a, b);
+        centre.e -= 1;
+        ball X{centre, magnitude_up(add(b, -centre))};
+        for (int i = 0; i < 64; ++i)
+        {
+            if (!X.radius.is_zero() && X.radius.log2_ceiling() < -p - 4)
+                break;
+            ball const m = ball::exact(X.center);
+            // erf' décroît en |x| : sur X, entre (2/√π) e^(−M²) et (2/√π) e^(−μ²), M = max |x|, μ = min |x|.
+            dyadic const M = to_dyadic(upper_abs(X));
+            dyadic mu{};
+            if (sign_of(X) != 2)
+            {
+                dyadic const r = to_dyadic(X.radius);
+                mu = add(X.center.negative ? dyadic{false, X.center.m, X.center.e} : X.center, -r);
+            }
+            ball const lowest = mul(two_over_sqrt_pi, exp(-ball::exact(mul(M, M)), w), w);
+            ball const highest = mul(two_over_sqrt_pi, exp(-ball::exact(mul(mu, mu)), w), w);
+            dyadic const L = add(lowest.center, -to_dyadic(lowest.radius)), H = add(highest.center, to_dyadic(highest.radius));
+            dyadic mid = add(L, H);
+            if (!mid.is_zero())
+                mid.e -= 1;
+            ball const derivative{mid, magnitude_up(add(H, -mid))};
+            ball const next = add(m, -div(add(erf(m, w), -y, w), derivative, w), w);
+            if (next.radius.infinite)
+                return X;
+            if (i > 2 && !(next.radius.log2_ceiling() < X.radius.log2_ceiling()))
+            {
+                X = next;
+                break;                                          // plus de progrès : la précision d'entrée est atteinte
+            }
+            X = next;
+        }
+        return X;
     }
 
     // --- Nombres de Bernoulli B₂ₖ = (−1)^(k−1) 2k Tₖ / (2^(2k) (2^(2k) − 1)) ------------------

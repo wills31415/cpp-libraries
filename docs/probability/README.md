@@ -51,6 +51,23 @@ O(n), et les moments rationnels de l'exponentielle, de la gamma, des uniformes, 
 de la géométrique, de la bêta, de la χ²… (calculés en rationnels exacts, arrondis une fois) ; les
 répartitions exactes viendront loi par loi.
 
+**Lois rigoureuses** (décisions 67 et 77 ; #109) : le premier argument d'une loi, `RealType`, est
+le corps de ses nombres réels, puis `IntType` pour ses valeurs entières. En `wsl::rational` ou
+`wsl::real` (pour l'instant `uniform`, `discrete_uniform`, `bernoulli`, `binomial`, `geometric`,
+`exponential`, `normal`), chaque fonction suit sa formule, résultat par clôture :
+
+```cpp
+laws::binomial<wsl::rational> B({.trials = 10, .p = wsl::rational(1, 3)});
+B.pmf(3);                      // rationnel exact : 15360/59049
+B.quantile(wsl::rational(1, 2));   // 3, décidé dans ℚ
+laws::normal<wsl::rational> N({.mean = 1, .stddev = wsl::rational(1, 2)});
+N.cdf(wsl::rational(2));       // wsl::real : (1/2) erfc(−√2), lu d'un seul arrondi
+N.quantile(wsl::rational(39, 40));  // wsl::real, autant de chiffres qu'on veut
+```
+
+Hors du domaine (quantile en 0 ou 1, log-densité hors du support) : `std::domain_error`. Une
+variable d'une loi rigoureuse ne se lit pas encore : il lui faut les issues ω de #111.
+
 **Supports** (décision 76) : `X.support()` est un [`wsl::sets::interval`](../sets/README.md) :
 `exponential` donne [0, +∞[ (le côté infini est ouvert), `bernoulli` {faux, vrai} en
 `sets::interval<bool>`, les lois matricielles un pavé de matrices dans l'ordre produit. Bornes :

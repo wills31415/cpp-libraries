@@ -193,12 +193,12 @@ namespace
 
 // ---- Concept, attributs présents ou absents, déduction du type ------------------
 static_assert(wr::probability_law<wr::uniform<>> && wr::probability_law<wr::uniform<float>>);
-static_assert(wr::probability_law<wr::discrete_uniform<>> && wr::probability_law<wr::bernoulli>);
+static_assert(wr::probability_law<wr::discrete_uniform<>> && wr::probability_law<wr::bernoulli<>>);
 static_assert(wr::has_mean<wr::uniform<>> && wr::has_entropy<wr::uniform<>> && wr::has_quantile<wr::uniform<>>);
 static_assert(wr::has_pdf<wr::uniform<>> && !wr::has_pmf<wr::uniform<>>);
 static_assert(wr::has_pmf<wr::discrete_uniform<>> && !wr::has_pdf<wr::discrete_uniform<>>);
-static_assert(!wr::has_quantile<wr::bernoulli> && !wr::has_mode<wr::uniform<>>);
-static_assert(wr::samplable<wr::uniform<>, wr::xoshiro256pp> && wr::samplable<wr::bernoulli, std::mt19937>);
+static_assert(!wr::has_quantile<wr::bernoulli<>> && !wr::has_mode<wr::uniform<>>);
+static_assert(wr::samplable<wr::uniform<>, wr::xoshiro256pp> && wr::samplable<wr::bernoulli<>, std::mt19937>);
 static_assert(wr::uniform<>::sampling == wr::exactness::approximate && wr::discrete_uniform<>::sampling == wr::exactness::exact);
 
 static_assert([] { wr::uniform X({.lower = 2, .upper = 6}); return std::is_same_v<decltype(X), wr::uniform<double>>; }());
@@ -221,7 +221,7 @@ static_assert(wr::probability_law<wr::geometric<>> && wr::probability_law<wr::po
 static_assert(wr::has_pmf<wr::geometric<>> && wr::has_cdf<wr::geometric<>> && wr::has_quantile<wr::geometric<>>);
 static_assert(wr::has_pmf<wr::poisson<>> && wr::has_cdf<wr::poisson<>> && wr::has_ccdf<wr::binomial<>> && wr::has_quantile<wr::binomial<>>);
 static_assert(wr::geometric<>::sampling == wr::exactness::approximate && wr::poisson<>::sampling == wr::exactness::approximate);
-static_assert([] { wr::binomial X({.trials = 20, .p = 0.3}); return std::is_same_v<decltype(X), wr::binomial<std::int64_t>>; }());
+static_assert([] { wr::binomial X({.trials = 20, .p = 0.3}); return std::is_same_v<decltype(X), wr::binomial<double, std::int64_t>>; }());
 static_assert(wr::pmf(wr::geometric({.p = 0.5}), 1) == 0.25 && wr::quantile(wr::geometric({.p = 0.5}), 0.75) == 1);
 static_assert([] { wr::pcg64 g(5); return wr::native(wr::poisson({.mean = 30.0}), g) > 0 && wr::native(wr::binomial({.trials = 100, .p = 0.5}), g) > 0; }());
 
@@ -307,14 +307,14 @@ int main()
         wr::discrete_uniform const W({.lower = std::numeric_limits<std::int64_t>::min(), .upper = std::numeric_limits<std::int64_t>::max()});
         assert(wr::pmf(W, 0) == 0x1p-64 && wr::cdf(W, -1) == 0.5 && W.variance() == 0x1p128 / 12 && W.entropy() == 64 * std::log(2.0));
         assert(wr::quantile(W, 0.5) == -1 && wr::quantile(W, 0x1p-64) == std::numeric_limits<std::int64_t>::min());
-        wr::discrete_uniform<std::uint8_t> const B({.lower = 0, .upper = 255});
+        wr::discrete_uniform<double, std::uint8_t> const B({.lower = 0, .upper = 255});
         assert(wr::quantile(B, 0.5) == 127 && wr::pmf(B, 255) == 1.0 / 256);
         assert(throws_domain_error([] { wr::discrete_uniform E({.lower = 2, .upper = 1}); }));
     }
 
     // ---- bernoulli ------------------------------------------------------------
     {
-        wr::bernoulli const B({.p = 0.3});
+        wr::bernoulli<> const B({.p = 0.3});
         assert(B.mean() == 0.3 && std::abs(B.variance() - 0.21) < 1e-16 && wr::pmf(B, true) == 0.3 && wr::cdf(B, false) == 0.7);
         assert(std::abs(B.entropy() - 0.6108643020548935) < 1e-15);
         int hits = 0;
@@ -323,7 +323,7 @@ int main()
         assert(std::abs(hits / 100000.0 - 0.3) < 0.005);
         assert((wr::bernoulli({.p = 0}).support() == wsl::sets::interval<bool>(false, false)));
         assert(wr::bernoulli({.p = 1e-300}).variance() == 1e-300 && wr::bernoulli({.p = 0}).entropy() == 0);
-        assert(throws_domain_error([] { wr::bernoulli E({.p = 1.5}); }));
+        assert(throws_domain_error([] { wr::bernoulli<> E({.p = 1.5}); }));
     }
 
     // ---- exponential ----------------------------------------------------------
@@ -855,7 +855,7 @@ int main()
         wr::uniform const U({.lower = -3.5, .upper = 1e10});
         wr::uniform<float> const F({.lower = 0, .upper = 7});
         wr::discrete_uniform const D({.lower = -1000, .upper = 1000000});
-        wr::bernoulli const B({.p = 0.125});
+        wr::bernoulli<> const B({.p = 0.125});
         ok &= check("uniform", fingerprint([&] { return std::bit_cast<std::uint64_t>(U(x)); }), 0xe9028c88f6ddde7f);
         ok &= check("uniform float", fingerprint([&] { return std::uint64_t{std::bit_cast<std::uint32_t>(F(x))}; }), 0x53a47c22e845da0b);
         ok &= check("discrete_uniform", fingerprint([&] { return static_cast<std::uint64_t>(D(x)); }), 0x3f058c88c4d229e8);

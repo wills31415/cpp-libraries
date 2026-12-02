@@ -6,6 +6,21 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+### probability, numbers, special_functions
+- Rupture : premier argument des lois du noyau, `RealType`, puis `IntType` (décisions 67 et 77 ;
+  #109) : `binomial<RealType = double, IntType = std::int64_t>`, de même `geometric`,
+  `discrete_uniform` ; `bernoulli` devient un modèle (`bernoulli<>` comme type).
+- Nouveauté : lois sur les nombres rigoureux, `uniform`, `discrete_uniform`, `bernoulli`,
+  `binomial`, `geometric`, `exponential`, `normal` en `wsl::rational` et `wsl::real`
+  (`<wsl/probability/detail/rigorous.hpp>`) : moments et masses exacts dans ℚ
+  (`binomial<wsl::rational>.pmf`, `uniform<wsl::rational>.cdf(rational)`), densités, répartitions
+  et quantiles réels en précision arbitraire (`normal<wsl::rational>.quantile`), quantiles entiers
+  décidés, `std::domain_error` hors du domaine (quantile hors de (0, 1), log-densité hors du
+  support) ; une variable d'une loi rigoureuse ne se lit pas encore (#111). Test
+  `probability.rigorous`.
+- Nouveauté : `erf_inv` sur `wsl::real` (dichotomie puis Newton par intervalles), et `sf::erf_inv`
+  sur `real`, `rational`, `certified`.
+
 ### probability, measure_theory, sets
 - Rupture : les supports sont des `wsl::sets::interval<T>` (décision 76 ; #109), l'ancien
   `wsl::probability::interval` (`{lower, upper}`) est retiré : bornes par `S.lower()`, `S.upper()`,

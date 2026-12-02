@@ -402,9 +402,9 @@ int main()
 
     // Lois discrètes (masses en double).
     using K = long long;
-    auto const G = [](double a) { return wr::geometric<K>({.p = a}); };
+    auto const G = [](double a) { return wr::geometric<double, K>({.p = a}); };
     auto const P = [](double a) { return wr::poisson<K>({.mean = a}); };
-    auto const B = [](double a, double b) { return wr::binomial<K>({.trials = K(a), .p = b}); };
+    auto const B = [](double a, double b) { return wr::binomial<double, K>({.trials = K(a), .p = b}); };
     check<double>("geometric pmf", d::geometric_pmf_double, [&](double a, double, double x) { return wr::pmf(G(a), K(x)); }, tight);
     check<double>("geometric log_pmf", d::geometric_log_pmf_double, [&](double a, double, double x) { return wr::log_pmf(G(a), K(x)); }, 1.0);
     check<double>("geometric cdf", d::geometric_cdf_double, [&](double a, double, double x) { return wr::cdf(G(a), K(x)); }, tight);
@@ -466,8 +466,8 @@ int main()
     check<double>("hypergeometric ccdf", d::hypergeometric_ccdf_double, [](double a, double b, double x) { return wr::ccdf(hypergeometric_of<K>(a, b), K(x)); }, tight);
     check<double>("hypergeometric mean", d::hypergeometric_mean_double, [](double a, double b, double) { return hypergeometric_of<K>(a, b).mean(); }, tight);
     check<double>("hypergeometric variance", d::hypergeometric_variance_double, [](double a, double b, double) { return hypergeometric_of<K>(a, b).variance(); }, tight);
-    check<double>("binomial cdf", d::binomial_cdf_double, [](double a, double b, double x) { return wr::cdf(wr::binomial<K>({.trials = K(a), .p = b}), K(x)); }, tight);
-    check<double>("binomial ccdf", d::binomial_ccdf_double, [](double a, double b, double x) { return wr::ccdf(wr::binomial<K>({.trials = K(a), .p = b}), K(x)); }, tight);
+    check<double>("binomial cdf", d::binomial_cdf_double, [](double a, double b, double x) { return wr::cdf(wr::binomial<double, K>({.trials = K(a), .p = b}), K(x)); }, tight);
+    check<double>("binomial ccdf", d::binomial_ccdf_double, [](double a, double b, double x) { return wr::ccdf(wr::binomial<double, K>({.trials = K(a), .p = b}), K(x)); }, tight);
     {
         std::size_t wrong = 0;
         for (auto const& q : d::poisson_quantile)
@@ -476,7 +476,7 @@ int main()
         failed |= wrong != 0;
         wrong = 0;
         for (auto const& q : d::binomial_quantile)
-            wrong += wr::quantile(wr::binomial<K>({.trials = K(q.a), .p = q.b}), q.u) != q.k;
+            wrong += wr::quantile(wr::binomial<double, K>({.trials = K(q.a), .p = q.b}), q.u) != q.k;
         std::printf("%-28s %5zu points : %zu faux\n", "binomial quantile", std::size(d::binomial_quantile), wrong);
         failed |= wrong != 0;
         wrong = 0;
@@ -534,17 +534,17 @@ int main()
 #undef WSL_EXACT_MOMENTS
     {
         using I = std::int64_t;
-        exact_check<double>("binomial mean", d::exact_binomial_mean_double, [](double a, double b) { return wr::binomial<I>({.trials = I(a), .p = b}).mean(wsl::exact); });
-        exact_check<double>("binomial variance", d::exact_binomial_variance_double, [](double a, double b) { return wr::binomial<I>({.trials = I(a), .p = b}).variance(wsl::exact); });
-        exact_check<double>("binomial excess_kurtosis", d::exact_binomial_excess_kurtosis_double, [](double a, double b) { return wr::binomial<I>({.trials = I(a), .p = b}).excess_kurtosis(wsl::exact); });
-        exact_check<double>("binomial mode", d::exact_binomial_mode_double, [](double a, double b) { return double(wr::binomial<I>({.trials = I(a), .p = b}).mode(wsl::exact)); });
-        exact_check<double>("geometric mean", d::exact_geometric_mean_double, [](double a, double) { return wr::geometric<I>({.p = a}).mean(wsl::exact); });
-        exact_check<double>("geometric variance", d::exact_geometric_variance_double, [](double a, double) { return wr::geometric<I>({.p = a}).variance(wsl::exact); });
-        exact_check<double>("geometric excess_kurtosis", d::exact_geometric_excess_kurtosis_double, [](double a, double) { return wr::geometric<I>({.p = a}).excess_kurtosis(wsl::exact); });
+        exact_check<double>("binomial mean", d::exact_binomial_mean_double, [](double a, double b) { return wr::binomial<double, I>({.trials = I(a), .p = b}).mean(wsl::exact); });
+        exact_check<double>("binomial variance", d::exact_binomial_variance_double, [](double a, double b) { return wr::binomial<double, I>({.trials = I(a), .p = b}).variance(wsl::exact); });
+        exact_check<double>("binomial excess_kurtosis", d::exact_binomial_excess_kurtosis_double, [](double a, double b) { return wr::binomial<double, I>({.trials = I(a), .p = b}).excess_kurtosis(wsl::exact); });
+        exact_check<double>("binomial mode", d::exact_binomial_mode_double, [](double a, double b) { return double(wr::binomial<double, I>({.trials = I(a), .p = b}).mode(wsl::exact)); });
+        exact_check<double>("geometric mean", d::exact_geometric_mean_double, [](double a, double) { return wr::geometric<double, I>({.p = a}).mean(wsl::exact); });
+        exact_check<double>("geometric variance", d::exact_geometric_variance_double, [](double a, double) { return wr::geometric<double, I>({.p = a}).variance(wsl::exact); });
+        exact_check<double>("geometric excess_kurtosis", d::exact_geometric_excess_kurtosis_double, [](double a, double) { return wr::geometric<double, I>({.p = a}).excess_kurtosis(wsl::exact); });
         exact_check<double>("bernoulli variance", d::exact_bernoulli_variance_double, [](double a, double) { return wr::bernoulli({.p = a}).variance(wsl::exact); });
         exact_check<double>("beta mean", d::exact_beta_mean_double, [](double a, double b) { return wr::beta<double>({.alpha = a, .beta = b}).mean(wsl::exact); });
         exact_check<double>("beta variance", d::exact_beta_variance_double, [](double a, double b) { return wr::beta<double>({.alpha = a, .beta = b}).variance(wsl::exact); });
-        exact_check<double>("discrete_uniform mean", d::exact_discrete_uniform_mean_double, [](double a, double b) { return wr::discrete_uniform<I>({.lower = I(a), .upper = I(b)}).mean(wsl::exact); });
+        exact_check<double>("discrete_uniform mean", d::exact_discrete_uniform_mean_double, [](double a, double b) { return wr::discrete_uniform<double, I>({.lower = I(a), .upper = I(b)}).mean(wsl::exact); });
         exact_check<double>("negative_binomial mean", d::exact_negative_binomial_mean_double, [](double a, double b) { return wr::negative_binomial<I>({.successes = a, .p = b}).mean(wsl::exact); });
         exact_check<double>("negative_binomial variance", d::exact_negative_binomial_variance_double, [](double a, double b) { return wr::negative_binomial<I>({.successes = a, .p = b}).variance(wsl::exact); });
         exact_check<double>("negative_binomial kurtosis", d::exact_negative_binomial_excess_kurtosis_double, [](double a, double b) { return wr::negative_binomial<I>({.successes = a, .p = b}).excess_kurtosis(wsl::exact); });
@@ -553,7 +553,7 @@ int main()
         exact_check<double>("skellam kurtosis", d::exact_skellam_excess_kurtosis_double, [](double a, double b) { return wr::skellam<I>({.mean1 = a, .mean2 = b}).excess_kurtosis(wsl::exact); });
         exact_point_check<double>("beta_binomial mean", d::exact_beta_binomial_mean_double, [](double a, double b, double x) { return wr::beta_binomial<I>({.trials = I(x), .alpha = a, .beta = b}).mean(wsl::exact); });
         exact_point_check<double>("beta_binomial variance", d::exact_beta_binomial_variance_double, [](double a, double b, double x) { return wr::beta_binomial<I>({.trials = I(x), .alpha = a, .beta = b}).variance(wsl::exact); });
-        exact_check<double>("discrete_uniform variance", d::exact_discrete_uniform_variance_double, [](double a, double b) { return wr::discrete_uniform<I>({.lower = I(a), .upper = I(b)}).variance(wsl::exact); });
+        exact_check<double>("discrete_uniform variance", d::exact_discrete_uniform_variance_double, [](double a, double b) { return wr::discrete_uniform<double, I>({.lower = I(a), .upper = I(b)}).variance(wsl::exact); });
     }
 
     // Quantile de la géométrique : exact.

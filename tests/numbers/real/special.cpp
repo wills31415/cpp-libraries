@@ -56,6 +56,11 @@ int main()
         assert(holds(sf::lgamma(C(c.x)), c.lgamma) && holds(sf::tgamma(C(c.x)), c.tgamma));
     }
     assert(double(sf::tgamma(rational(5))) == 24 && double(sf::tgamma(rational(1, 2)) * sf::tgamma(rational(1, 2))) == double(real::pi()));
+    // erf⁻¹ : arrondis corrects ; |x| ≥ 1 hors du domaine.
+    assert(double(erf_inv(real(0.5))) == 0x1.e861fbb24c00ap-2 && double(erf_inv(real(-0.9))) == -0x1.29c0146770651p+0);
+    assert(double(erf_inv(real(0x1.fffffffffe000p-1))) == 0x1.4347bf36fbae8p+2 && double(erf_inv(real(1e-10))) == 0x1.85c4480205e36p-34);
+    assert(double(erf_inv(real(0))) == 0 && throws<std::domain_error>([] { return double(erf_inv(real(1))); }));
+    assert(holds(sf::erf_inv(C(0.5)), 0x1.e861fbb24c00ap-2));
     // Pôles : exacts, std::domain_error ; encadrés, indécidables.
     assert(throws<std::domain_error>([] { return double(tgamma(real(-2))); }) && throws<std::domain_error>([] { return double(lgamma(real(0))); }));
     C const third = C(1) / C(3);

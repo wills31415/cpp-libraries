@@ -36,9 +36,11 @@
 namespace wsl::probability::laws
 {
 
-    template <law_integer I = std::int64_t>
+    template <law_number RealType = double, law_integer IntType = std::int64_t>
     class binomial : public law_interface
     {
+        using I = IntType;
+
     public:
         using value_type = I;
         static constexpr exactness sampling = exactness::approximate;
@@ -319,5 +321,99 @@ namespace wsl::probability::laws
         bool mirrored_ = false;                                             // tirage : p > 1/2, X = n − X'
         double pp_ = 0, start_ = 0, ratio_ = 0;                             // p' ; inversion
         double a_ = 0, b_ = 0, c_ = 0, vr_ = 0, alpha_ = 0, lpq_ = 0, m_ = 0, h_ = 0;   // BTRS
+    };
+
+    // Binomiale sur les nombres rigoureux (décisions 67 et 77 ; #109) : masses, répartition et
+    // moments exacts dans P (C(n, k) p^k (1 − p)^(n−k)), quantile entier, entropie réelle.
+    template <detail::rigorous::rigorous_real P, law_integer I>
+    class binomial<P, I> : public law_interface
+    {
+        using Z = detail::rigorous::integer_t<P>;
+
+    public:
+        using real_type = P;
+        using value_type = I;
+        static constexpr exactness sampling = exactness::exact;
+
+        struct parameters
+        {
+            I trials;
+            P p;
+        };
+        using param_type = parameters;
+        param_type param() const { return {.trials = n_, .p = p_}; }
+
+        binomial(parameters q) : n_(q.trials), p_(q.p)
+        {
+            if (n_ < 0)
+                throw std::domain_error("wsl::probability::laws::binomial : trials doit être >= 0");
+            detail::rigorous::check_probability(p_, "wsl::probability::laws::binomial : p doit être dans [0, 1]");
+        }
+
+        I trials() const { return n_; }
+        P p() const { return p_; }
+        sets::interval<I> support() const { return {I(0), n_}; }
+        P mean() const { return P(n_) * p_; }
+        P variance() const { return P(n_) * p_ * (P(1) - p_); }
+
+        P pmf(I k) const
+        {
+            if (k < 0 || n_ < k)
+                return P(0);
+            Z c(1);                                                           // C(n, k), exact
+            for (I j = 0; j < k; ++j)
+                c = div_euclid(c * Z(n_ - j), Z(j + 1));
+            return P(c) * detail::rigorous::power(p_, static_cast<std::int64_t>(k)) * detail::rigorous::power(P(1) - p_, static_cast<std::int64_t>(n_ - k));
+        }
+        detail::rigorous::real_t<P> log_pmf(I k) const
+        {
+            P const m = pmf(k);
+            if (detail::rigorous::decided(m == P(0)))
+                throw std::domain_error("wsl::probability::laws::binomial : log_pmf hors du support");
+            return log(detail::rigorous::real_t<P>(m));
+        }
+        P cdf(I k) const
+        {
+            if (k < 0)
+                return P(0);
+            if (n_ <= k)
+                return P(1);
+            P s(0);
+            for (I j = 0; j <= k; ++j)
+                s = s + pmf(j);
+            return s;
+        }
+        P ccdf(I k) const { return P(1) - cdf(k); }
+        template <detail::rigorous::exact_argument X>
+        I quantile(X const& u) const
+        {
+            using R = detail::rigorous::closure_t<P, X>;
+            detail::rigorous::check_open_probability(R(u), "binomial");
+            return detail::rigorous::discrete_quantile([&](I k) { return R(cdf(k)); }, I(0), n_, R(u));
+        }
+        detail::rigorous::real_t<P> entropy() const
+        {
+            using R = detail::rigorous::real_t<P>;
+            R h(0);
+            for (I k = 0; k <= n_; ++k)
+            {
+                P const m = pmf(k);
+                if (!detail::rigorous::decided(m == P(0)))
+                    h = h - R(m) * log(R(m));
+            }
+            return h;
+        }
+        template <class G>
+        I operator()(G&) const
+        {
+            detail::rigorous::refuse_sampling<G>();
+            return {};
+        }
+
+        friend bool operator==(binomial const& a, binomial const& b) { return a.n_ == b.n_ && detail::rigorous::decided(a.p_ == b.p_); }
+
+    private:
+        I n_;
+        P p_;
     };
 }

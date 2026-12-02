@@ -130,6 +130,7 @@ namespace wsl
             arctangent2,                                    // atan2(a, b)
             error_function,
             complementary_error_function,
+            inverse_error_function,
             log_gamma,
             gamma_function
         };
@@ -172,6 +173,7 @@ namespace wsl
                 case operation::arctangent2: return reals::atan2(x, b_->evaluate(level), p);
                 case operation::error_function: return reals::erf(x, p);
                 case operation::complementary_error_function: return reals::erfc(x, p);
+                case operation::inverse_error_function: return reals::erf_inv(x, p);
                 case operation::log_gamma: return reals::lgamma(x, p);
                 case operation::gamma_function: return reals::tgamma(x, p);
                 }
@@ -359,6 +361,8 @@ namespace wsl
         // Fonctions spéciales (#125) : erf, erfc ; ln Γ et Γ (pôles aux entiers ≤ 0 : std::domain_error).
         friend real erf(real const& x) { return make(detail::reals::operation::error_function, x); }
         friend real erfc(real const& x) { return make(detail::reals::operation::complementary_error_function, x); }
+        // erf⁻¹ sur (−1, 1) ; |x| ≥ 1 : std::domain_error.
+        friend real erf_inv(real const& x) { return make(detail::reals::operation::inverse_error_function, x); }
         friend real lgamma(real const& x) { return make(detail::reals::operation::log_gamma, x); }
         friend real tgamma(real const& x) { return make(detail::reals::operation::gamma_function, x); }
         friend real exp2(real const& x) { return exp(x * ln2()); }
@@ -397,6 +401,7 @@ namespace wsl
             case elementary::sqrt: return sqrt(x);
             case elementary::erf: return erf(x);
             case elementary::erfc: return erfc(x);
+            case elementary::erf_inv: return erf_inv(x);
             case elementary::lgamma: return lgamma(x);
             case elementary::tgamma: return tgamma(x);
             }
@@ -554,6 +559,7 @@ namespace wsl
                 {
                 case elementary::erf: r = dr::erf(x, p); break;
                 case elementary::erfc: r = dr::erfc(x, p); break;
+                case elementary::erf_inv: r = dr::erf_inv(x, p); break;
                 case elementary::lgamma: r = dr::lgamma(x, p); break;
                 case elementary::tgamma: r = dr::tgamma(x, p); break;
                 default: throw std::logic_error("wsl::certified : fonction non prise en charge");

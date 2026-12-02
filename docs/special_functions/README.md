@@ -11,7 +11,7 @@ reproductibles et `constexpr`, dans les deux modes comme
 | `<wsl/special_functions/incomplete_gamma>` | `gamma_p`, `gamma_q`, `gamma_p_inv`, `gamma_q_inv` |
 | `<wsl/special_functions/incomplete_beta>` | `beta`, `lbeta`, `ibeta`, `ibetac`, `ibeta_inv`, `ibetac_inv` |
 | `<wsl/special_functions/bessel>` | `cyl_bessel_i` |
-| `<wsl/special_functions/numbers>` | `erf`, `erfc`, `lgamma`, `tgamma` sur `wsl::real` et `wsl::certified` |
+| `<wsl/special_functions/numbers>` | `erf`, `erfc`, `erf_inv`, `lgamma`, `tgamma` sur `wsl::real` et `wsl::certified` |
 
 ```cpp
 namespace sf = wsl::special_functions;

@@ -1,7 +1,7 @@
 #pragma once
 
 // Les fonctions spéciales sur les nombres rigoureux (design/interfaces.md, décisions 61, 65 et 76 ;
-// #125) : erf, erfc, lgamma, tgamma.
+// #125) : erf, erfc, erf_inv, lgamma, tgamma.
 //
 //   - wsl::real : le réel f(x), en précision arbitraire (séries à reste majoré, Stirling et nombres
 //     de Bernoulli exacts), lu d'un seul arrondi ; pôles de Γ : std::domain_error à la lecture.
@@ -13,7 +13,7 @@
 //   sf::erf(wsl::real(1));  sf::tgamma(wsl::rational(1, 2));  sf::lgamma(wsl::certified<double>(10));
 //
 // Écrites contre l'interface publique des nombres, sans les inclure (décision 74). Pas encore :
-// digamma, inverses de erf, fonctions incomplètes, Bessel.
+// digamma, erfc_inv, fonctions incomplètes, Bessel.
 
 #include <wsl/number.hpp>
 
@@ -64,6 +64,7 @@ namespace wsl::special_functions
     }
     WSL_SF_RIGOROUS(erf)
     WSL_SF_RIGOROUS(erfc)
+    WSL_SF_RIGOROUS(erf_inv)
     WSL_SF_RIGOROUS(lgamma)
     WSL_SF_RIGOROUS(tgamma)
 #undef WSL_SF_RIGOROUS

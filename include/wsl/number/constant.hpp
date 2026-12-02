@@ -80,6 +80,7 @@ namespace wsl
             sqrt,
             erf,                                        // fonctions spéciales (#125)
             erfc,
+            erf_inv,
             lgamma,
             tgamma
         };
