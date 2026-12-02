@@ -6,6 +6,28 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+### numbers, sets, elementary_functions, mdarray
+- Rupture : `wsl::interval<T>` est scindé (décision 76 ; #128). L'encadrement d'un nombre devient
+  `wsl::certified<F>` (`<wsl/numbers/certified>`, F = `float`, `double`) : un nombre, né d'une valeur
+  exacte ou d'un calcul, jamais de bornes données ; hors du domaine, `std::domain_error`, à cheval sur
+  son bord, `wsl::undecidable` (au lieu de l'image ∩ domaine d'IEEE 1788) ; `double(x)` est l'arrondi
+  correct ou `wsl::undecidable` ; lecture `lower`, `upper`, `midpoint`, `radius` ; `abs`, `min`,
+  `max` ; l'interface d'ensemble (vide, `entire`, `contains`, `subset_of`, `intersection`,
+  `convex_hull`, `identical`, `magnitude`, `mignitude`, `width`) est retirée, comme les intervalles
+  d'entiers et de rationnels. Mélanges : `certified<double>(r)` d'un `wsl::real` (l'encadrement le
+  plus serré), `certified + real`, `certified + rational` → `certified`. Les fonctions de `ef` et
+  `mdarray` suivent (`elementary_functions/certified.hpp`, tests `numbers.certified`,
+  `elementary_functions.certified`).
+- Nouveauté : `wsl::sets::interval<T>` (`<wsl/sets/interval>`, cible `wsl::sets`) : une partie de
+  l'ensemble que T représente, bornes fermées, ouvertes (`sets::open(a)`) ou infinies
+  (`wsl::infinity`, déclaré dans `<wsl/number>`), ouverture normalisée dans ℤ et {faux, vrai},
+  appartenance, inclusion, égalité, intersection, enveloppe convexe, somme, images affine et
+  monotone ; test `sets.interval`.
+- Rupture : `real::enclosure` est retiré (il rendait un ensemble de rationnels qui ne contenait pas
+  un réel irrationnel) ; `wsl::certified<F>(x)` encadre un réel.
+- Interne : la constante interne `infinity` de `fpa::detail` (vue par ef, sf, probability) devient
+  `infinity_v`, pour ne pas masquer `wsl::infinity`.
+
 ### mdarray, numbers
 - Nouveauté : `mdarray` sur les nombres de la bibliothèque (#110) : `wsl::rational` (contractions et
   sommes exactes), `wsl::integer`, `wsl::interval<double>` (encadrements, fonctions élémentaires),

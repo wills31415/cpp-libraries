@@ -167,10 +167,10 @@ namespace wsl::elementary_functions
                 if (!(x == x))
                     result = opaque(x + x);                         // NaN
                 else if (x == 0)
-                    result = -infinity;
+                    result = -infinity_v;
                 else if (x < 0)
                     result = quiet_nan;
-                else if (x == infinity)
+                else if (x == infinity_v)
                     result = x;
                 else
                 {
@@ -326,7 +326,7 @@ namespace wsl::elementary_functions
         if (!(x == x))
             return detail::opaque(x + x);                                           // NaN
         if (x > 0x1.62e42fefa39efp+9)                               // > ln(DBL_MAX) : +∞
-            return infinity;
+            return infinity_v;
         if (x < -746.0)                                             // exp(x) < 2^-1076 : +0
             return 0.0;
         auto const [k, r, r_lo] = reduce_exp(x);
@@ -345,7 +345,7 @@ namespace wsl::elementary_functions
         if (!(x == x))
             return detail::opaque(x + x);
         if (x >= 1024.0)
-            return infinity;
+            return infinity_v;
         if (x < -1080.0)                                            // 2^x < 2^-1076 : +0
             return 0.0;
         constexpr double shift = 0x1.8p52;
@@ -369,7 +369,7 @@ namespace wsl::elementary_functions
         if (!(x == x))
             return detail::opaque(x + x);
         if (x > 0x1.62e42fefa39efp+9)
-            return infinity;
+            return infinity_v;
         if (x < -38.0)                                              // e^x < 2^-54 : −1 + e^x s'arrondit à −1
             return -1.0;
         if (x > -0x1p-54 && x < 0x1p-54)                            // x + x²/2 s'arrondit à x ; ±0 compris
@@ -452,7 +452,7 @@ namespace wsl::elementary_functions
             if (!(x == x))
                 return opaque(x + x);
             if (x > 0x1.62e42fefa39efp+9)
-                return infinity;
+                return infinity_v;
             if (x < -746.0)
                 return 0.0;
             auto const [k, r_hi, r_lo] = reduce_exp(x);
@@ -468,7 +468,7 @@ namespace wsl::elementary_functions
             if (!(x == x))
                 return opaque(x + x);
             if (x >= 1024.0)
-                return infinity;
+                return infinity_v;
             if (x < -1080.0)
                 return 0.0;
             constexpr double shift = 0x1.8p52;
@@ -503,7 +503,7 @@ namespace wsl::elementary_functions
             if (!(x == x))
                 return opaque(x + x);
             if (x > 0x1.62e42fefa39efp+9)
-                return infinity;
+                return infinity_v;
             if (x < -38.0)
                 return -1.0;                                        // −1 + e^x, e^x < 2^-54 : arrondi à −1
             double const a = x < 0 ? -x : x;
@@ -624,8 +624,8 @@ namespace wsl::elementary_functions
         if (x < -1.0)
             return quiet_nan;
         if (x == -1.0)
-            return -infinity;
-        if (x == infinity)
+            return -infinity_v;
+        if (x == infinity_v)
             return x;
         if (x > -0x1p-10 && x < 0x1p-10)
             return x + log1p_minus_identity(x);
@@ -713,8 +713,8 @@ namespace wsl::elementary_functions
             if (x < -1.0)
                 return quiet_nan;
             if (x == -1.0)
-                return -infinity;
-            if (x == infinity)
+                return -infinity_v;
+            if (x == infinity_v)
                 return x;
             double const a = x < 0 ? -x : x;
             if (a < 0x1p-54)
@@ -812,12 +812,12 @@ namespace wsl::elementary_functions
         bool const x_negative = (bits(x) >> 63) != 0;
         double const ax = x_negative ? -x : x;
 
-        if (y == infinity || y == -infinity)
+        if (y == infinity_v || y == -infinity_v)
         {
             if (ax == 1)
                 result = 1.0;                                       // pow(−1, ±∞)
             else
-                result = ((ax < 1) == (y > 0)) ? 0.0 : infinity;
+                result = ((ax < 1) == (y > 0)) ? 0.0 : infinity_v;
             return true;
         }
 
@@ -827,12 +827,12 @@ namespace wsl::elementary_functions
 
         if (x == 0)
         {
-            result = with_sign(y < 0 ? infinity : 0.0);
+            result = with_sign(y < 0 ? infinity_v : 0.0);
             return true;
         }
-        if (ax == infinity)
+        if (ax == infinity_v)
         {
-            result = with_sign(y < 0 ? 0.0 : infinity);
+            result = with_sign(y < 0 ? 0.0 : infinity_v);
             return true;
         }
         if (x_negative && !y_integer)
@@ -855,7 +855,7 @@ namespace wsl::elementary_functions
         }
         if (ay > 0x1p64)                                            // |y log x| > 2^11 : 0 ou ∞
         {
-            result = with_sign(((ax > 1) == (y > 0)) ? infinity : 0.0);
+            result = with_sign(((ax > 1) == (y > 0)) ? infinity_v : 0.0);
             return true;
         }
         return false;
@@ -887,7 +887,7 @@ namespace wsl::elementary_functions
         auto const [a_hi, a_lo] = pow_exponent(x < 0 ? -x : x, y);
 
         if (a_hi > 710.0)
-            return with_sign(infinity);
+            return with_sign(infinity_v);
         if (a_hi < -746.0)
             return with_sign(0.0);
         auto const [k, r_hi, r_lo] = reduce_exp(a_hi);
@@ -913,7 +913,7 @@ namespace wsl::elementary_functions
         auto const [a_hi, a_lo] = pow_exponent(ax, y);
 
         if (a_hi > 710.0)
-            return with_sign(infinity);
+            return with_sign(infinity_v);
         if (a_hi < -746.0)
             return with_sign(0.0);
         double const epsilon = (0x1p-64 + (a_hi < 0 ? -a_hi : a_hi) * 0x1p-68) + (y < 0 ? -y : y) * 0x1p-76;
@@ -938,7 +938,7 @@ namespace wsl::elementary_functions
     constexpr float to_float(double y) noexcept
     {
         if (y >= 0x1.ffffffp+127)                               // ≥ FLT_MAX + ulp/2 : +∞
-            return static_cast<float>(infinity);
+            return static_cast<float>(infinity_v);
         return static_cast<float>(y);
     }
 

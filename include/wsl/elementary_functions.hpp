@@ -11,6 +11,6 @@
 
 #include <wsl/elementary_functions/algebraic.hpp>
 #include <wsl/elementary_functions/exponential.hpp>
-#include <wsl/elementary_functions/intervals.hpp>
+#include <wsl/elementary_functions/certified.hpp>
 #include <wsl/elementary_functions/reals.hpp>
 #include <wsl/elementary_functions/trigonometric.hpp>

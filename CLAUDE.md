@@ -183,11 +183,14 @@ décision 34 ; ce qui n'en relève pas sort du dépôt ou y devient un domaine.
   `wsl::integer` repose sur `wsl::detail::integers::big` (`<wsl/number/detail/magnitude.hpp>`, division
   de Knuth ; l'ancien `random::detail::big`, alias gardé). Constantes et `_q` : `<wsl/number/constant.hpp>`
   (types de constantes dans `detail::numbers`, évaluation `evaluate<T>`, valeurs à la compilation) ;
-  `named_value<Tag, T>` à spécialiser par `real` (fait pour `interval`) pour π, e… `wsl::interval<T>`
-  (`<wsl/numbers/interval>`) : arrondis dirigés de `fpa`, `wsl::tribool` (`<wsl/number/tribool.hpp>`) ;
-  à scinder (décision 76) en `wsl::certified<F>` (nombre) et `wsl::sets::interval<T>` (ensemble, qui unifiera les supports de `probability` dans #109). `wsl::real`
+  `named_value<Tag, T>` spécialisé par `real` et `certified` pour π, e… `wsl::certified<F>`
+  (`<wsl/numbers/certified>`, décision 76) : arrondis dirigés de `fpa`, `wsl::tribool` (`<wsl/number/tribool.hpp>`),
+  construction par bornes réservée à la bibliothèque (`detail::numbers::from_bounds`), `real` → `certified` par
+  `detail::numbers::encloser`. `wsl::sets::interval<T>` (`<wsl/sets/interval>`) : ensembles, `sets::open`,
+  `wsl::infinity` (dans `<wsl/number>` ; la constante interne de `fpa::detail` s'appelle `infinity_v`), ordre par
+  `sets::detail::lattice<T>` (à spécialiser pour un ordre partiel). `wsl::real`
   (`<wsl/numbers/real>`) : nœuds `detail::reals::node` (cache par niveau, `precision_of(k) = 64 << k`,
-  `levels = 11`), boules `detail::reals::ball` (`numbers/real/detail/ball.hpp`) ; un test de lecture doit
+  `levels = 9`), boules `detail::reals::ball` (`numbers/real/detail/ball.hpp`) ; un test de lecture doit
   admettre l'indécidable sur un milieu exact de deux doubles.
   Un flottant mêlé à un type exact est refusé par des surcharges réservées (`refuse_floating_mix`).
 

@@ -166,7 +166,7 @@ namespace wsl::probability::detail
 
         constexpr inverse_gaussian_parts inverse_gaussian_at(double x, double mu, double lambda) noexcept
         {
-            constexpr double infinity = std::numeric_limits<double>::infinity();
+            constexpr double infinity_v = std::numeric_limits<double>::infinity();
             inverse_gaussian_parts out{};
             scaled const c = sqrt(normalized(lambda, 0.0) / x);
             out.c_over_x = c / x;
@@ -178,7 +178,7 @@ namespace wsl::probability::detail
             if (a_mag.hi != 0 && a_mag.e >= 6)                              // |a| >= 64 : e^{−a²/2} < 2^-2900
             {
                 scaled const a2 = a_mag * a_mag;
-                out.half_a2 = a2.e > 1000 ? sd::double_double{infinity, 0.0} : times_double(unscaled(a2), 0.5);
+                out.half_a2 = a2.e > 1000 ? sd::double_double{infinity_v, 0.0} : times_double(unscaled(a2), 0.5);
                 if (negative)
                     out.upper = {1.0, 0.0, 0};
                 else

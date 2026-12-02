@@ -329,22 +329,22 @@ namespace wsl::special_functions
         using namespace detail;
         if (!(x == x))
             return detail::opaque(x + x);
-        if (x == infinity || x == -infinity || x == 0)
-            return infinity;
+        if (x == infinity_v || x == -infinity_v || x == 0)
+            return infinity_v;
         double const ax = x < 0 ? -x : x;
         if (ax < 0x1p-54)                                                    // −log|x| − γx, γx sous le demi-ulp
             return -detail::log(ax);
         if (x > 0)
         {
             if (x > 0x1.754d9278b51a7p+1014)                                 // lgamma(x) > DBL_MAX
-                return infinity;
+                return infinity_v;
             if (x == 1.0 || x == 2.0)
                 return 0.0;
             auto const [hi, lo] = lgamma_positive(x);
             return hi + lo;
         }
         if (x <= -0x1p52 || is_integer(x))                                   // entier négatif : pôle
-            return infinity;
+            return infinity_v;
         auto const [value, negative] = lgamma_reflection(x);
         return value.hi + value.lo;
     }
@@ -360,10 +360,10 @@ namespace wsl::special_functions
         using namespace detail;
         if (!(x == x))
             return opaque(x + x);
-        if (x == infinity)
+        if (x == infinity_v)
             return x;
         if (x == 0)
-            return (bits(x) >> 63) != 0 ? infinity : -infinity;
+            return (bits(x) >> 63) != 0 ? infinity_v : -infinity_v;
         if (x > 0)
         {
             if (x < 0x1p-990)                                                // −1/x − γ, γ x sous 2^-990
@@ -374,7 +374,7 @@ namespace wsl::special_functions
             auto const [hi, lo] = digamma_positive_dd(x);
             return hi + lo;
         }
-        if (x <= -0x1p52 || x == -infinity || is_integer(x))                // pôles (−∞ : NaN)
+        if (x <= -0x1p52 || x == -infinity_v || is_integer(x))                // pôles (−∞ : NaN)
             return quiet_nan;
         if (x > -0x1p-54)                                                    // −1/x − γ + O(x)
         {
@@ -396,9 +396,9 @@ namespace wsl::special_functions
         using namespace detail;
         if (!(x == x))
             return detail::opaque(x + x);
-        if (x == infinity)
+        if (x == infinity_v)
             return x;
-        if (x == -infinity)
+        if (x == -infinity_v)
             return quiet_nan;
         if (x == 0)
             return 1.0 / x;                                                  // ±∞ selon le signe du zéro
@@ -416,7 +416,7 @@ namespace wsl::special_functions
         if (x > 0)
         {
             if (x > 0x1.573fae561f647p+7)                                    // Γ(x) > DBL_MAX
-                return infinity;
+                return infinity_v;
             return exp_dd(lgamma_positive(x));
         }
         if (x <= -0x1p52 || is_integer(x))                                   // entier négatif
@@ -435,7 +435,7 @@ namespace wsl::special_functions
         constexpr float tgamma_to_float(double y) noexcept
         {
             if (y <= -0x1.ffffffp+127)                                       // < −FLT_MAX − ulp/2 : −∞
-                return static_cast<float>(-infinity);
+                return static_cast<float>(-infinity_v);
             return to_float(y);
         }
     }

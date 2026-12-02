@@ -35,8 +35,8 @@ namespace wsl
     class integer;
     class rational;
     class real;
-    template <class T>
-    class interval;
+    template <class F>
+    class certified;
 
     enum class number_set
     {
@@ -49,9 +49,32 @@ namespace wsl
     enum class guarantee
     {
         approximate,  // float, double : erreur bornée et documentée
-        certified,    // intervalles de flottants : contient la vraie valeur
+        certified,    // certified<F> : un encadrement qui contient la vraie valeur
         exact         // entiers, rationnels, réels calculables : la vraie valeur
     };
+
+    // L'infini, comme borne : wsl::infinity (+∞) et −wsl::infinity (−∞) disent qu'un côté n'est pas
+    // borné (sets::interval<T>(0, wsl::infinity) = [0, +∞[, décision 76), pour tout T.
+    struct negative_infinity_t
+    {
+        explicit constexpr negative_infinity_t() = default;
+    };
+    struct infinity_t
+    {
+        explicit constexpr infinity_t() = default;
+        friend constexpr negative_infinity_t operator-(infinity_t) noexcept { return negative_infinity_t(); }
+    };
+    inline constexpr infinity_t infinity{};
+
+    namespace detail::numbers
+    {
+        // Construction d'un certified par des bornes calculées (fonctions de la bibliothèque).
+        struct from_bounds_t
+        {
+            explicit from_bounds_t() = default;
+        };
+        inline constexpr from_bounds_t from_bounds{};
+    }
 
     namespace detail::numbers
     {
@@ -105,18 +128,14 @@ namespace wsl
             static constexpr number_set set = number_set::reals;
             static constexpr guarantee kind = guarantee::exact;
         };
-        // Intervalle de flottants : ℝ, certifié ; intervalle d'entiers ⟦a, b⟧ : ℤ, et de rationnels : ℚ,
-        // exacts (décision 74).
-        template <class T>
-            requires(std::same_as<T, float> || std::same_as<T, double> || machine_integer<T> || std::same_as<T, integer>
-                     || std::same_as<T, rational>)
-        struct traits<interval<T>>
+        // Encadrement certifié : ℝ, certifié (décision 76).
+        template <class F>
+            requires(std::same_as<F, float> || std::same_as<F, double>)
+        struct traits<certified<F>>
         {
             static constexpr bool known = true;
-            static constexpr number_set set = std::floating_point<T>          ? number_set::reals
-                                            : std::same_as<T, rational>       ? number_set::rationals
-                                                                              : number_set::integers;
-            static constexpr guarantee kind = std::floating_point<T> ? guarantee::certified : guarantee::exact;
+            static constexpr number_set set = number_set::reals;
+            static constexpr guarantee kind = guarantee::certified;
         };
     }
 
