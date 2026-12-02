@@ -8,7 +8,7 @@
 // (meas::dirac_measure<T, proba::domain>).
 //
 //   laws::dirac<> D({.point = 2.0});      // <> : un alias (le contexte d'une mesure de meas)
-//   D(g);                 // 2, tirage exact, aucun mot consommé sur le moteur
+//                 // 2, tirage exact, aucun mot consommé sur le moteur
 //   D.pmf(2.0); D.cdf(x); D.quantile(p); D.mean(); D.variance();   // 1 ; 1{x >= 2} ; 2 ; 2 ; 0
 //   meas::reference_measure(D)   // la mesure de Dirac δ₂
 //   proba::mixture(meas::weighted(0.3, laws::dirac<>({.point = 0.0})), meas::weighted(0.7, G))   // gonflée en zéro

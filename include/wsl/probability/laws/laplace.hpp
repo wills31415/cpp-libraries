@@ -8,7 +8,7 @@
 // densité e^{−|x − μ|/b}/(2b).
 //
 //   wsl::probability::laws::laplace L({.location = 0, .scale = 1});
-//   L.cdf(1.5); L.quantile(0.9); L(g);
+//   L.cdf(1.5); L.quantile(0.9);
 //
 // z = (x − μ)/b en double-double ; répartition e^{z}/2 (z < 0), 1 − e^{−z}/2 sinon ;
 // quantile μ + b log(2p) (p < ½), μ − b log(2(1 − p)) ; un seul arrondi.

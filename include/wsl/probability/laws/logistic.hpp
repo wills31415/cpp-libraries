@@ -8,7 +8,7 @@
 // z = (x − μ)/s.
 //
 //   wsl::probability::laws::logistic L({.location = 0, .scale = 1});
-//   L.cdf(2.0); L.quantile(0.9); L(g);
+//   L.cdf(2.0); L.quantile(0.9);
 //
 // z en double-double ; queue e^{−|z|}/(1 + e^{−|z|}), densité e^{−|z|}/(s (1 + e^{−|z|})²) ;
 // quantile μ + s logit(p), logit(p) = log1p((2p − 1)/(1 − p)) près de ½ (sans

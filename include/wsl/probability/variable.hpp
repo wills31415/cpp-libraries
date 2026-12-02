@@ -14,7 +14,7 @@
 //   auto Z = 2 * X + Y;
 //   auto w = proba::outcome(g);            // une issue ω (décision 72)
 //   Z(w); X(w); (X - X)(w);                // la même issue : X a une seule valeur ; X − X = 0
-//   Z(g);                                  // = Z(proba::outcome(g)) : une issue nouvelle
+//                                  // = Z(proba::outcome(g)) : une issue nouvelle
 //   auto [x, z] = proba::evaluate(w, X, Z);   // même ω
 //   proba::E(Z); proba::Var(Z); proba::Cov(X, Z);   // par linéarité : 1, 5, 2
 //
@@ -178,7 +178,7 @@ namespace wsl::probability
                         if (first == J)
                         {
                             auto stream = w.stream(ids[J]);
-                            std::get<J>(slots) = fast ? std::get<J>(leaf)->law()(stream) : detail::native_sample(std::get<J>(leaf)->law(), stream);
+                            std::get<J>(slots) = fast ? detail::sample(std::get<J>(leaf)->law(), stream) : detail::native_sample(std::get<J>(leaf)->law(), stream);
                         }
                         else
                             with_index<n>(first, [&]<std::size_t F>() {
@@ -838,7 +838,7 @@ namespace wsl::probability
         constexpr value_type operator()(outcome const& w, M... m) const
         {
             auto stream = w.stream(id_);
-            return law_(stream, m...);
+            return detail::sample(law_, stream, m...);
         }
         template <std::uniform_random_bit_generator G, class... M>
             requires mode_set<M...>

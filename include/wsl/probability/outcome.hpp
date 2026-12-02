@@ -10,7 +10,7 @@
 //
 //   auto w = proba::outcome(g);
 //   X(w); Z(w); (X - X)(w);       // la même issue : X a la même valeur partout, X − X = 0
-//   X(g);                         // = X(proba::outcome(g)), une issue nouvelle
+//                         // = X(proba::outcome(g)), une issue nouvelle
 //
 // Reproductible tant que l'ordre des appels qui consomment g est déterministe (décision 77).
 

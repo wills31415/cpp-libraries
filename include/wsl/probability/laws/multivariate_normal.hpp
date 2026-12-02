@@ -6,7 +6,7 @@
 // Loi normale multivariée N(μ, Σ), Σ symétrique définie positive.
 //
 //   wsl::probability::laws::multivariate_normal<double, 2> X({.mean = {1, 2}, .covariance = {{1, 0.5}, {0.5, 2}}});
-//   X.pdf({1.5, 1.0}); X.entropy(); X.marginal(1); X(g);
+//   X.pdf({1.5, 1.0}); X.entropy(); X.marginal(1);
 //
 // Σ = L Lᵀ (Cholesky, à la construction ; std::domain_error si Σ n'est pas symétrique
 // définie positive). Log-densité −½ |z|² − Σ log Lᵢᵢ − (n/2) log 2π, z = L⁻¹(x − μ) par

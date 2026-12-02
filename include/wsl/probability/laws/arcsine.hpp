@@ -5,7 +5,7 @@
 
 // Loi de l'arcsinus sur [a, b] : densité 1/(π √((x − a)(b − x))).
 //
-//   wsl::probability::laws::arcsine A({.lower = 0, .upper = 1});   A.cdf(0.1); A.quantile(0.9); A(g);
+//   wsl::probability::laws::arcsine A({.lower = 0, .upper = 1});   A.cdf(0.1); A.quantile(0.9);
 //
 // u = (x − a)/(b − a) et 1 − u = (b − x)/(b − a) en double-double ; répartition
 // (2/π) atan √(u/(1 − u)) (u <= ½), 1 − (2/π) atan √((1 − u)/u) sinon, noyau atan à argument

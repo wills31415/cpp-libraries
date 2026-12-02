@@ -7,7 +7,7 @@
 // s >= 0 (s = 0 : uniforme), N <= 2^53.
 //
 //   wsl::probability::laws::zipf X({.size = 1000, .exponent = 1.2});
-//   X.pmf(3); X.cdf(10); X.quantile(0.9); X.mean(); X(g);
+//   X.pmf(3); X.cdf(10); X.quantile(0.9); X.mean();
 //
 // Sommes S_p(a, b) = Σ_{j=a}^{b} j^p (p = −s, 1 − s, 2 − s) en double-double : directes pour
 // j < a₀ = max(64, 8|p|), puis Euler–Maclaurin à 12 termes de Bernoulli, tout relativement à

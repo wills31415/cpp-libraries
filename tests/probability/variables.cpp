@@ -72,13 +72,13 @@ int main()
         wr::xoshiro256pp a(7), b(7);
         auto const wb = wr::outcome(b);
         auto sb = wb.stream(X.id());
-        assert(X(a) == wr::normal()(sb) && a == b);
+        assert(X(a) == wr::detail::sample(wr::normal(), sb) && a == b);
         // expression : chaque variable de base tirée une fois, dans son flux (décision 72)
         wr::xoshiro256pp c(9), d(9);
         double const z = (2 * X + Y - X)(c);                                // X apparaît deux fois
         auto const wd = wr::outcome(d);
         auto sx = wd.stream(X.id()), sy = wd.stream(Y.id());
-        double const x = wr::normal()(sx), y = wr::exponential()(sy);
+        double const x = wr::detail::sample(wr::normal(), sx), y = wr::detail::sample(wr::exponential(), sy);
         assert(z == 2 * x + y - x && c == d);
         // l'ordre d'écriture et l'ordre des lectures sont sans effet
         wr::xoshiro256pp e(9);
@@ -158,7 +158,7 @@ int main()
         double const f = (2 * X + Y)(a);
         auto const wb = wr::outcome(b);
         auto sx = wb.stream(X.id()), sy = wb.stream(Y.id());
-        double const fx = wr::normal({.mean = 0.5, .stddev = 3.0})(sx), fy = wr::exponential()(sy);
+        double const fx = wr::detail::sample(wr::normal({.mean = 0.5, .stddev = 3.0}), sx), fy = wr::detail::sample(wr::exponential(), sy);
         assert(f == 2 * fx + fy && a == b);
     }
     // ---- Lot 1c : loi d'une expression (V4) ----------------------------------------------------
@@ -184,7 +184,7 @@ int main()
         assert(M.mean() == 1 && M.variance() == 5 && std::abs(M.skewness() - 2 / (5 * std::sqrt(5.0))) < 1e-15 && std::abs(M.excess_kurtosis() - 6.0 / 25) < 1e-15);
         assert(wr::law(X + X).excess_kurtosis() == 0 && wr::law(Y - Y.independent_copy()).skewness() == 0);
         wr::xoshiro256pp a(3), b(3);
-        assert(M(a) == (2 * X + Y)(b) && a == b);                                          // tirage de l'expression
+        assert(wr::detail::sample(M, a) == (2 * X + Y)(b) && a == b);                                          // tirage de l'expression
     }
 
     // ---- Lot 1d : fonctions de variables --------------------------------------------------------

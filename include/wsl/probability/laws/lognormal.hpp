@@ -7,7 +7,7 @@
 // de log X) ; densité φ((log x − μ)/σ)/(σx) sur (0, +∞).
 //
 //   wsl::probability::laws::lognormal X({.log_mean = 0, .log_stddev = 0.5});
-//   X.median(); X.cdf(2.0); X.quantile(0.9); X(g);
+//   X.median(); X.cdf(2.0); X.quantile(0.9);
 //
 // Les fonctions de la loi passent par celles de la normale : z = (log x − μ)/σ avec
 // log x en double-double, erfc corrigée au premier ordre pour la répartition ;

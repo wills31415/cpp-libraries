@@ -8,7 +8,7 @@
 //   Γ((ν + 1)/2) / (√(νπ) Γ(ν/2)) · (1 + t²/ν)^{−(ν+1)/2}.
 //
 //   wsl::probability::laws::student_t T({.degrees_of_freedom = 5});
-//   T.cdf(2.0); T.quantile(0.975); T(g);
+//   T.cdf(2.0); T.quantile(0.975);
 //
 // Répartition : P(T > |t|) = I_x(ν/2, 1/2)/2, x = ν/(ν + t²) et 1 − x = t²/(ν + t²)
 // en double-double, la bêta incomplète prise à argument double-double (premier

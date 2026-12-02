@@ -7,7 +7,7 @@
 // Loi triangulaire sur [a, b] de mode c (a <= c <= b, a < b).
 //
 //   wsl::probability::laws::triangular T({.lower = 0, .mode = 1, .upper = 3});
-//   T.cdf(2.0); T.quantile(0.9); T.variance(); T(g);
+//   T.cdf(2.0); T.quantile(0.9); T.variance();
 //
 // Répartition (x − a)²/((b − a)(c − a)) sous c, 1 − (b − x)²/((b − a)(b − c)) au-dessus
 // (survie symétrique), différences exactes, un arrondi ; quantile a + √(p (b − a)(c − a))

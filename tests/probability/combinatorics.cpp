@@ -381,7 +381,7 @@ int main()
         assert(binary.size() == 14);                                         // Catalan C₄
         assert(chi_square(wr::uniform_binary_tree({.vertices = 4}), g, binary, draws) < 4);
         wr::uniform_tree const T({.vertices = 1000});
-        auto const t = T(g);
+        auto const t = wr::detail::sample(T, g);
         assert(wsl::probability::detail::is_tree(t, 1000) && wr::pmf(T, t) == 0 && wr::log_pmf(T, t) == -T.entropy());   // n^{−(n−2)} sous-déborde
         wr::uniform_binary_tree const A({.vertices = 1000});
         auto const a = wr::native(A, g);

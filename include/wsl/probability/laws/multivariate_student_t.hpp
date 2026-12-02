@@ -8,7 +8,7 @@
 //
 //   wsl::probability::laws::multivariate_student_t<double, 2> X({.location = {0, 1}, .scale = {{1, 0.3}, {0.3, 2}},
 //                                                     .degrees_of_freedom = 4});
-//   X.pdf({0.5, 0.5}); X.covariance(); X.marginal(0); X(g);
+//   X.pdf({0.5, 0.5}); X.covariance(); X.marginal(0);
 //
 // Log-densité lgamma((ν + n)/2) − lgamma(ν/2) − (n/2) log(νπ) − ½ log det Σ
 // − ((ν + n)/2) log1p(q/ν), q = (x − μ)ᵀ Σ⁻¹ (x − μ), en double-double. Moyenne μ (ν > 1),

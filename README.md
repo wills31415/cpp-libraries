@@ -24,7 +24,8 @@ namespace proba = wsl::probability;
 double y = ef::exp(0.75, wsl::exact);                     // arrondi correct : mêmes bits partout
 proba::laws::normal const N({.mean = 1.0, .stddev = 2.0});
 wsl::random::engines::pcg64 g(7);
-double p = N.cdf(3.0), x = N(g), z = N(g, wsl::exact);   // tirage approché, puis exact
+wsl::probability::variable X{N};                            // seules les variables se tirent
+double p = N.cdf(3.0), x = X(g), z = X(g, wsl::exact);   // tirage approché, puis exact
 ```
 
 ## Domaines

@@ -8,7 +8,7 @@
 //   wsl::probability::laws::uniform_permutation U({.size = 10});
 //   wsl::probability::laws::ewens E({.size = 10, .theta = 2.5});      // P(σ) = θ^{cycles(σ)} / θ(θ + 1)…(θ + n − 1)
 //   wsl::probability::laws::mallows M({.size = 10, .q = 0.7});        // P(σ) = q^{inversions(σ)} / Π [i]_q
-//   U(g); E.pmf(sigma); M.log_pmf(sigma); E.mean_cycles(); M.mean_inversions();
+// E.pmf(sigma); M.log_pmf(sigma); E.mean_cycles(); M.mean_inversions();
 //
 // Tirages exacts (la permutation tirée a exactement la probabilité annoncée) :
 // - uniforme : Fisher–Yates (n − 1 entiers uniformes) ;

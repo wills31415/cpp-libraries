@@ -8,7 +8,7 @@
 // (χ²(d₁)/d₁)/(χ²(d₂)/d₂).
 //
 //   wsl::probability::laws::fisher_f F({.d1 = 5, .d2 = 10});
-//   F.cdf(3.3); F.quantile(0.95); F(g);
+//   F.cdf(3.3); F.quantile(0.95);
 //
 // Par la loi bêta (a = d₁/2, b = d₂/2) : u = d₁x/(d₁x + d₂), 1 − u = d₂/(d₁x + d₂) en
 // double-double ; répartition I_u(a, b) (bêta incomplète à argument double-double),

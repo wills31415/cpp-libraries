@@ -6,7 +6,7 @@
 // Loi de Weibull de forme k > 0 et d'échelle λ > 0 : P(X > x) = e^{−(x/λ)^k}, x >= 0.
 //
 //   wsl::probability::laws::weibull W({.scale = 2, .shape = 1.5});
-//   W.cdf(1.0); W.quantile(0.5); W.mean(); W(g);
+//   W.cdf(1.0); W.quantile(0.5); W.mean();
 //
 // t = (x/λ)^k = e^{k (log x − log λ)} en double-double ; répartition −expm1(−t),
 // survie e^{−t}, densité k t e^{−t}/x ; quantile λ (−log1p(−p))^{1/k}, un arrondi.

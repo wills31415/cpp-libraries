@@ -7,7 +7,7 @@
 //
 //   wsl::probability::laws::von_mises V({.location = 0.5, .concentration = 4});                   // angles dans [μ − π, μ + π]
 //   wsl::probability::laws::von_mises_fisher<double, 3> F({.mean_direction = {0, 0, 1}, .concentration = 10});
-//   V.pdf(1.0); V.circular_variance(); V(g); F.pdf(x); F.mean(); F(g);
+//   V.pdf(1.0); V.circular_variance(); F.pdf(x); F.mean();
 //
 // von Mises : densité e^{κ cos(x − μ)}/(2π I₀(κ)) sur [μ − π, μ + π], calculée comme
 // exp(−2κ sin²((x − μ)/2) − log 2π − log(e^{−κ} I₀(κ))) (sans compensation près du mode ;

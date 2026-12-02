@@ -6,6 +6,13 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+### probability, measure_theory
+- Rupture : les lois ne se tirent plus (décision 72 ; #111, étape 3) : `N(g)`, `N(n, g)`,
+  `proba::sample(N, g)` sont retirés (des lois et des constructions de `meas` qui sont des lois) ;
+  « tirer selon N » = lire une variable de loi N, `proba::variable X{N}; X(g)`. L'algorithme de tirage
+  reste une propriété interne de la loi (`N.sample(g)`, `proba::detail::sample`), lue par les
+  variables ; `proba::distribution(N)` (adaptateur de `<random>`) reste.
+
 ### probability
 - Rupture : le flux d'une variable de base est un SplitMix64 à compteur (décision 78 ; #111), et
   non plus philox 4×64 : `(X + Y)(g)` passe de 86 à 47 ns ; les valeurs tirées et les empreintes des

@@ -7,7 +7,7 @@
 //
 //   wsl::probability::laws::uniform_sphere<double, 3> S;                                  // dimension fixe
 //   wsl::probability::laws::uniform_ball<double, wsl::probability::dynamic> B({.dimension = 10});      // dimension dynamique
-//   S(g); B.pdf(x); S.surface_area(); B.volume();
+// B.pdf(x); S.surface_area(); B.volume();
 //
 // Sphère : densité par rapport à la mesure de surface, 1/|Sⁿ⁻¹| = Γ(n/2)/(2π^{n/2}),
 // sur les x de norme 1 à n 2^-50 près (0 ailleurs) ; boule : 1/volume, volume

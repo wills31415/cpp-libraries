@@ -9,7 +9,7 @@
 //
 //   wsl::probability::laws::gamma X({.rate = 2.0, .shape = 2.5});
 //   wsl::probability::laws::gamma Y({.scale = 0.5, .shape = 2.5});        // la même loi
-//   X.mean(); X.pdf(1.0); X.log_pdf(1.0); X(g);
+//   X.mean(); X.pdf(1.0); X.log_pdf(1.0);
 //
 // Le paramètre donné (taux ou échelle) est gardé tel quel : les calculs
 // multiplient par λ ou divisent par θ, sans arrondir 1/θ.

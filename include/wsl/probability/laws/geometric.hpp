@@ -10,7 +10,7 @@
 // est X + 1).
 //
 //   wsl::probability::laws::geometric X({.p = 0.2});
-//   X.mean(); X.pmf(3); X.cdf(3); X.quantile(0.5); X(g);
+//   X.mean(); X.pmf(3); X.cdf(3); X.quantile(0.5);
 //
 // Masse, répartition, survie : (1 − p)^k = e^{k log1p(−p)}, k log1p(−p) en
 // double-double (k exact), un seul arrondi. Quantile exact de la vraie loi,
@@ -303,7 +303,7 @@ namespace wsl::probability::laws
             return -(q * log(q) + p * log(p)) / p;
         }
         template <class G>
-        I operator()(G&) const
+        I sample(G&) const
         {
             detail::rigorous::refuse_sampling<G>();
             return {};

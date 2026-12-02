@@ -8,7 +8,7 @@
 //
 //   wsl::probability::laws::haar_orthogonal<double, 3> O;   wsl::probability::laws::haar_unitary<double> U({.dimension = 4});
 //   wsl::probability::laws::goe<double, 5> H;               wsl::probability::laws::gue<double, 5> K;
-//   auto Q = O(g);  H.log_pdf(H(g));
+//   auto Q =  H.log_pdf(H(g));
 //
 // Haar : Q de la factorisation QR d'une matrice gaussienne (réelle, ou complexe de
 // parties réelle et imaginaire N(0, ½)) à diagonale de R positive, par Gram–Schmidt

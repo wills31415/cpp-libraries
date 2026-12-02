@@ -9,7 +9,7 @@
 // 0 < α <= 2, −1 <= β <= 1.
 //
 //   wsl::probability::laws::stable X({.location = 0, .scale = 1, .alpha = 1.5, .beta = 0.5});
-//   X.pdf(0.3); X.cdf(-2); X.quantile(0.99); X(g);
+//   X.pdf(0.3); X.cdf(-2); X.quantile(0.99);
 //
 // Forme réduite Z : X = γZ + δ (α ≠ 1), γZ + (2/π)βγ log γ + δ (α = 1). Densité et
 // répartition de Z par les intégrales de Nolan (1997), dans la variable φ = θ + θ₀ (sans

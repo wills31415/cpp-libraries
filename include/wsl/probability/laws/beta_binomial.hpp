@@ -8,7 +8,7 @@
 // P(X = k) = C(n, k) B(k + α, n − k + β)/B(α, β), 0 <= k <= n.
 //
 //   wsl::probability::laws::beta_binomial X({.trials = 20, .alpha = 2, .beta = 3});
-//   X.pmf(6); X.cdf(6); X.quantile(0.9); X.variance(); X(g);
+//   X.pmf(6); X.cdf(6); X.quantile(0.9); X.variance();
 //
 // Masse : somme des huit log Γ (double-double, special_functions), les termes −y de Stirling
 // s'annulant exactement ; erreur absolue du logarithme ~ 2^-106 n log n (0,5 ulp mesuré

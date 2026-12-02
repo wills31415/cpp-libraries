@@ -7,7 +7,7 @@
 // densité √(λ/(2πx³)) e^{−λ(x − μ)²/(2μ²x)}, x > 0.
 //
 //   wsl::probability::laws::inverse_gaussian W({.mean = 1, .shape = 3});
-//   W.cdf(2.0); W.ccdf(50.0); W.quantile(0.99); W.variance(); W(g);
+//   W.cdf(2.0); W.ccdf(50.0); W.quantile(0.99); W.variance();
 //
 // Avec c = √(λ/x), a = c (x − μ)/μ, δ = 2c et R(s) = e^{s²/2} Φ(−s) (rapport de Mills) :
 //     P(X > x) = e^{−a²/2} (R(a) − R(a + δ)),   P(X <= x) = e^{−a²/2} (R(|a|) + R(a + δ)) si a < 0.

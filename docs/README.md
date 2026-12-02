@@ -43,7 +43,7 @@ portée par le type des nombres (`certified`, `real`, `rational` : décisions 58
 ```cpp
 double y = ef::exp(x);                             // approché (erreur < 0,51 ulp)
 double z = ef::exp(x, wsl::exact);                 // arrondi correct
-double u = N(g, wsl::exact);                       // tirage exact d'une loi
+double u = wsl::probability::variable{N}(g, wsl::exact);   // tirage exact (d'une variable de loi N)
 ```
 
 - **Reproductibilité** (décision 51), sans étiquette : à build égal, mêmes bits ; d'une
@@ -59,7 +59,7 @@ double u = N(g, wsl::exact);                       // tirage exact d'une loi
   en parallèle reste reproductible (`Z(proba::outcome(g[i]))`, un générateur par fil) : créer les
   variables avant de lancer les fils.
 - `wsl::exact`, qu'une fonction ne sait pas honorer, est **refusé à la compilation**, par une
-  contrainte détectable (`N(g, wsl::exact)` pour une loi sans tirage exact ;
+  contrainte détectable (`X(g, wsl::exact)` pour une variable dont la loi n'a pas de tirage exact ;
   `requires { sf::erf(x, wsl::exact); }` est faux).
 
 ## Permutations

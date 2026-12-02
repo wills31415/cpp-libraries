@@ -6,7 +6,7 @@
 // Loi d'Erlang : somme de k exponentielles indépendantes de taux λ, gamma(k, λ) à forme
 // entière.
 //
-//   wsl::probability::laws::erlang E({.rate = 2, .shape = 3});   E.cdf(1.0); E.quantile(0.5); E(g);
+//   wsl::probability::laws::erlang E({.rate = 2, .shape = 3});   E.cdf(1.0); E.quantile(0.5);
 //
 // Fonctions : celles de wsl::probability::laws::gamma (sous 0,5 ulp). Tirage **exact** : somme paresseuse de k
 // exponentielles exactes, arrondie correctement (detail/lazy_sum.hpp) ; coût O(k).

@@ -7,7 +7,7 @@
 // (K >= 2, Σ pᵢ = 1 à 2^-40 près) ; Nᵢ le nombre d'issues i.
 //
 //   wsl::probability::laws::multinomial<std::int64_t, 3> M({.trials = 10, .p = {0.2, 0.3, 0.5}});
-//   M.pmf({2, 3, 5}); M.mean(); M.covariance(); M.marginal(2); M(g);
+//   M.pmf({2, 3, 5}); M.mean(); M.covariance(); M.marginal(2);
 //
 // Masse n!/Π kᵢ! Π pᵢ^{kᵢ} en logarithme double-double (lgamma, log pᵢ), un arrondi ;
 // moyenne n pᵢ, covariance n pᵢ (δᵢⱼ − pⱼ) ; marginale i : binomiale(n, pᵢ).

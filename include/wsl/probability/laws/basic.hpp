@@ -11,7 +11,7 @@
 //   wsl::probability::laws::discrete_uniform D({.lower = 1, .upper = 6});     // un dé : {1, …, 6}
 //   wsl::probability::laws::bernoulli B({.p = 0.3});
 //
-//   X.mean(); X.variance(); X.cdf(3.0); X.quantile(0.25); X(g);
+//   X.mean(); X.variance(); X.cdf(3.0); X.quantile(0.25);
 //
 // Les calculs se font en double (puis un arrondi vers float pour les lois en
 // float), en double-double là où c'est nécessaire pour rester sous 1 ulp.
@@ -587,7 +587,7 @@ namespace wsl::probability::laws
             return quantile(R(1) - R(q));
         }
         template <class G>
-        value_type operator()(G&) const
+        value_type sample(G&) const
         {
             rg::refuse_sampling<G>();
             return {};
@@ -651,7 +651,7 @@ namespace wsl::probability::laws
                 [&](I k) { return rg::closure_t<P, X>(cdf(k)); }, low_, high_, rg::closure_t<P, X>(p));
         }
         template <class G>
-        I operator()(G&) const
+        I sample(G&) const
         {
             rg::refuse_sampling<G>();
             return {};
@@ -712,7 +712,7 @@ namespace wsl::probability::laws
             return !rg::decided(R(u) <= R(P(1) - p_));
         }
         template <class G>
-        bool operator()(G&) const
+        bool sample(G&) const
         {
             rg::refuse_sampling<G>();
             return {};

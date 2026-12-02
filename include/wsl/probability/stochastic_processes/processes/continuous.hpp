@@ -9,12 +9,12 @@
 //
 //   wsl::probability::stochastic_processes::processes::brownian_motion B({.drift = 0, .volatility = 1});
 //   B.at(2.0);                                             // normal(0, √2)
-//   auto x = wsl::probability::sample(B.on_grid({0.5, 1.0, 2.0}), g);        // B aux instants donnés
+//   auto x = wsl::probability::detail::sample(B.on_grid({0.5, 1.0, 2.0}), g);        // B aux instants donnés
 //   for (auto [t, v] : wsl::probability::trajectory(B, g, {.step = 0.01}) | std::views::take(100)) …
-//   wsl::probability::stochastic_processes::processes::brownian_bridge D({.from = {0, 0}, .to = {1, 0}});  wsl::probability::sample(D.on_grid(ts), g);
+//   wsl::probability::stochastic_processes::processes::brownian_bridge D({.from = {0, 0}, .to = {1, 0}});  wsl::probability::detail::sample(D.on_grid(ts), g);
 //   wsl::probability::stochastic_processes::processes::ornstein_uhlenbeck O({.theta = 1, .mean = 0, .volatility = 1, .start = 2});
 //   wsl::probability::stochastic_processes::processes::geometric_brownian_motion S({.drift = 0.05, .volatility = 0.2, .start = 100});
-//   wsl::probability::stochastic_processes::processes::poisson_process N({.rate = 2});    N.at(3.0);   wsl::probability::sample(N.on(10.0), g);
+//   wsl::probability::stochastic_processes::processes::poisson_process N({.rate = 2});    N.at(3.0);   wsl::probability::detail::sample(N.on(10.0), g);
 //   for (double t : wsl::probability::trajectory(N, g) | std::views::take(10)) …   // instants des sauts
 //   wsl::probability::stochastic_processes::processes::inhomogeneous_poisson_process M(f, /* borne */ 5.0);
 //   wsl::probability::stochastic_processes::processes::compound_poisson C(2.0, wsl::probability::laws::exponential({.rate = 1.0}));     // (instant, valeur)
@@ -578,7 +578,7 @@ namespace wsl::probability::stochastic_processes::processes
             template <class G>
             constexpr double next(G& g)
             {
-                t = detail::sum(t, {wsl::probability::sample(laws::exponential<double>({.rate = lambda}), g), 0.0});
+                t = detail::sum(t, {wsl::probability::detail::sample(laws::exponential<double>({.rate = lambda}), g), 0.0});
                 return t.hi + t.lo;
             }
         };

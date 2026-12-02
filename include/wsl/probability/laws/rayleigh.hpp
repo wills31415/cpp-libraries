@@ -5,7 +5,7 @@
 
 // Loi de Rayleigh de paramètre σ > 0 : densité (x/σ²) e^{−x²/(2σ²)}, x >= 0.
 //
-//   wsl::probability::laws::rayleigh R({.scale = 2});   R.cdf(1.0); R.quantile(0.5); R.mean(); R(g);
+//   wsl::probability::laws::rayleigh R({.scale = 2});   R.cdf(1.0); R.quantile(0.5); R.mean();
 //
 // h = z²/2, z = x/σ en double-double ; répartition −expm1(−h), survie e^{−h}, densité
 // (z/σ) e^{−h} ; quantile σ √(−2 log1p(−p)) (cquantile : σ √(−2 log q)) ; un arrondi.

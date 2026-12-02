@@ -8,7 +8,7 @@
 // pas exactement 1 conviennent donc).
 //
 //   wsl::probability::laws::categorical C({.p = {0.2, 0.5, 0.3}});
-//   C(g); C.pmf(1); C.cdf(1); C.quantile(0.9); C.mean(); C.entropy();
+// C.pmf(1); C.cdf(1); C.quantile(0.9); C.mean(); C.entropy();
 //
 // Tirage exact en O(1) : les poids sont des entiers Nᵢ à une même puissance de 2 près ;
 // table d'alias de Walker–Vose construite sur des entiers (colonne de capacité N = Σ Nᵢ,

@@ -7,7 +7,7 @@
 // μ réel, σ > 0.
 //
 //   wsl::probability::laws::discrete_gaussian X({.location = 0.3, .scale = 2.5});
-//   X.pmf(1); X.cdf(-2); X.quantile(0.9); X.mean(); X(g);
+//   X.pmf(1); X.cdf(-2); X.quantile(0.9); X.mean();
 //
 // Z : σ >= 1, sommation de Poisson, σ√(2π) (1 + 2 Σ_{m>=1} e^{−2π²σ²m²} cos 2πmμ) (deux
 // termes suffisent : e^{−8π²} < 2^-113) ; σ < 1, somme directe. Moyenne et variance de même

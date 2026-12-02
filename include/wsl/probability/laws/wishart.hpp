@@ -8,7 +8,7 @@
 //
 //   wsl::probability::laws::wishart<double, 2> W({.scale = {{1, 0.2}, {0.2, 2}}, .degrees_of_freedom = 5});
 //   wsl::probability::laws::inverse_wishart<double, 2> I({.scale = {{1, 0.2}, {0.2, 2}}, .degrees_of_freedom = 6});
-//   W.mean(); W.log_pdf(X); W.entropy(); W(g);
+//   W.mean(); W.log_pdf(X); W.entropy();
 //
 // Wishart : log-densité ((n − p − 1)/2) log det X − ½ tr(V⁻¹X) − (np/2) log 2
 // − (n/2) log det V − log Γ_p(n/2), par Cholesky de X (−∞ si X n'est pas symétrique
