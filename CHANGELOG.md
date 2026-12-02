@@ -6,6 +6,11 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+### probability
+- Rupture : l'adaptateur `proba::distribution(N)` (une loi vue comme une distribution de `<random>`)
+  est retiré : il tirait une loi directement (décision 72), sans utilisateur ; l'interopérabilité
+  avec la bibliothèque standard attendra la maturité de la bibliothèque.
+
 ### probability, measure_theory
 - Rupture : les lois ne se tirent plus (décision 72 ; #111, étape 3) : `N(g)`, `N(n, g)`,
   `proba::sample(N, g)` sont retirés (des lois et des constructions de `meas` qui sont des lois) ;

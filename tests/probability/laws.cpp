@@ -831,19 +831,6 @@ int main()
             assert(wr::detail::sample(X, a) == wr::native(X, b));
     }
 
-    // ---- Adaptateur vers <random> -------------------------------------------------
-    {
-        auto d = wr::as_distribution(wr::discrete_uniform({.lower = 1, .upper = 6}));
-        std::vector<long long> rolls(1000);
-        std::ranges::generate(rolls, [&] { return d(g); });
-        assert(std::ranges::all_of(rolls, [](long long x) { return x >= 1 && x <= 6; }));
-        assert(d.min() == 1 && d.max() == 6 && d == d);
-        decltype(d)::param_type const other{wr::discrete_uniform({.lower = 10, .upper = 12})};
-        assert(d(g, other) >= 10);
-        auto u = wr::as_distribution(wr::uniform({.lower = 0.0, .upper = 1.0}));
-        assert(u.min() == 0.0 && u.max() == 1.0 && u(g) < 1.0);
-    }
-
     // ---- Empreintes ---------------------------------------------------------------
     bool ok = true;
     {
