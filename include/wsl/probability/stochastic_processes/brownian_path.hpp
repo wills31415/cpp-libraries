@@ -14,6 +14,7 @@
 
 #include <wsl/probability/detail/rigorous.hpp>
 #include <wsl/probability/laws/normal.hpp>
+#include <wsl/random/detail/float_math.hpp>
 #include <wsl/random/detail/lazy.hpp>
 #include <wsl/random/engines.hpp>
 
@@ -131,6 +132,81 @@ namespace wsl::probability::stochastic_processes
     private:
         std::uint64_t state_;
         double mu_, sigma_, x0_;
+    };
+
+    // Brownien géométrique s₀ e^(X(t)), X brownien de dérive μ − σ²/2 (décision 81).
+    class geometric_brownian_path
+    {
+    public:
+        geometric_brownian_path(brownian_path logarithm, double start) : log_(logarithm), s0_(start) {}
+        double operator()(double t) const { return s0_ * random::detail::pm::exp(log_(t)); }
+        wsl::real exact(double t) const { return wsl::real(s0_) * exp(log_.exact(t)); }
+        friend bool operator==(geometric_brownian_path const&, geometric_brownian_path const&) = default;
+
+    private:
+        brownian_path log_;
+        double s0_;
+    };
+
+    // Pont brownien de (t₀, a) à (T, b), volatilité σ : a + r (b − a) + σ (W(t) − W(t₀) − r (W(T) − W(t₀))),
+    // r = (t − t₀)/(T − t₀), W la trajectoire standard de l'issue (instants t − t₀ si t₀ < 0).
+    class brownian_bridge_path
+    {
+    public:
+        brownian_bridge_path(brownian_path standard, double t0, double a, double T, double b, double sigma)
+            : w_(standard), t0_(t0), a_(a), T_(T), b_(b), sigma_(sigma)
+        {
+        }
+        double operator()(double t) const
+        {
+            check(t);
+            double const r = (t - t0_) / (T_ - t0_);
+            double const w0 = w_(origin(t0_)), wt = w_(origin(t)), wT = w_(origin(T_));
+            return a_ + r * (b_ - a_) + sigma_ * ((wt - w0) - r * (wT - w0));
+        }
+        wsl::real exact(double t) const
+        {
+            check(t);
+            using R = wsl::real;
+            R const r = (R(t) - R(t0_)) / (R(T_) - R(t0_));
+            R const w0 = w_.exact(origin(t0_)), wt = w_.exact(origin(t)), wT = w_.exact(origin(T_));
+            return R(a_) + r * (R(b_) - R(a_)) + R(sigma_) * ((wt - w0) - r * (wT - w0));
+        }
+        friend bool operator==(brownian_bridge_path const&, brownian_bridge_path const&) = default;
+
+    private:
+        void check(double t) const
+        {
+            if (!(t >= t0_ && t <= T_))
+                throw std::domain_error("wsl::probability : pont brownien, il faut t0 <= t <= T");
+        }
+        double origin(double t) const { return t0_ >= 0 ? t : t - t0_; }
+        brownian_path w_;
+        double t0_, a_, T_, b_, sigma_;
+    };
+
+    // Ornstein–Uhlenbeck par changement de temps : μ + e^(−θt)(x₀ − μ) + σ e^(−θt)/√(2θ) W(e^(2θt) − 1).
+    // Approché seulement : l'instant e^(2θt) − 1 n'est pas dyadique (décision 80).
+    class ornstein_uhlenbeck_path
+    {
+    public:
+        ornstein_uhlenbeck_path(brownian_path standard, double theta, double mean, double sigma, double start)
+            : w_(standard), theta_(theta), mu_(mean), sigma_(sigma), x0_(start)
+        {
+        }
+        double operator()(double t) const
+        {
+            namespace pm = random::detail::pm;
+            if (!(t >= 0))
+                throw std::domain_error("wsl::probability : Ornstein–Uhlenbeck, il faut t >= 0");
+            double const a = pm::exp(-theta_ * t), u = pm::expm1(2 * theta_ * t);
+            return mu_ + a * (x0_ - mu_) + sigma_ * a / pm::sqrt(2 * theta_) * w_(u);
+        }
+        friend bool operator==(ornstein_uhlenbeck_path const&, ornstein_uhlenbeck_path const&) = default;
+
+    private:
+        brownian_path w_;
+        double theta_, mu_, sigma_, x0_;
     };
 
     // La loi de W_t pour la variable B.at(t) (décision 73) : normale N(x₀ + μ t, σ² t), tirée dans

@@ -11,12 +11,12 @@
 //   wsl::probability::stochastic_processes::processes::brownian_motion B({.drift = 0, .volatility = 1});
 //   B.at(2.0);                                             // normal(0, √2)
 //   auto x = wsl::probability::detail::sample(B.on_grid({0.5, 1.0, 2.0}), g);        // B aux instants donnés
-//   for (auto [t, v] : wsl::probability::trajectory(B, g, {.step = 0.01}) | std::views::take(100)) …
+//   wsl::probability::variable X{B};  X(w)(t), X(w).exact(t), X.at(t)   (construction de Lévy)
 //   wsl::probability::stochastic_processes::processes::brownian_bridge D({.from = {0, 0}, .to = {1, 0}});  wsl::probability::detail::sample(D.on_grid(ts), g);
 //   wsl::probability::stochastic_processes::processes::ornstein_uhlenbeck O({.theta = 1, .mean = 0, .volatility = 1, .start = 2});
 //   wsl::probability::stochastic_processes::processes::geometric_brownian_motion S({.drift = 0.05, .volatility = 0.2, .start = 100});
 //   wsl::probability::stochastic_processes::processes::poisson_process N({.rate = 2});    N.at(3.0);   wsl::probability::detail::sample(N.on(10.0), g);
-//   for (double t : wsl::probability::trajectory(N, g) | std::views::take(10)) …   // instants des sauts
+//   wsl::probability::variable Y{N};  Y(w)[k] (k-ième saut), Y(w).count(t)   (càdlàg)
 //   wsl::probability::stochastic_processes::processes::inhomogeneous_poisson_process M(f, /* borne */ 5.0);
 //   wsl::probability::stochastic_processes::processes::compound_poisson C(2.0, wsl::probability::laws::exponential({.rate = 1.0}));     // (instant, valeur)
 //   wsl::probability::stochastic_processes::processes::continuous_markov_chain Q({.generator = {{-1, 1}, {2, -2}}, .start = 0});
@@ -279,12 +279,12 @@ namespace wsl::probability::stochastic_processes::processes
     };
 
     template <std::uniform_random_bit_generator G>
-    constexpr auto trajectory(brownian_motion const& b, G& g, grid_step s)
+    constexpr auto grid_trajectory(brownian_motion const& b, G& g, grid_step s)
     {
         return process_view<brownian_motion::walker_type, G>(b.walker(s), g);
     }
     template <std::uniform_random_bit_generator G>
-    constexpr auto trajectory(brownian_motion const& b, G& g, grid_step s, wsl::detail::approximate_t)
+    constexpr auto grid_trajectory(brownian_motion const& b, G& g, grid_step s, wsl::detail::approximate_t)
     {
         return process_view<brownian_motion::fast_walker_type, G>(b.fast_walker(s), g);
     }
@@ -310,6 +310,15 @@ namespace wsl::probability::stochastic_processes::processes
             if (!(to_.time > from_.time) || !detail::is_finite(from_.time) || !detail::is_finite(to_.time) || !detail::is_finite(from_.value)
                 || !detail::is_finite(to_.value) || !(sigma_ > 0) || !detail::is_finite(sigma_))
                 throw std::domain_error("wsl::probability::stochastic_processes::processes::brownian_bridge : il faut t₀ < T, valeurs finies, volatilité > 0");
+        }
+
+        // Variable (décision 81) : X(w) la trajectoire du pont dans l'issue (construction de Lévy).
+        using value_type = brownian_bridge_path;
+        static constexpr exactness sampling = exactness::exact;
+        template <class G>
+        value_type sample(G& g) const
+        {
+            return value_type(brownian_path(wsl::probability::detail::real_draws::stream_state(g), 0, 1, 0), from_.time, from_.value, to_.time, to_.value, sigma_);
         }
 
         // X(t) ~ N(a + r (b − a), σ √((t − t₀)(T − t)/(T − t₀)))
@@ -392,6 +401,15 @@ namespace wsl::probability::stochastic_processes::processes
         }
 
         // X(t) ~ N(μ + e^{−θt}(x₀ − μ), σ √(−expm1(−2θt)/(2θ)))
+        // Variable (décision 81) : X(w) la trajectoire dans l'issue (approchée seulement).
+        using value_type = ornstein_uhlenbeck_path;
+        static constexpr exactness sampling = exactness::approximate;
+        template <class G>
+        value_type sample(G& g) const
+        {
+            return value_type(brownian_path(wsl::probability::detail::real_draws::stream_state(g), 0, 1, 0), theta_, mu_, sigma_, x0_);
+        }
+
         constexpr laws::normal<> at(double t) const
         {
             namespace sp = wsl::random::detail::pm;
@@ -480,7 +498,7 @@ namespace wsl::probability::stochastic_processes::processes
     };
 
     template <std::uniform_random_bit_generator G>
-    constexpr auto trajectory(ornstein_uhlenbeck const& o, G& g, grid_step s)
+    constexpr auto grid_trajectory(ornstein_uhlenbeck const& o, G& g, grid_step s)
     {
         return process_view<ornstein_uhlenbeck::walker_type, G>(o.walker(s), g);
     }
@@ -506,6 +524,14 @@ namespace wsl::probability::stochastic_processes::processes
         }
 
         constexpr brownian_motion const& logarithm() const noexcept { return log_; }   // log(S/s₀), exact
+        // Variable (décision 81) : X(w) la trajectoire s₀ e^(X(t)) dans l'issue.
+        using value_type = geometric_brownian_path;
+        static constexpr exactness sampling = exactness::exact;
+        template <class G>
+        value_type sample(G& g) const
+        {
+            return value_type(log_.sample(g), s0_);
+        }
         // S(t) ~ lognormale(log s₀ + (μ − σ²/2) t, σ √t)
         constexpr laws::lognormal<> at(double t) const
         {
@@ -583,6 +609,16 @@ namespace wsl::probability::stochastic_processes::processes
         };
         constexpr walker_type walker() const { return {lambda_}; }
 
+        // Un processus est une variable (décision 73) : proba::variable X{P} ; X(w) sa trajectoire
+        // dans l'issue (sequential_path : X(w)[k], count(t), at_time(t), convention càdlàg).
+        using value_type = sequential_path<walker_type>;
+        static constexpr exactness sampling = exactness::exact;
+        template <class G>
+        value_type sample(G& g) const
+        {
+            return value_type(walker(), wsl::probability::detail::real_draws::stream_state(g));
+        }
+
         struct fast_walker_type
         {
             double lambda;
@@ -635,7 +671,7 @@ namespace wsl::probability::stochastic_processes::processes
     };
 
     template <std::uniform_random_bit_generator G>
-    constexpr auto trajectory(poisson_process const& p, G& g, wsl::detail::approximate_t)
+    constexpr auto grid_trajectory(poisson_process const& p, G& g, wsl::detail::approximate_t)
     {
         return process_view<poisson_process::fast_walker_type, G>({p.rate()}, g);
     }
@@ -881,10 +917,31 @@ namespace wsl::probability::stochastic_processes::processes
         };
         constexpr walker_type walker() const { return {this, detail::lazy_sum{}, start_}; }
 
+        // Un processus est une variable (décision 73) : proba::variable X{P} ; X(w) sa trajectoire
+        // dans l'issue (sequential_path : X(w)[k], count(t), at_time(t), convention càdlàg).
+        using value_type = sequential_path<walker_type>;
+        static constexpr exactness sampling = exactness::exact;
+        template <class G>
+        value_type sample(G& g) const
+        {
+            return value_type(walker(), wsl::probability::detail::real_draws::stream_state(g));
+        }
+
     private:
         square_matrix<double> q_;
         std::size_t start_;
         std::vector<double> rates_;
         std::vector<laws::categorical<>> jumps_;
     };
+}
+
+namespace wsl::probability::detail
+{
+    // Trajectoires sur une grille (pas réguliers), internes (décision 73).
+    template <class P, std::uniform_random_bit_generator G, class... M>
+        requires requires(P const& p, G& g, stochastic_processes::processes::grid_step s, M... m) { grid_trajectory(p, g, s, m...); }
+    constexpr auto trajectory(P const& process, G& g, stochastic_processes::processes::grid_step step, M... m)
+    {
+        return grid_trajectory(process, g, step, m...);
+    }
 }

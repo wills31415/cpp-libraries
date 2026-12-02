@@ -15,6 +15,14 @@ wsl::probability::variable B{W};   // une loi ne se tire pas : une variable de l
 auto w = B(g);      // les valeurs aux trois instants
 ```
 
+Les processus à marcheur sont des variables (décision 81), en convention càdlàg :
+
+```cpp
+wsl::probability::variable N{processes::poisson_process({.rate = 3.0})};
+auto const path = N(w);            // la trajectoire de l'issue : path[k] le k-ième saut
+path.count(2.0);                   // N(2) = #{k : T_k <= 2}, le saut en 2 compris
+```
+
 Le mouvement brownien est lui-même une variable (décisions 73 et 80) :
 
 ```cpp

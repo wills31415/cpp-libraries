@@ -13,6 +13,15 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   attendent.
 
 ### probability
+- Nouveauté : les processus à marcheur sont des variables (décision 81 ; #111) : marches
+  aléatoires, chaînes de Markov, urne de Pólya, restaurant chinois, Poisson, chaîne de Markov en
+  temps continu ; brownien géométrique, pont brownien (exacts aux instants dyadiques),
+  Ornstein–Uhlenbeck (approché). `proba::variable X{P}; X(w)` est la trajectoire de l'issue : `X(w)[k]` (l'état
+  d'indice k, fonction de ω et de k seuls, lisible dans tout ordre), `count(t)` (comptage),
+  `at_time(t)` (processus à sauts), en convention càdlàg.
+- Rupture : `trajectory(P, g)` devient interne (`proba::detail::trajectory`).
+
+### probability
 - Nouveauté : le mouvement brownien comme variable (décisions 73 et 80 ; #111, étape 5).
   `proba::variable B{processes::brownian_motion({…})}` ; `B(w)` la trajectoire de l'issue
   (`brownian_path`, construction de Lévy : lisible en tout instant, dans tout ordre ;
