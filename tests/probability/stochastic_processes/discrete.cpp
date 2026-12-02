@@ -166,7 +166,7 @@ namespace
 static_assert(wr::stochastic_process<wr::markov_chain> && wr::stochastic_process<wr::chinese_restaurant> && wr::stochastic_process<wr::polya_urn>);
 static_assert(wr::stochastic_process<wr::random_walk<wr::rademacher>>);
 static_assert(wr::probability_law<wr::categorical<>> && wr::categorical<>::sampling == wr::exactness::exact && wr::has_cdf<wr::categorical<>>);
-static_assert(std::ranges::input_range<decltype(wr::trajectory(std::declval<wr::markov_chain const&>(), std::declval<wr::xoshiro256pp&>()))>);
+static_assert(std::ranges::input_range<decltype(wsl::probability::detail::trajectory(std::declval<wr::markov_chain const&>(), std::declval<wr::xoshiro256pp&>()))>);
 
 int main()
 {
@@ -205,20 +205,20 @@ int main()
             wr::xoshiro256pp a(5), b(5);
             auto const path = wr::native(M.steps(k - 1), a);                    // k états
             std::vector<std::size_t> lazy;
-            for (std::size_t x : wr::trajectory(M, b) | std::views::take(k))
+            for (std::size_t x : wsl::probability::detail::trajectory(M, b) | std::views::take(k))
                 lazy.push_back(x);
             assert(path == lazy && a() == b());                             // mêmes valeurs, même consommation
         }
         wr::xoshiro256pp a(9), b(9);
         {
-            auto view = wr::trajectory(M, a);                              // rien n'est tiré sans lecture
+            auto view = wsl::probability::detail::trajectory(M, a);                              // rien n'est tiré sans lecture
             (void)view;
         }
         assert(a() == b());
         wr::xoshiro256pp c(11), d(11);                                     // take_while : la valeur qui arrête est tirée
         wr::chinese_restaurant const R({.theta = 2.0});
         std::vector<std::size_t> head;
-        for (std::size_t t : wr::trajectory(R, c) | std::views::take_while([](std::size_t t) { return t < 3; }))
+        for (std::size_t t : wsl::probability::detail::trajectory(R, c) | std::views::take_while([](std::size_t t) { return t < 3; }))
             head.push_back(t);
         auto const ref = wr::detail::sample(R.at(head.size() + 1), d);
         assert(std::equal(head.begin(), head.end(), ref.begin()) && ref.back() >= 3 && c() == d());
@@ -312,7 +312,7 @@ int main()
             auto const P = R.at(5);
             assert(chi_square(rgs, draws, [&] {
                 std::vector<std::size_t> s;
-                for (std::size_t t : wr::trajectory(R, g) | std::views::take(5))
+                for (std::size_t t : wsl::probability::detail::trajectory(R, g) | std::views::take(5))
                     s.push_back(t);
                 return s;
             }, [&](std::vector<std::size_t> const& q) { return wr::pmf(P, q); }) < 4);
@@ -337,13 +337,24 @@ int main()
         assert(throws_domain_error([] { wr::chinese_restaurant X({.theta = -0.6, .discount = 0.5}); }));
     }
 
+    // ---- Marche aléatoire comme variable : la valeur d'indice k ne dépend que de ω et de k ------
+    {
+        wsl::random::engines::xoshiro256pp g(73);
+        wsl::probability::variable const S{wr::random_walk(wr::rademacher({.p = 0.6}))};
+        auto const w = wsl::probability::outcome(g);
+        auto const a = S(w), b = S(w);
+        auto const late = b[50];                                             // lu dans un autre ordre
+        assert(a[50] == late && a[10] == b[10] && a[0] == 0);
+        for (std::size_t k = 1; k <= 50; ++k)
+            assert(a[k] - a[k - 1] == 1 || a[k] - a[k - 1] == -1);
+    }
     // ---- Empreintes ----------------------------------------------------------------
     bool ok = true;
     {
         wr::xoshiro256pp x(42);
         wr::categorical const C({.p = {0.1, 0.25, 0.3, 0.05, 0.3}});
         wr::markov_chain const M({.transition = {{0.5, 0.3, 0.2}, {0.1, 0.8, 0.1}, {0.25, 0.25, 0.5}}, .start = 0});
-        auto const take = [&](fnv1a& h, auto const& process, std::size_t n) { for (auto v : wr::trajectory(process, x) | std::views::take(n)) h.add(static_cast<std::uint64_t>(v)); };
+        auto const take = [&](fnv1a& h, auto const& process, std::size_t n) { for (auto v : wsl::probability::detail::trajectory(process, x) | std::views::take(n)) h.add(static_cast<std::uint64_t>(v)); };
         ok &= check("categorical", fingerprint([&](fnv1a& h) { h.add(wr::native(C, x)); }), 0x75204fe3d6fc7447);
         ok &= check("random_walk", fingerprint([&](fnv1a& h) { take(h, wr::random_walk(wr::rademacher({.p = 0.6})), 20); }, 1 << 9), 0xe141a7ef8f3eb38a);
         ok &= check("markov_chain", fingerprint([&](fnv1a& h) { take(h, M, 20); }, 1 << 9), 0xbd7b75b6f3dea6a4);

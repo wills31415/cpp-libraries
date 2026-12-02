@@ -378,9 +378,11 @@ namespace wsl::probability
         {
             if (t.id != u.id)
             {
-                if (t.stream == u.stream && t.time >= 0 && u.time >= 0)
+                if (t.stream != u.stream)
+                    return 0;                                               // facteurs distincts : indépendantes
+                if (t.time >= 0 && u.time >= 0)
                     return t.kernel * (t.time < u.time ? t.time : u.time);
-                return 0;
+                return std::numeric_limits<double>::quiet_NaN();            // même facteur, noyau inconnu
             }
             if (t.component == scalar_term)
                 return t.variance;

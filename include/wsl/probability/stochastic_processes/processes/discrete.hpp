@@ -10,7 +10,7 @@
 //   wsl::probability::stochastic_processes::processes::markov_chain C({.transition = {{0.9, 0.1}, {0.5, 0.5}}, .start = 0});
 //   wsl::probability::stochastic_processes::processes::polya_urn U({.balls = {1, 2}, .added = 1});
 //   wsl::probability::stochastic_processes::processes::chinese_restaurant R({.theta = 1.5});
-//   for (auto x : wsl::probability::trajectory(C, g) | std::views::take(100)) …
+//   wsl::probability::variable X{C};  X(w)[k] : l'état d'indice k de la trajectoire de l'issue w
 //   C.at(5); C.stationary(); wsl::probability::detail::sample(C.steps(100), g); wsl::probability::pmf(C.steps(3), {0, 0, 1, 1});
 //   U.at(10);  R.at(100);                                                  // lois marginales
 //
@@ -220,6 +220,16 @@ namespace wsl::probability::stochastic_processes::processes
             }
         };
         constexpr walker_type walker() const { return {step_, start_}; }
+
+        // Un processus est une variable (décision 73) : proba::variable X{P} ; X(w) sa trajectoire
+        // dans l'issue (sequential_path : X(w)[k], count(t), at_time(t), convention càdlàg).
+        using value_type = sequential_path<walker_type>;
+        static constexpr exactness sampling = exactness::exact;
+        template <class G>
+        value_type sample(G& g) const
+        {
+            return value_type(walker(), wsl::probability::detail::real_draws::stream_state(g));
+        }
         constexpr detail::finite_path<random_walk> steps(std::size_t n) const { return {*this, n}; }
 
         // Σ log P(pas = x_{k+1} − x_k), x₀ = start.
@@ -343,6 +353,16 @@ namespace wsl::probability::stochastic_processes::processes
             constexpr std::size_t next(G& g) { return x = static_cast<std::size_t>(detail::native_sample(chain->rows_[x], g)); }
         };
         constexpr walker_type walker() const { return {this}; }
+
+        // Un processus est une variable (décision 73) : proba::variable X{P} ; X(w) sa trajectoire
+        // dans l'issue (sequential_path : X(w)[k], count(t), at_time(t), convention càdlàg).
+        using value_type = sequential_path<walker_type>;
+        static constexpr exactness sampling = exactness::exact;
+        template <class G>
+        value_type sample(G& g) const
+        {
+            return value_type(walker(), wsl::probability::detail::real_draws::stream_state(g));
+        }
         constexpr detail::finite_path<markov_chain> steps(std::size_t n) const { return {*this, n}; }
 
         // log π₀(x₀) + Σ log P(x_k, x_{k+1})
@@ -647,6 +667,16 @@ namespace wsl::probability::stochastic_processes::processes
             r.step = detail::integer_at(added_, exponent_);
             return r;
         }
+
+        // Un processus est une variable (décision 73) : proba::variable X{P} ; X(w) sa trajectoire
+        // dans l'issue (sequential_path : X(w)[k], count(t), at_time(t), convention càdlàg).
+        using value_type = sequential_path<walker_type>;
+        static constexpr exactness sampling = exactness::exact;
+        template <class G>
+        value_type sample(G& g) const
+        {
+            return value_type(walker(), wsl::probability::detail::real_draws::stream_state(g));
+        }
         constexpr detail::finite_path<polya_urn> steps(std::size_t n) const { return {*this, n}; }
 
         // Π_k (b_{c_k} + a m_k)/(B + a k), m_k le nombre de c_k déjà tirés.
@@ -898,6 +928,16 @@ namespace wsl::probability::stochastic_processes::processes
             constexpr std::size_t next(G& g) { return r.seat(g); }
         };
         constexpr walker_type walker() const { return {detail::restaurant_state{theta_, d_, {}, {}, 0, {}, {}, {}, {}}}; }
+
+        // Un processus est une variable (décision 73) : proba::variable X{P} ; X(w) sa trajectoire
+        // dans l'issue (sequential_path : X(w)[k], count(t), at_time(t), convention càdlàg).
+        using value_type = sequential_path<walker_type>;
+        static constexpr exactness sampling = exactness::exact;
+        template <class G>
+        value_type sample(G& g) const
+        {
+            return value_type(walker(), wsl::probability::detail::real_draws::stream_state(g));
+        }
 
     private:
         double theta_, d_;

@@ -169,7 +169,7 @@ int main()
                 times.push_back(0.25 * double(i));
             auto const grid = wr::native(B.on_grid(times), a);
             std::vector<double> lazy;
-            for (auto [t, v] : wr::trajectory(B, b, {.step = 0.25}) | std::views::take(k))
+            for (auto [t, v] : wsl::probability::detail::trajectory(B, b, {.step = 0.25}) | std::views::take(k))
                 lazy.push_back(v);
             assert(grid == lazy && a() == b());
         }
@@ -187,7 +187,7 @@ int main()
         for (int i = 0; i < n; ++i)
         {
             double last = 0;
-            for (auto [t, v] : wr::trajectory(B, g, {.step = 0.5}) | std::views::take(3))
+            for (auto [t, v] : wsl::probability::detail::trajectory(B, g, {.step = 0.5}) | std::views::take(3))
                 last = v;
             fast.push_back(last);
         }
@@ -217,7 +217,7 @@ int main()
         assert(ks_against(o1, O.at(0.4)) < 1.95 && ks_against(o5, O.at(5.0)) < 1.95 && ks_against(o5, O.stationary()) < 1.95);
         std::vector<double> lazy;
         wr::xoshiro256pp a(3), b(3);
-        for (auto [t, v] : wr::trajectory(O, a, {.step = 0.5}) | std::views::take(4))
+        for (auto [t, v] : wsl::probability::detail::trajectory(O, a, {.step = 0.5}) | std::views::take(4))
             lazy.push_back(v);
         assert(lazy == wr::native(O.on_grid({0.0, 0.5, 1.0, 1.5}), b));
         assert(throws_domain_error([&] { (void)wr::native(O.on_grid({300.0}), g); }));   // θ t > 350
@@ -254,7 +254,7 @@ int main()
         assert((chi - (classes - 1)) / std::sqrt(2.0 * (classes - 1)) < 4);
         std::vector<double> first;
         for (int i = 0; i < n; ++i)
-            for (double t : wr::trajectory(N, g) | std::views::take(1))
+            for (double t : wsl::probability::detail::trajectory(N, g) | std::views::take(1))
                 first.push_back(t);
         assert(ks_against(first, wr::exponential({.rate = 2.0})) < 1.95);
         wr::inhomogeneous_poisson_process const M([](double t) { return 1 + std::sin(t); }, 2.0);
@@ -268,7 +268,7 @@ int main()
         for (int i = 0; i < 4000; ++i)
         {
             double value = 0;
-            for (auto [t, v] : wr::trajectory(C, g) | std::views::take_while([](auto p) { return p.first <= 3.0; }))
+            for (auto [t, v] : wsl::probability::detail::trajectory(C, g) | std::views::take_while([](auto p) { return p.first <= 3.0; }))
                 value = v;
             s += value;
         }
@@ -284,7 +284,7 @@ int main()
         for (int i = 0; i < n; ++i)
         {
             std::size_t state = 0;
-            for (auto [t, x] : wr::trajectory(Q, g) | std::views::take_while([](auto p) { return p.first <= 1.5; }))
+            for (auto [t, x] : wsl::probability::detail::trajectory(Q, g) | std::views::take_while([](auto p) { return p.first <= 1.5; }))
                 state = x;
             ++counts[state];
         }
@@ -298,7 +298,7 @@ int main()
         assert(chi < 13.8);                                                  // 2 ddl, 0,1 %
         wr::continuous_markov_chain const T({.generator = {{-1, 1}, {0, 0}}, .start = 0});   // absorbant
         std::vector<std::pair<double, std::size_t>> path;
-        for (auto p : wr::trajectory(T, g) | std::views::take(4))
+        for (auto p : wsl::probability::detail::trajectory(T, g) | std::views::take(4))
             path.push_back(p);
         assert(path[1].second == 1 && path[2].first == INFINITY && path[3].second == 1);
         assert(throws_domain_error([] { wr::continuous_markov_chain X({.generator = {{-1, 2}, {1, -1}}, .start = 0}); }));
@@ -329,14 +329,14 @@ int main()
         auto const take = [&](fnv1a& h, auto&& view) { for (auto v : view) { if constexpr (requires { v.first; }) { h.add(bits(double(v.first))); h.add(bits(double(v.second))); } else h.add(bits(double(v))); } };
         wr::brownian_motion const B({.drift = 0.1, .volatility = 1.3});
         wr::ornstein_uhlenbeck const O({.theta = 0.7, .mean = 1.0, .volatility = 0.5, .start = 0.0});
-        ok &= check("brownian", fingerprint([&](fnv1a& h) { take(h, wr::trajectory(B, x, {.step = 0.1}) | std::views::take(20)); }), 0x74f897663e90c36e);
+        ok &= check("brownian", fingerprint([&](fnv1a& h) { take(h, wsl::probability::detail::trajectory(B, x, {.step = 0.1}) | std::views::take(20)); }), 0x74f897663e90c36e);
         ok &= check("bridge", fingerprint([&](fnv1a& h) { for (double v : wr::detail::sample(wr::brownian_bridge({.from = {0, 0}, .to = {1, 1}}).on_grid({0.1, 0.4, 0.9}), x)) h.add(bits(v)); }), 0x637ed1f3e7bb1e29);
-        ok &= check("ornstein_uhlenbeck", fingerprint([&](fnv1a& h) { take(h, wr::trajectory(O, x, {.step = 0.25}) | std::views::take(20)); }), 0xc1712e764addec70);
-        ok &= check("poisson", fingerprint([&](fnv1a& h) { take(h, wr::trajectory(wr::poisson_process({.rate = 3.0}), x) | std::views::take(20)); }), 0x05e3b438010ccb3a);
-        ok &= check("compound_poisson", fingerprint([&](fnv1a& h) { take(h, wr::trajectory(wr::compound_poisson(1.5, wr::laplace({.location = 0.0, .scale = 1.0})), x) | std::views::take(10)); }), 0x20e17e9986f507f7);
+        ok &= check("ornstein_uhlenbeck", fingerprint([&](fnv1a& h) { take(h, wsl::probability::detail::trajectory(O, x, {.step = 0.25}) | std::views::take(20)); }), 0xc1712e764addec70);
+        ok &= check("poisson", fingerprint([&](fnv1a& h) { take(h, wsl::probability::detail::trajectory(wr::poisson_process({.rate = 3.0}), x) | std::views::take(20)); }), 0x05e3b438010ccb3a);
+        ok &= check("compound_poisson", fingerprint([&](fnv1a& h) { take(h, wsl::probability::detail::trajectory(wr::compound_poisson(1.5, wr::laplace({.location = 0.0, .scale = 1.0})), x) | std::views::take(10)); }), 0x20e17e9986f507f7);
         wr::continuous_markov_chain const Q({.generator = {{-1, 1, 0}, {2, -3, 1}, {0, 0.5, -0.5}}, .start = 0});
-        ok &= check("continuous_markov", fingerprint([&](fnv1a& h) { take(h, wr::trajectory(Q, x) | std::views::take(10)); }), 0xa46709f22568617a);
-        ok &= check("real_walk", fingerprint([&](fnv1a& h) { take(h, wr::trajectory(wr::random_walk(wr::uniform({.lower = -1.0, .upper = 2.0})), x) | std::views::take(20)); }), 0x96f2cfeff63723cb);
+        ok &= check("continuous_markov", fingerprint([&](fnv1a& h) { take(h, wsl::probability::detail::trajectory(Q, x) | std::views::take(10)); }), 0xa46709f22568617a);
+        ok &= check("real_walk", fingerprint([&](fnv1a& h) { take(h, wsl::probability::detail::trajectory(wr::random_walk(wr::uniform({.lower = -1.0, .upper = 2.0})), x) | std::views::take(20)); }), 0x96f2cfeff63723cb);
     }
     assert(ok);
     // ---- Sommes paresseuses à √v irrationnel commun (normales données par leur variance) ------
@@ -378,6 +378,35 @@ int main()
         assert(kolmogorov_smirnov(values, [&](double t) { return N5.cdf(t); }) < 1.95);
     }
     std::printf("test_random_continuous : ok\n");
+    // ---- Processus à sauts comme variables : trajectoire de l'issue, convention càdlàg (décision 81)
+    {
+        wsl::random::engines::xoshiro256pp g(81);
+        wsl::probability::variable const N{wr::poisson_process({.rate = 3.0})};
+        auto const w = wsl::probability::outcome(g);
+        auto const path = N(w);
+        double const t3 = path[2], t1 = path[0];                             // dans n'importe quel ordre
+        assert(t1 < path[1] && path[1] < t3 && N(w)[0] == t1 && N(w)[2] == t3);
+        // N(t) = #{k : T_k <= t} : continue à droite, le saut en T_k compris.
+        assert(path.count(0) == 0 && path.count(t1) == 1 && path.count(std::nextafter(t1, 0.0)) == 0 && path.count(t3) == 3);
+        double mean = 0;
+        for (int i = 0; i < 2000; ++i)
+            mean += double(N(g).count(2.0));
+        assert(std::abs(mean / 2000 - 6.0) < 0.3);                          // E N(2) = λ t
+    }
+    // ---- Brownien géométrique, pont, Ornstein–Uhlenbeck comme variables (décision 81) ----------
+    {
+        namespace sp2 = wsl::probability::stochastic_processes;
+        wsl::random::engines::xoshiro256pp g(810);
+        auto const w = wsl::probability::outcome(g);
+        wsl::probability::variable const S{sp2::processes::geometric_brownian_motion({.drift = 0.05, .volatility = 0.2, .start = 100})};
+        wsl::probability::variable const D{sp2::processes::brownian_bridge({.from = {0, 0}, .to = {1, 2}})};
+        wsl::probability::variable const O{sp2::processes::ornstein_uhlenbeck({.theta = 1, .mean = 0, .volatility = 1, .start = 2})};
+        auto const s = S(w);
+        auto const d = D(w);
+        assert(s(0.0) == 100 && s(0.5) > 0 && s(0.5) == S(w)(0.5) && static_cast<double>(s.exact(0.5)) > 0 && static_cast<double>(s.exact(0.0)) == 100);
+        assert(d(0.0) == 0 && d(1.0) == 2 && static_cast<double>(d.exact(1.0)) == 2 && d(0.25) == D(w)(0.25));
+        assert(O(w)(0.0) == 2 && O(w)(0.7) == O(w)(0.7));
+    }
     // ---- Le mouvement brownien comme variable (décisions 73, 79, 80) ----------------------------
     {
         namespace sp = wsl::probability::stochastic_processes;
