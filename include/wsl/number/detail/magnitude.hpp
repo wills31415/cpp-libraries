@@ -1,6 +1,6 @@
 #pragma once
 
-// Grands entiers non signés (valeur absolue de wsl::integer) : addition, soustraction,
+// Grands entiers non signés (valeur absolue de wsl::integer ; conversion exacte des littéraux _q) : addition, soustraction,
 // multiplication, décalages, comparaison, division euclidienne. Mots de 64 bits, poids faible
 // d'abord, sans mot nul de tête. constexpr. Venus des tirages exacts de random (même code, mêmes
 // résultats) ; random::detail::big en est un alias.

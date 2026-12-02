@@ -25,7 +25,11 @@
 function(wsl_generate_relays source_root output_root roots_variable)
     file(GLOB_RECURSE headers CONFIGURE_DEPENDS RELATIVE ${source_root} ${source_root}/wsl/*.hpp)
 
+    # Relais attendus (fichier de sortie et en-tête relayé), d'abord : un relais périmé doit être
+    # effacé avant d'écrire les nouveaux (un ancien relais-fichier wsl/x empêcherait de créer le
+    # dossier wsl/x/ quand x devient un parapluie).
     set(expected "")
+    set(relayed "")
     set(max_depth 0)
     foreach(header IN LISTS headers)
         if(header MATCHES "(^|/)detail/")
@@ -44,11 +48,8 @@ function(wsl_generate_relays source_root output_root roots_variable)
         else()
             set(root notions)
         endif()
-        set(output ${output_root}/${root}/${relay})
-        file(CONFIGURE OUTPUT ${output}
-             CONTENT "// -*- C++ -*-\n// Relais engendré par cmake/relays.cmake : ne pas modifier.\n#pragma once\n#include <${header}>\n"
-             @ONLY)
-        list(APPEND expected ${output})
+        list(APPEND expected ${output_root}/${root}/${relay})
+        list(APPEND relayed ${header})
     endforeach()
 
     # Relais périmés : un en-tête retiré ou déplacé ne doit pas laisser son relais.
@@ -57,6 +58,12 @@ function(wsl_generate_relays source_root output_root roots_variable)
         if(NOT file IN_LIST expected)
             file(REMOVE ${file})
         endif()
+    endforeach()
+
+    foreach(output header IN ZIP_LISTS expected relayed)
+        file(CONFIGURE OUTPUT ${output}
+             CONTENT "// -*- C++ -*-\n// Relais engendré par cmake/relays.cmake : ne pas modifier.\n#pragma once\n#include <${header}>\n"
+             @ONLY)
     endforeach()
 
     set(roots "")

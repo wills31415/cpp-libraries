@@ -18,9 +18,12 @@
 // un entier machine se mêle à tout ; une donnée en double entre par une conversion écrite,
 // vérifiée (wsl::rational(d), décision 69).
 //
+// Constantes exactes et littéral _q : <wsl/number/constant>, inclus ici (décisions 70 et 75).
+//
 // Léger : les domaines n'incluent que cet en-tête (décision 74).
 
 #include <wsl/modes.hpp>
+#include <wsl/number/constant.hpp>
 
 #include <concepts>
 #include <type_traits>
