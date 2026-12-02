@@ -31,6 +31,7 @@
 #include <wsl/numbers/rational.hpp>
 #include <wsl/numbers/real/detail/ball.hpp>
 #include <wsl/numbers/real/detail/functions.hpp>
+#include <wsl/numbers/real/detail/special.hpp>
 
 #include <algorithm>
 #include <array>
@@ -125,7 +126,12 @@ namespace wsl
             logarithm,
             sine,
             cosine,
-            arctangent
+            arctangent,
+            arctangent2,                                    // atan2(a, b)
+            error_function,
+            complementary_error_function,
+            log_gamma,
+            gamma_function
         };
 
         class operation_node final : public node
@@ -163,6 +169,11 @@ namespace wsl
                 case operation::sine: return sin_cos(x, p, false);
                 case operation::cosine: return sin_cos(x, p, true);
                 case operation::arctangent: return reals::atan(x, p);
+                case operation::arctangent2: return reals::atan2(x, b_->evaluate(level), p);
+                case operation::error_function: return reals::erf(x, p);
+                case operation::complementary_error_function: return reals::erfc(x, p);
+                case operation::log_gamma: return reals::lgamma(x, p);
+                case operation::gamma_function: return reals::tgamma(x, p);
                 }
                 return ball::unbounded();
             }
@@ -174,11 +185,21 @@ namespace wsl
         class constant_node final : public node
         {
         public:
-            explicit constant_node(bool is_pi) : is_pi_(is_pi) {}
+            enum class kind
+            {
+                pi,
+                ln2,
+                euler
+            };
+            explicit constant_node(kind k) : kind_(k) {}
 
         private:
-            ball compute(int level) const override { return is_pi_ ? pi(precision_of(level)) : ln2(precision_of(level)); }
-            bool is_pi_;
+            ball compute(int level) const override
+            {
+                int const p = precision_of(level);
+                return kind_ == kind::pi ? pi(p) : kind_ == kind::ln2 ? ln2(p) : euler_gamma(p);
+            }
+            kind kind_;
         };
 
         // Bornes d'une boule, en dyadiques exacts.
@@ -332,6 +353,14 @@ namespace wsl
         friend real cos(real const& x) { return make(detail::reals::operation::cosine, x); }
         friend real tan(real const& x) { return sin(x) / cos(x); }
         friend real atan(real const& x) { return make(detail::reals::operation::arctangent, x); }
+        // L'angle de (x, y) dans ]−π, π] ; atan2(0, 0) : std::domain_error ; y à cheval sur 0 avec
+        // x < 0 (la coupure) : indécidable.
+        friend real atan2(real const& y, real const& x) { return make(detail::reals::operation::arctangent2, y, x); }
+        // Fonctions spéciales (#125) : erf, erfc ; ln Γ et Γ (pôles aux entiers ≤ 0 : std::domain_error).
+        friend real erf(real const& x) { return make(detail::reals::operation::error_function, x); }
+        friend real erfc(real const& x) { return make(detail::reals::operation::complementary_error_function, x); }
+        friend real lgamma(real const& x) { return make(detail::reals::operation::log_gamma, x); }
+        friend real tgamma(real const& x) { return make(detail::reals::operation::gamma_function, x); }
         friend real exp2(real const& x) { return exp(x * ln2()); }
         friend real expm1(real const& x) { return exp(x) - 1; }
         friend real log2(real const& x) { return log(x) / ln2(); }
@@ -342,8 +371,10 @@ namespace wsl
         // ∛x pour x > 0 ou x < 0 (exp(log|x| / 3), signé) ; 0 exactement : indécidable.
         friend real cbrt(real const& x) { return x / abs(x) * exp(log(abs(x)) / 3); }
 
-        static real pi() { return real(std::make_shared<detail::reals::constant_node>(true)); }
-        static real ln2() { return real(std::make_shared<detail::reals::constant_node>(false)); }
+        static real pi() { return constant(detail::reals::constant_node::kind::pi); }
+        static real ln2() { return constant(detail::reals::constant_node::kind::ln2); }
+        // γ d'Euler (Brent et McMillan).
+        static real egamma() { return constant(detail::reals::constant_node::kind::euler); }
 
         // Pour elementary_functions (ef::exp(x) sur un real), sans que les en-têtes se connaissent.
         static real apply(detail::numbers::elementary f, real const& x)
@@ -364,9 +395,14 @@ namespace wsl
             case elementary::atan: return atan(x);
             case elementary::cbrt: return cbrt(x);
             case elementary::sqrt: return sqrt(x);
+            case elementary::erf: return erf(x);
+            case elementary::erfc: return erfc(x);
+            case elementary::lgamma: return lgamma(x);
+            case elementary::tgamma: return tgamma(x);
             }
             return x;
         }
+        static real apply_atan2(real const& y, real const& x) { return atan2(y, x); }
         static real apply_pow(real const& x, real const& y) { return pow(x, y); }
         static real apply_hypot(real const& x, real const& y) { return hypot(x, y); }
 
@@ -417,6 +453,7 @@ namespace wsl
         friend struct detail::reals::inspector;
 
         explicit real(node_ptr n) : node_(std::move(n)) {}
+        static real constant(detail::reals::constant_node::kind k) { return real(std::make_shared<detail::reals::constant_node>(k)); }
 
         static real make(detail::reals::operation op, real const& a, real const& b)
         {
@@ -489,6 +526,42 @@ namespace wsl
                         break;
                 }
                 return best;
+            }
+        };
+    }
+
+    namespace detail::numbers
+    {
+        // Les fonctions spéciales sur un certified (special_functions) : évaluées en arithmétique de
+        // boules sur tout l'encadrement, à 128 bits, puis arrondies vers l'extérieur ; une borne
+        // infinie est remplacée par le plus grand fini (fonctions monotones ou saturées au-delà).
+        template <class F>
+        struct certified_evaluator
+        {
+            static std::pair<F, F> apply(elementary f, F lo, F hi)
+            {
+                namespace dr = reals;
+                constexpr F big_value = std::numeric_limits<F>::max();
+                double const a = lo == -std::numeric_limits<F>::infinity() ? -double(big_value) : double(lo);
+                double const b = hi == std::numeric_limits<F>::infinity() ? double(big_value) : double(hi);
+                dr::dyadic center = dr::add(dr::of_double(a), dr::of_double(b));
+                if (!center.is_zero())
+                    center.e -= 1;
+                dr::ball const x{center, dr::magnitude_up(dr::add(dr::of_double(b), -center))};
+                int const p = 128;
+                dr::ball r;
+                switch (f)
+                {
+                case elementary::erf: r = dr::erf(x, p); break;
+                case elementary::erfc: r = dr::erfc(x, p); break;
+                case elementary::lgamma: r = dr::lgamma(x, p); break;
+                case elementary::tgamma: r = dr::tgamma(x, p); break;
+                default: throw std::logic_error("wsl::certified : fonction non prise en charge");
+                }
+                if (r.radius.infinite)
+                    throw undecidable();
+                auto const [low, high] = dr::bounds(r);
+                return {dr::round_toward<F>(low, false), dr::round_toward<F>(high, true)};
             }
         };
     }
@@ -589,7 +662,7 @@ namespace wsl
                 case constant_id::sqrt2: return sqrt(real(2));
                 case constant_id::sqrt3: return sqrt(real(3));
                 case constant_id::inv_sqrt3: return 1 / sqrt(real(3));
-                case constant_id::egamma: throw std::domain_error("wsl::real : la constante d'Euler γ n'est pas encore disponible");
+                case constant_id::egamma: return real::egamma();
                 case constant_id::phi: return (1 + sqrt(real(5))) / 2;
                 }
                 return {};

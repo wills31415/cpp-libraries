@@ -6,6 +6,16 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
 
 ## [Non publié]
 
+### numbers, special_functions, elementary_functions
+- Nouveauté : fonctions spéciales et `atan2` sur les nombres rigoureux (#125). `wsl::real` :
+  `atan2`, `erf`, `erfc`, `lgamma`, `tgamma` en précision arbitraire (séries à reste majoré,
+  Stirling et nombres de Bernoulli exacts par les nombres tangents, réflexion), lues d'un seul
+  arrondi ; la constante d'Euler (`wsl::real::egamma()`, `egamma_v<wsl::real>` : Brent et McMillan).
+  `sf::erf`… sur `wsl::real`, `wsl::integer`, `wsl::rational` (un réel) et `wsl::certified`
+  (encadrement calculé par `wsl::real`, `<wsl/special_functions/numbers>`) ; `ef::atan2` sur
+  `wsl::real` et `wsl::certified` (coupure et origine : indécidables). `special_functions` dépend de
+  `wsl::number`. Test `numbers.real.special`.
+
 ### numbers
 - Nouveauté : écriture décimale à précision choisie (décision 76 ; #128). `wsl::to_string(x)` et
   `wsl::to_string(x, n)` pour tous les nombres (`int`, `double`, `integer`, `rational`, `certified`,

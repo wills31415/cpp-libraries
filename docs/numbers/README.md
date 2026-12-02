@@ -156,8 +156,9 @@ s * s == 2;                          // wsl::undecided : l'égalité de deux ré
   lecture) ; `wsl::less(x, y, bits)` compare à la précision absolue 2⁻ᵇⁱᵗˢ au plus.
 - **Fonctions élémentaires** en précision arbitraire : `exp`, `exp2`, `expm1`, `log`, `log2`,
   `log10`, `log1p`, `sin`, `cos`, `tan`, `atan`, `cbrt`, `pow` (x > 0), `hypot` (par ADL, ou
-  `ef::exp(x)`) ; constantes `wsl::numbers::pi_v<wsl::real>`, `e`, `ln2`, `sqrt2`, `phi`… (pas encore
-  γ d'Euler). Arithmétique de boules (π par Machin, ln 2 par atanh 1/3, exp par réduction et
+  `ef::exp(x)`), `atan2` ; fonctions spéciales `erf`, `erfc`, `lgamma`, `tgamma` (#125) ;
+  constantes `wsl::numbers::pi_v<wsl::real>`, `e`, `ln2`, `sqrt2`, `phi`, `egamma` (γ d'Euler, par
+  Brent et McMillan ; `wsl::real::egamma()`). Arithmétique de boules (π par Machin, ln 2 par atanh 1/3, exp par réduction et
   Taylor, log par racines et atanh, sin et cos par réduction par π/2, atan par divisions de
   l'argument) : la lecture d'une fonction d'un double est son arrondi correct, la même que
   `ef::exp(x, wsl::exact)`, et `exp(log(7))` se lit exactement 7.

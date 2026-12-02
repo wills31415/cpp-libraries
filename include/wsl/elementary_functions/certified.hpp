@@ -11,7 +11,7 @@
 //   ef::exp(x);  ef::log(x);  ef::sin(x);  ef::pow(x, y);  ef::hypot(x, y);
 //
 // Écrites contre l'interface publique de wsl::certified, sans l'inclure : elles ne coûtent rien à
-// qui ne s'en sert pas (décision 74). Pas encore : atan2 et les fonctions spéciales (#125).
+// qui ne s'en sert pas (décision 74). atan2 : #125.
 
 #include <wsl/elementary_functions/algebraic.hpp>
 #include <wsl/elementary_functions/exponential.hpp>
@@ -213,5 +213,33 @@ namespace wsl::elementary_functions
         if (xl == 0)
             lo = F(0);                                          // x → 0⁺, y > 0
         return detail::certified_functions::bounded<C>(std::max(lo, F(0)), hi);
+    }
+
+    // atan2(y, x) : l'angle de (x, y) dans ]−π, π] (#125). Sur une boîte qui ne contient pas
+    // l'origine et ne coupe pas la demi-droite y = 0, x < 0, l'angle est continu et ses extremums
+    // sont aux coins ; sinon wsl::undecidable (l'origine exacte : std::domain_error).
+    template <detail::certified_functions::certified_number C>
+    constexpr C atan2(C const& y, C const& x)
+    {
+        using F = typename C::value_type;
+        bool const x_zero = x.lower() <= 0 && 0 <= x.upper(), y_zero = y.lower() <= 0 && 0 <= y.upper();
+        if (x_zero && y_zero)
+        {
+            if (x.lower() == x.upper() && y.lower() == y.upper())
+                throw std::domain_error("wsl::elementary_functions::atan2 : atan2(0, 0) n'est pas défini");
+            throw wsl::undecidable();
+        }
+        if (x.lower() < 0 && y.lower() < 0 && y.upper() >= 0)
+            throw wsl::undecidable();                           // la coupure
+        F const xs[2] = {x.lower(), x.upper()}, ys[2] = {y.lower(), y.upper()};
+        F lo = std::numeric_limits<F>::infinity(), hi = -lo;
+        for (F b : ys)
+            for (F a : xs)
+            {
+                F const r = atan2(b, a, wsl::exact);
+                lo = std::min(lo, detail::certified_functions::below(r));
+                hi = std::max(hi, detail::certified_functions::above(r));
+            }
+        return detail::certified_functions::bounded<C>(lo, hi);
     }
 }

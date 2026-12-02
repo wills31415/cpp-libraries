@@ -38,7 +38,8 @@ exacte est entre son prédécesseur et son successeur) : à un ulp au plus de l'
 corrects (`sqrt` : l'encadrement le plus serré). Domaines (décision 76) : entièrement dehors,
 `std::domain_error` ; à cheval sur le bord, `wsl::undecidable` (`log` de [−1, 2], un pôle de `tan`
 peut-être atteint) ; `sin` et `cos` repèrent leurs sommets k π/2 avec π/2 encadré ; `pow` : x > 0,
-ou x = 0 et y > 0. Pas encore : `atan2`, et les fonctions spéciales (#125).
+ou x = 0 et y > 0 ; `atan2` (#125) : extremums aux coins, la coupure (y = 0, x < 0) ou l'origine
+peut-être atteintes, `wsl::undecidable`.
 
 ```cpp
 wsl::certified<double> x(1);

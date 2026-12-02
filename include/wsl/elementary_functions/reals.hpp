@@ -70,6 +70,18 @@ namespace wsl::elementary_functions
     {
         return std::remove_cvref_t<R>::apply_hypot(x, y);
     }
+    // atan2(y, x) : l'angle de (x, y) dans ]−π, π] (#125).
+    template <detail::reals::real_number R>
+    std::remove_cvref_t<R> atan2(R const& y, R const& x)
+    {
+        return std::remove_cvref_t<R>::apply_atan2(y, x);
+    }
+    template <detail::reals::exact_number Q>
+    detail::reals::real_of<Q> atan2(Q const& y, Q const& x)
+    {
+        using R = detail::reals::real_of<Q>;
+        return R::apply_atan2(R(y), R(x));
+    }
     template <detail::reals::exact_number Q>
     detail::reals::real_of<Q> pow(Q const& x, Q const& y)
     {
