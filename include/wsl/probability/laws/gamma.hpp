@@ -136,7 +136,7 @@ namespace wsl::probability::laws
         constexpr detail::exact_rate const& exact_rate() const noexcept { return lambda_; }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<T> support(Mode...) const noexcept { return {T(0), std::numeric_limits<T>::infinity()}; }
+        constexpr sets::interval<T> support(Mode...) const noexcept { return {T(0), std::numeric_limits<T>::infinity()}; }
         template <class... Mode>
             requires mode_set<Mode...>
         constexpr T mean(Mode...) const noexcept { if constexpr (detail::exact_requested_v<Mode...>) return (detail::rational(shape_) / detail::rational(lambda_)).template rounded<T>(); return static_cast<T>(detail::rounded(per_rate(detail::normalized(shape_, 0.0)))); }

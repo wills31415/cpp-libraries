@@ -321,7 +321,7 @@ int main()
         for (int i = 0; i < 100000; ++i)
             hits += wr::native(B, g);
         assert(std::abs(hits / 100000.0 - 0.3) < 0.005);
-        assert((wr::bernoulli({.p = 0}).support() == wr::interval<bool>{false, false}));
+        assert((wr::bernoulli({.p = 0}).support() == wsl::sets::interval<bool>(false, false)));
         assert(wr::bernoulli({.p = 1e-300}).variance() == 1e-300 && wr::bernoulli({.p = 0}).entropy() == 0);
         assert(throws_domain_error([] { wr::bernoulli E({.p = 1.5}); }));
     }
@@ -787,7 +787,7 @@ int main()
             assert(std::abs(wr::cdf(Gs, x) / wr::cdf(N, x) - 1) < 1e-15);
         for (double y : {0.1, 1.0, 30.0})
             assert(std::abs(wr::pdf(Lv, y) / (0.3989422804014327 * std::pow(y, -1.5) * std::exp(-0.5 / y)) - 1) < 1e-14);
-        assert(wr::cdf(Lv, -1.0) == 0 && wr::pdf(Lv, 0.0) == 0 && Lv.support().lower == 0);
+        assert(wr::cdf(Lv, -1.0) == 0 && wr::pdf(Lv, 0.0) == 0 && Lv.support().lower() == 0);
         assert(throws_domain_error([] { wr::stable X({.alpha = 2.5}); }) && throws_domain_error([] { wr::stable X({.alpha = 1.0, .beta = 1.5}); }));
     }
 

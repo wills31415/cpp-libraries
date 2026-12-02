@@ -75,7 +75,7 @@ namespace wsl::probability::stochastic_processes::processes
         constexpr double p() const noexcept { return p_; }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<std::int64_t> support(Mode...) const noexcept { return {-1, 1}; }
+        constexpr sets::interval<std::int64_t> support(Mode...) const noexcept { return {-1, 1}; }
         template <class... Mode>
             requires approximate_allowed<Mode...>
         constexpr double mean(Mode...) const noexcept { return detail::sd::unfused_mul(2.0, p_) - 1; }

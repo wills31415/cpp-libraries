@@ -70,7 +70,7 @@ namespace wsl::probability::laws
         constexpr double scale() const noexcept { return sigma_; }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<I> support(Mode...) const noexcept { return {std::numeric_limits<I>::min(), std::numeric_limits<I>::max()}; }
+        constexpr sets::interval<I> support(Mode...) const noexcept { return {std::numeric_limits<I>::min(), std::numeric_limits<I>::max()}; }
         template <class... Mode>
             requires approximate_allowed<Mode...>
         constexpr double mean(Mode...) const noexcept { return mean_; }

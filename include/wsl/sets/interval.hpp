@@ -24,11 +24,14 @@
 #include <concepts>
 #include <format>
 #include <limits>
+#include <ranges>
+#include <tuple>
 #include <ostream>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
 #include <utility>
+#include <cstddef>
 
 namespace wsl::sets
 {
@@ -46,14 +49,82 @@ namespace wsl::sets
 
     namespace detail
     {
-        // L'ordre de T : a ≤ b, et pour un ordre total, le plus petit et le plus grand (spécialiser
-        // lattice<T> pour un ordre partiel : matrices, coefficient par coefficient).
+        // L'ordre de T : a ≤ b ; meet (le plus grand minorant) et join (le plus petit majorant).
+        // Ordre de T s'il en a un (<=) ; sinon l'ordre produit, coordonnée par coordonnée : ℂ ≅ ℝ²
+        // (partie réelle, partie imaginaire), tableaux et vecteurs, n-uplets. Spécialiser lattice<T>
+        // pour un autre ordre (matrices : coefficient par coefficient).
+        template <class T>
+        struct lattice;
+
+        template <class T>
+        constexpr bool less_equal(T const& a, T const& b)
+        {
+            return lattice<T>::less_equal(a, b);
+        }
+
+        template <class T>
+        concept complex_like = requires(T const& z) {
+            z.real();
+            z.imag();
+            T(z.real(), z.imag());
+        } && !std::is_arithmetic_v<T>;
+
+        template <class T>
+        concept tuple_like = requires { std::tuple_size<T>::value; } && !std::ranges::range<T>;
+
         template <class T>
         struct lattice
         {
-            static constexpr bool less_equal(T const& a, T const& b) { return static_cast<bool>(a <= b); }
-            static constexpr T meet(T const& a, T const& b) { return less_equal(a, b) ? a : b; }
-            static constexpr T join(T const& a, T const& b) { return less_equal(a, b) ? b : a; }
+            static constexpr bool less_equal(T const& a, T const& b)
+            {
+                if constexpr (complex_like<T>)
+                    return detail::less_equal(a.real(), b.real()) && detail::less_equal(a.imag(), b.imag());
+                else if constexpr (tuple_like<T>)
+                    return [&]<std::size_t... k>(std::index_sequence<k...>) {
+                        return (detail::less_equal(std::get<k>(a), std::get<k>(b)) && ...);
+                    }(std::make_index_sequence<std::tuple_size_v<T>>{});
+                else if constexpr (std::ranges::range<T>)
+                {
+                    // Tableaux (std::array, std::vector) : leur <= est lexicographique, pas l'ordre produit.
+                    auto j = std::ranges::begin(b);
+                    for (auto const& x : a)
+                        if (!detail::less_equal(x, *j++))
+                            return false;
+                    return true;
+                }
+                else
+                    return static_cast<bool>(a <= b);
+            }
+            static constexpr T meet(T const& a, T const& b) { return combine(a, b, false); }
+            static constexpr T join(T const& a, T const& b) { return combine(a, b, true); }
+
+        private:
+            static constexpr T combine(T const& a, T const& b, bool upper)
+            {
+                if constexpr (complex_like<T>)
+                    return T(lattice<decltype(a.real())>::combine_value(a.real(), b.real(), upper),
+                             lattice<decltype(a.imag())>::combine_value(a.imag(), b.imag(), upper));
+                else if constexpr (tuple_like<T>)
+                    return [&]<std::size_t... k>(std::index_sequence<k...>) {
+                        return T{lattice<std::tuple_element_t<k, T>>::combine_value(std::get<k>(a), std::get<k>(b), upper)...};
+                    }(std::make_index_sequence<std::tuple_size_v<T>>{});
+                else if constexpr (std::ranges::range<T>)
+                {
+                    T r = a;
+                    auto j = std::ranges::begin(b);
+                    for (auto& x : r)
+                    {
+                        x = lattice<std::remove_cvref_t<decltype(x)>>::combine_value(x, *j, upper);
+                        ++j;
+                    }
+                    return r;
+                }
+                else
+                    return less_equal(a, b) == upper ? b : a;
+            }
+
+        public:
+            static constexpr T combine_value(T const& a, T const& b, bool upper) { return combine(a, b, upper); }
         };
 
         // Un ensemble discret, où une borne ouverte se ferme sur le voisin : ℤ, {faux, vrai}.
@@ -119,7 +190,7 @@ namespace wsl::sets
     template <class T>
     class interval
     {
-        using order = detail::lattice<T>;
+        using order = detail::lattice<T>;   // less_equal, meet, join
 
     public:
         using value_type = T;

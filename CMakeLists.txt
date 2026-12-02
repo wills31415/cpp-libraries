@@ -184,9 +184,9 @@ wsl_add_library(permutation  STANDARD 23)
 wsl_add_library(random                    STANDARD 23
                 DEPENDS modes floating_point_arithmetic elementary_functions special_functions permutation number)
 wsl_add_library(measure_theory            STANDARD 23
-                DEPENDS modes random floating_point_arithmetic elementary_functions special_functions)
+                DEPENDS modes random floating_point_arithmetic elementary_functions special_functions sets)
 wsl_add_library(probability               STANDARD 23
-                DEPENDS modes random measure_theory floating_point_arithmetic elementary_functions special_functions permutation)
+                DEPENDS modes random measure_theory floating_point_arithmetic elementary_functions special_functions permutation sets)
 wsl_add_library(probability::stochastic_processes STANDARD 23 DEPENDS modes probability)
 wsl_add_library(mdarray                   STANDARD 23
                 DEPENDS modes floating_point_arithmetic elementary_functions special_functions)

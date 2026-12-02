@@ -131,7 +131,7 @@ namespace
         for (double q : {0.25, 1e-5, 1e-30, 1e-200})
         {
             double const x = wr::cquantile(X, q);
-            if (std::isfinite(x) && x != X.support().lower && x != X.support().upper && !close(double(wr::ccdf(X, x)), q, tolerance))
+            if (std::isfinite(x) && x != X.support().lower() && x != X.support().upper() && !close(double(wr::ccdf(X, x)), q, tolerance))
             {
                 std::printf("wr::cquantile(%g) = %a, ccdf = %.17g\n", q, x, double(wr::ccdf(X, x)));
                 assert(false);
@@ -214,7 +214,7 @@ int main()
         assert(std::abs(L2.median() - 2) < 4e-16 && close(wr::cdf(L2, 3.0), wr::cdf(wr::lognormal({.log_mean = std::log(2.0), .log_stddev = 0.5}), 3.0), 1e-15));
         // aX, a < 0 ou b ≠ 0 : composition.
         auto const S = meas::pushforward(wr::exponential({.rate = 1.0}), meas::affine({.scale = -2, .shift = 1}));              // support (−∞, 1]
-        assert(S.support().lower == -INFINITY && S.support().upper == 1 && wr::cdf(S, 1.0) == 1 && wr::cdf(S, -1.0) == wr::ccdf(wr::exponential({.rate = 1.0}), 1.0));
+        assert(S.support().lower() == -INFINITY && S.support().upper() == 1 && wr::cdf(S, 1.0) == 1 && wr::cdf(S, -1.0) == wr::ccdf(wr::exponential({.rate = 1.0}), 1.0));
         assert(wr::quantile(S, 0.25) == 1 - 2 * wr::cquantile(wr::exponential({.rate = 1.0}), 0.25));
         assert(throws_domain_error([] { (void)meas::pushforward(wr::normal({.mean = 0.0, .stddev = 1.0}), meas::affine({.scale = 0})); }));
         assert(throws_domain_error([] { (void)meas::pushforward(wr::student_t({.degrees_of_freedom = 3.0}), meas::affine({.scale = 1, .shift = INFINITY})); }));
@@ -234,7 +234,7 @@ int main()
             assert(wr::quantile(Z, p) == 5 - 2 * wr::cquantile(T, p) && wr::cquantile(Z, p) == 5 - 2 * wr::quantile(T, p));
         assert(kolmogorov_smirnov(Z, g) < 1.95);
         auto const B = meas::pushforward(wr::beta({.alpha = 2.0, .beta = 3.0}), meas::affine({.scale = 10, .shift = -4}));
-        assert(B.support().lower == -4 && B.support().upper == 6 && std::abs(B.mean() - 0) < 1e-15 && B.skewness() == wr::beta({.alpha = 2.0, .beta = 3.0}).skewness());
+        assert(B.support().lower() == -4 && B.support().upper() == 6 && std::abs(B.mean() - 0) < 1e-15 && B.skewness() == wr::beta({.alpha = 2.0, .beta = 3.0}).skewness());
         assert(kolmogorov_smirnov(B, g) < 1.95);
         auto const N = meas::pushforward(wr::gamma({.rate = 1.0, .shape = 3.0}), meas::affine({.scale = -1}));
         assert(N.skewness() == -wr::gamma({.rate = 1.0, .shape = 3.0}).skewness() && kolmogorov_smirnov(N, g) < 1.95);
@@ -247,7 +247,7 @@ int main()
     {
         wr::normal const N({.mean = 0.0, .stddev = 1.0});
         auto const T = wr::truncate(N, {.lower = 10.0});                     // queue droite : par la survie
-        assert(T.mass() == wr::ccdf(N, 10.0) && T.support().lower == 10 && wr::cdf(T, 9.0) == 0 && wr::pdf(T, 9.0) == 0);
+        assert(T.mass() == wr::ccdf(N, 10.0) && T.support().lower() == 10 && wr::cdf(T, 9.0) == 0 && wr::pdf(T, 9.0) == 0);
         assert(close(wr::pdf(T, 10.0), wr::pdf(N, 10.0) / wr::ccdf(N, 10.0), 1e-15) && close(wr::ccdf(T, 10.5), wr::ccdf(N, 10.5) / wr::ccdf(N, 10.0), 1e-13));
         // Aller-retour à 10⁻¹⁵ près en absolu : près d'une borne, (S(a) − S(x))/m se compense.
         for (double p : {1e-8, 0.3, 0.5, 0.999})
@@ -262,7 +262,7 @@ int main()
         assert(close(G.mass(), wr::cdf(wr::gamma({.rate = 1.0, .shape = 2.0}), 3.0) - wr::cdf(wr::gamma({.rate = 1.0, .shape = 2.0}), 1.0), 1e-15));
         assert(kolmogorov_smirnov(G, g) < 1.95 && close(wr::cdf(G, G.median()), 0.5, 1e-14));
         auto const L = wr::truncate(wr::cauchy({.location = 0.0, .scale = 1.0}), {.upper = -1e3});   // queue gauche
-        assert(kolmogorov_smirnov(L, g) < 1.95 && L.support().upper == -1e3);
+        assert(kolmogorov_smirnov(L, g) < 1.95 && L.support().upper() == -1e3);
         auto const Z = wr::truncate(meas::pushforward(wr::student_t({.degrees_of_freedom = 2.0}), meas::affine({.scale = 2.0, .shift = 1})), {.lower = -1.0, .upper = 0.5});   // tronquer une image
         assert(kolmogorov_smirnov(Z, g) < 1.95);
         assert(throws_domain_error([&] { (void)wr::truncate(N, {.lower = 40.0, .upper = 50.0}); }));   // masse sous les sous-normaux
@@ -286,7 +286,7 @@ int main()
         for (double p : {1e-9, 0.1, 0.5, 0.9, 1 - 1e-9})
             assert(close(wr::cdf(M, wr::quantile(M, p)), p, 1e-13) && close(wr::ccdf(M, wr::cquantile(M, 1 - p)), 1 - p, 1e-13));
         assert(close(wr::ccdf(M, wr::cquantile(M, 1e-30)), 1e-30, 1e-12));
-        assert(M.support().lower == -INFINITY && M.support().upper == INFINITY);
+        assert(M.support().lower() == -INFINITY && M.support().upper() == INFINITY);
         assert(kolmogorov_smirnov(M, g) < 1.95);
         // Une composante : la loi elle-même.
         auto const one = wr::mixture(meas::weighted(0.7, B));
@@ -388,7 +388,7 @@ int main()
         }
         assert(close(wr::ccdf(PB, 80), wr::ccdf(P, 60) * 0 + wr::ccdf(PB, 80), 0) && wr::ccdf(PB, 80) > 0 && wr::ccdf(PB, 80) < 1e-30);   // queue lointaine, sans 1 − cdf
         auto const GU = meas::convolution(wr::geometric({.p = 0.2}), wr::discrete_uniform({.lower = -3, .upper = 3}));        // supports négatifs
-        assert(GU.support().lower == -3 && close(wr::cdf(GU, 0), [&] { double s = 0; for (int j = -3; j <= 3; ++j) s += wr::cdf(wr::geometric({.p = 0.2}), -j) / 7; return s; }(), 1e-14));
+        assert(GU.support().lower() == -3 && close(wr::cdf(GU, 0), [&] { double s = 0; for (int j = -3; j <= 3; ++j) s += wr::cdf(wr::geometric({.p = 0.2}), -j) / 7; return s; }(), 1e-14));
     }
 
     // ---- Loi jointe et image par une fonction ----------------------------------------
@@ -412,7 +412,7 @@ int main()
         wr::lognormal const LN({.log_mean = 0.0, .log_stddev = 1.0});
         for (double t : {0.1, 1.0, 2.0, 30.0})
             assert(close(wr::cdf(L, t), wr::cdf(LN, t), 1e-15) && close(wr::pdf(L, t), wr::pdf(LN, t), 1e-15) && close(wr::log_pdf(L, t), wr::log_pdf(LN, t), 1e-14));
-        assert(close(wr::quantile(L, 0.9), wr::quantile(LN, 0.9), 1e-15) && L.median() == 1 && L.support().lower == 0 && kolmogorov_smirnov(L, g) < 1.95);
+        assert(close(wr::quantile(L, 0.9), wr::quantile(LN, 0.9), 1e-15) && L.median() == 1 && L.support().lower() == 0 && kolmogorov_smirnov(L, g) < 1.95);
         auto const I = meas::pushforward(wr::gamma({.rate = 2.0, .shape = 3.0}), meas::decreasing([](double t) { return 1 / t; }, [](double t) { return 1 / t; }, [](double t) { return -1 / (t * t); }));
         assert(close(wr::cdf(I, 1.0), wr::ccdf(wr::gamma({.rate = 2.0, .shape = 3.0}), 1.0), 1e-15) && close(wr::quantile(I, 0.25), 1 / wr::cquantile(wr::gamma({.rate = 2.0, .shape = 3.0}), 0.25), 1e-15));
         assert(kolmogorov_smirnov(I, g) < 1.95 && wr::pdf(I, -1.0) == 0);

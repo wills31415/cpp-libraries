@@ -371,7 +371,7 @@ int main()
             wr::von_mises const V({.location = 1.0, .concentration = kappa});
             // Répartition par intégration (trapèzes, 2^16 pas) de la densité.
             int const steps = 1 << 16;
-            double const lo = V.support().lower, h = (V.support().upper - lo) / steps;
+            double const lo = V.support().lower(), h = (V.support().upper() - lo) / steps;
             std::vector<double> F(steps + 1, 0.0);
             for (int i = 1; i <= steps; ++i)
                 F[i] = F[i - 1] + h * (wr::pdf(V, lo + (i - 1) * h) + wr::pdf(V, lo + i * h)) / 2;
@@ -381,7 +381,7 @@ int main()
             for (int i = 0; i < n; ++i)
             {
                 double const x = V(g);
-                assert(x >= V.support().lower - 1e-15 && x <= V.support().upper + 1e-15);
+                assert(x >= V.support().lower() - 1e-15 && x <= V.support().upper() + 1e-15);
                 v.push_back(x);
                 c += std::cos(x - 1);
             }
@@ -472,7 +472,7 @@ int main()
         wr::multivariate_normal<double, 2> const N({.mean = {0.0, 1.0}, .covariance = {{2.0, 0.5}, {0.5, 3.0}}});
         assert(N.variance()[0] == 2 && N.variance()[1] == 3);
         auto const box = wr::goe<double, 2>().support();
-        assert((box.lower[0, 1] < 0 && box.upper[1, 0] > 0));
+        assert((box.lower()[0, 1] < 0 && box.upper()[1, 0] > 0));
     }
     assert(ok);
     std::printf("test_random_multivariate : ok\n");

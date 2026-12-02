@@ -180,7 +180,7 @@ namespace wsl::probability::laws
         constexpr double exponent() const noexcept { return s_; }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<I> support(Mode...) const noexcept { return {I(1), n_}; }
+        constexpr sets::interval<I> support(Mode...) const noexcept { return {I(1), n_}; }
         template <class... Mode>
             requires approximate_allowed<Mode...>
         constexpr I mode(Mode...) const noexcept { return 1; }

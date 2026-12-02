@@ -40,7 +40,7 @@ namespace wsl::probability::laws
         constexpr T degrees_of_freedom() const noexcept { return k_; }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<T> support(Mode...) const noexcept { return g_.support(); }
+        constexpr sets::interval<T> support(Mode...) const noexcept { return g_.support(); }
         template <class... Mode>
             requires mode_set<Mode...>
         constexpr T mean(Mode...) const noexcept { return k_; }

@@ -45,7 +45,8 @@ namespace wsl::probability
         {
             if (!(lower < upper))
                 throw std::domain_error("wsl::probability::truncate : il faut lower < upper");
-            auto const [lo, up] = law_.support();
+            auto const S = law_.support();
+            auto const lo = S.lower(), up = S.upper();
             low_ = lower > lo ? lower : lo;
             high_ = upper < up ? upper : up;
             fa_ = wsl::probability::cdf(law_, low_);
@@ -68,7 +69,7 @@ namespace wsl::probability
         constexpr double mass() const noexcept { return mass_; }               // P(a <= X <= b)
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<value_type> support(Mode...) const noexcept { return {low_, high_}; }
+        constexpr sets::interval<value_type> support(Mode...) const noexcept { return {low_, high_}; }
 
         template <class... Mode>
             requires approximate_allowed<Mode...>

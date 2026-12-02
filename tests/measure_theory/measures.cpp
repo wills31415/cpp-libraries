@@ -97,7 +97,7 @@ namespace
         assert(std::abs(meas::density(X, p) / naive - 1) < 1e-15 && same(proba::pdf(X, p), meas::density(X, p)));
         assert(std::abs(meas::log_density(X, p) - (N.log_pdf(0.5) + N.log_pdf(-1.0) + N.log_pdf(3.0))) < 1e-14);
         assert(std::abs(X.cdf(p) / (N.cdf(0.5) * N.cdf(-1.0) * N.cdf(3.0)) - 1) < 1e-15);
-        assert(X.mean() == (std::array<double, 3>{1, 1, 1}) && X.variance()[2] == 4 && X.support().lower[0] == -std::numeric_limits<double>::infinity());
+        assert(X.mean() == (std::array<double, 3>{1, 1, 1}) && X.variance()[2] == 4 && X.support().lower()[0] == -std::numeric_limits<double>::infinity());
         assert(same(X.entropy(), 3 * N.entropy()));
         // Produits intermédiaires hors des flottants (4·10¹⁵⁹ × 4·10¹⁵⁹ × 10⁻³⁰⁰), résultat normal :
         // un seul arrondi, à l'échelle.
@@ -141,7 +141,7 @@ namespace
         assert(std::abs(meas::log_density(J, {0.5, 2}) - (N.log_pdf(0.5) + P.log_pmf(2))) < 1e-14);
         assert(std::abs(K.cdf({0.0, 1.0}) / (0.5 * E.cdf(1.0)) - 1) < 1e-15 && K.mean()[1] == 0.5 && std::get<1>(J.mean()) == 3);
         assert(K.pdf({0.5, -1.0}) == 0 && K.log_pdf({0.5, -1.0}) == -std::numeric_limits<double>::infinity());
-        assert(std::abs(K.entropy() - (N.entropy() + E.entropy())) < 1e-15 && K.support().lower[1] == 0);
+        assert(std::abs(K.entropy() - (N.entropy() + E.entropy())) < 1e-15 && K.support().lower()[1] == 0);
 
         wsl::random::engines::xoshiro256pp g(39), h(39);
         auto const [x, k] = J(g);
@@ -231,7 +231,7 @@ namespace
         wsl::random::engines::xoshiro256pp g(3), h(3);
         assert(D(g) == 2.0 && D(g, wsl::exact) == 2.0 && g == h);                 // aucun mot consommé
         assert(D.pmf(2.0) == 1 && D.pmf(1.0) == 0 && D.cdf(1.9) == 0 && D.cdf(2.0) == 1 && D.ccdf(2.0) == 0);
-        assert(D.quantile(0.3) == 2.0 && D.mean() == 2.0 && D.variance() == 0 && D.support().lower == 2.0 && proba::has_support<laws::dirac<>>);
+        assert(D.quantile(0.3) == 2.0 && D.mean() == 2.0 && D.variance() == 0 && D.support().lower() == 2.0 && proba::has_support<laws::dirac<>>);
         // Loi gonflée en zéro : 0,3 δ₀ + 0,7 Γ ; référence δ₀ + λ (décision 56).
         laws::gamma const G({.rate = 1.0, .shape = 2.0});
         auto const Z = proba::mixture(meas::weighted(0.3, laws::dirac<>({.point = 0.0})), meas::weighted(0.7, G));

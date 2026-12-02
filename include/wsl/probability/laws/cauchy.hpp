@@ -86,7 +86,7 @@ namespace wsl::probability::laws
         constexpr T scale() const noexcept { return gamma_; }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<T> support(Mode...) const noexcept
+        constexpr sets::interval<T> support(Mode...) const noexcept
         {
             return {-std::numeric_limits<T>::infinity(), std::numeric_limits<T>::infinity()};
         }

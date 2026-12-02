@@ -18,6 +18,7 @@
 // wsl::probability, par l'extension de son domaine.
 
 #include <wsl/measure_theory/detail/construction.hpp>
+#include <wsl/sets/interval.hpp>
 #include <wsl/measure_theory/measure.hpp>
 #include <wsl/measure_theory/tensor_power.hpp>
 #include <wsl/modes.hpp>
@@ -98,10 +99,10 @@ namespace wsl::measure_theory
         // Le pavé des supports (intervalle du modèle de la première composante).
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr auto support(Mode...) const requires(requires(M const& m) { m.support().lower; m.support().upper; } && ...)
+        constexpr auto support(Mode...) const requires(requires(M const& m) { m.support().lower(); m.support().upper(); } && ...)
         {
-            using I = detail::rebind_interval_t<std::remove_cvref_t<decltype(std::get<0>(ms_).support())>, value_type>;
-            return std::apply([](auto const&... m) { return I{value_type{m.support().lower...}, value_type{m.support().upper...}}; }, ms_);
+            using I = sets::interval<value_type>;
+            return std::apply([](auto const&... m) { return I(value_type{m.support().lower()...}, value_type{m.support().upper()...}); }, ms_);
         }
 
         friend constexpr bool operator==(product_measure const&, product_measure const&) = default;

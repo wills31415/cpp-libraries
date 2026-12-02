@@ -137,7 +137,7 @@ namespace wsl::probability::laws
         constexpr bool has_double_stddev() const noexcept { return sd_ != 0; }   // σ = √v est un T
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<T> support(Mode...) const noexcept
+        constexpr sets::interval<T> support(Mode...) const noexcept
         {
             return {-std::numeric_limits<T>::infinity(), std::numeric_limits<T>::infinity()};
         }

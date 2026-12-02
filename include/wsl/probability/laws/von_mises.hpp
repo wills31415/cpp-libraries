@@ -163,7 +163,7 @@ namespace wsl::probability::laws
         constexpr T concentration() const noexcept { return kappa_; }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<T> support(Mode...) const noexcept
+        constexpr sets::interval<T> support(Mode...) const noexcept
         {
             return {static_cast<T>(double(mu_) - detail::pi_hi), static_cast<T>(double(mu_) + detail::pi_hi)};
         }
@@ -438,7 +438,7 @@ namespace wsl::probability::laws
         constexpr T concentration() const noexcept { return kappa_; }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<value_type> support(Mode...) const noexcept
+        constexpr sets::interval<value_type> support(Mode...) const noexcept
         {
             return {detail::make_vector<T, N>(dimension(), T(-1)), detail::make_vector<T, N>(dimension(), T(1))};
         }

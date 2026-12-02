@@ -27,6 +27,7 @@
 
 
 #include <wsl/measure_theory/detail/construction.hpp>
+#include <wsl/sets/interval.hpp>
 #include <wsl/measure_theory/detail/points.hpp>
 #include <wsl/measure_theory/measure.hpp>
 #include <wsl/measure_theory/reference_measures.hpp>
@@ -113,7 +114,7 @@ namespace wsl::measure_theory
 
     private:
         template <class M>
-        static constexpr bool has_support = requires(M const& m) { m.support().lower; m.support().upper; };
+        static constexpr bool has_support = requires(M const& m) { m.support().lower(); m.support().upper(); };
 
     public:
         // Composantes discrètes, à densité et support : densité par convolution exacte.
@@ -149,7 +150,7 @@ namespace wsl::measure_theory
         constexpr auto support(Mode...) const noexcept requires has_support<M1> && has_support<M2>
         {
             auto const a = x_.support(), b = y_.support();
-            return std::remove_cvref_t<decltype(a)>{add(a.lower, b.lower), add(a.upper, b.upper)};
+            return std::remove_cvref_t<decltype(a)>(add(a.lower(), b.lower()), add(a.upper(), b.upper()));
         }
 
         // Continue : seulement par une identité conditionnelle (NaN quand elle échoue).
@@ -196,8 +197,8 @@ namespace wsl::measure_theory
         constexpr std::pair<value_type, value_type> range(value_type k) const noexcept requires(!continuous) && has_support<M1> && has_support<M2>
         {
             auto const a = x_.support(), b = y_.support();
-            value_type const lo = std::max(a.lower, detail::rd::saturated_difference(k, b.upper));
-            value_type const hi = std::min(a.upper, detail::rd::saturated_difference(k, b.lower));
+            value_type const lo = std::max(a.lower(), detail::rd::saturated_difference(k, b.upper()));
+            value_type const hi = std::min(a.upper(), detail::rd::saturated_difference(k, b.lower()));
             return {lo, hi};
         }
 

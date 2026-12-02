@@ -53,7 +53,7 @@ namespace wsl::probability::laws
         constexpr T shape() const noexcept { return alpha_; }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<T> support(Mode...) const noexcept { return {xm_, std::numeric_limits<T>::infinity()}; }
+        constexpr sets::interval<T> support(Mode...) const noexcept { return {xm_, std::numeric_limits<T>::infinity()}; }
 
         // α x_m/(α − 1), α > 1
         template <class... Mode>

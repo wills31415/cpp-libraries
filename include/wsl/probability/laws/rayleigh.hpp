@@ -51,7 +51,7 @@ namespace wsl::probability::laws
         constexpr T scale() const noexcept { return sigma_; }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<T> support(Mode...) const noexcept { return {T(0), std::numeric_limits<T>::infinity()}; }
+        constexpr sets::interval<T> support(Mode...) const noexcept { return {T(0), std::numeric_limits<T>::infinity()}; }
         template <class... Mode>
             requires approximate_allowed<Mode...>
         constexpr T mean(Mode...) const noexcept { return times(detail::sqrt_half_pi_hi, detail::sqrt_half_pi_lo); }

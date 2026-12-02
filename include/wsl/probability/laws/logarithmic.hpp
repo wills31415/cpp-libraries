@@ -56,7 +56,7 @@ namespace wsl::probability::laws
         constexpr double p() const noexcept { return p_; }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<I> support(Mode...) const noexcept { return {I(1), std::numeric_limits<I>::max()}; }
+        constexpr sets::interval<I> support(Mode...) const noexcept { return {I(1), std::numeric_limits<I>::max()}; }
         template <class... Mode>
             requires approximate_allowed<Mode...>
         constexpr I mode(Mode...) const noexcept { return 1; }

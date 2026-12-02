@@ -1451,7 +1451,7 @@ namespace wsl::probability
                 {
                     if (c != c)
                         return nan;
-                    double const lo = double(law.support().lower), hi = double(law.support().upper);
+                    double const lo = double(law.support().lower()), hi = double(law.support().upper());
                     auto const at = [&](double k) { return static_cast<T>(k < lo ? lo - 1 : k > hi ? hi : k); };
                     auto const cdf_at = [&](double k) { return k < lo ? 0.0 : k >= hi ? 1.0 : double(law.cdf(at(k))); };     // P(X <= k)
                     double const fl = std::floor(c), ce = std::ceil(c);

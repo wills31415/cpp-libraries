@@ -97,7 +97,7 @@ namespace wsl::probability::detail
         }
 
         template <class T, std::size_t N>
-        constexpr interval<square_matrix<T, N>> box(std::size_t n, T lo, T up)
+        constexpr sets::interval<square_matrix<T, N>> box(std::size_t n, T lo, T up)
         {
             auto a = make_matrix<T, N>(n), b = make_matrix<T, N>(n);
             for (std::size_t i = 0; i < n; ++i)
@@ -152,10 +152,10 @@ namespace wsl::probability::laws
         constexpr auto reference_measure() const noexcept { return detail::dimensioned<measure_theory::symmetric_matrices_measure<value_type, N>, N>(dimension()); }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<value_type> support(Mode...) const { return detail::box<T, N>(n_, -std::numeric_limits<T>::infinity(), std::numeric_limits<T>::infinity()); }
+        constexpr sets::interval<value_type> support(Mode...) const { return detail::box<T, N>(n_, -std::numeric_limits<T>::infinity(), std::numeric_limits<T>::infinity()); }
         template <class... Mode>
             requires approximate_allowed<Mode...>
-        constexpr value_type mean(Mode...) const { return detail::box<T, N>(n_, T(0), T(0)).lower; }
+        constexpr value_type mean(Mode...) const { return detail::box<T, N>(n_, T(0), T(0)).lower(); }
 
         template <class... Mode>
             requires approximate_allowed<Mode...>
@@ -234,7 +234,7 @@ namespace wsl::probability::laws
         constexpr auto reference_measure() const noexcept { return detail::dimensioned<measure_theory::hermitian_matrices_measure<value_type, N>, N>(dimension()); }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<value_type> support(Mode...) const
+        constexpr sets::interval<value_type> support(Mode...) const
         {
             constexpr T inf = std::numeric_limits<T>::infinity();
             return detail::box<std::complex<T>, N>(n_, {-inf, -inf}, {inf, inf});
@@ -339,10 +339,10 @@ namespace wsl::probability::detail::rules
         }
         template <class... Mode>
             requires mode_set<Mode...>
-        static constexpr interval<square_matrix<T, N>> support(O const& o, Mode...) { return detail::box<T, N>(o.dimension(), T(-1), T(1)); }
+        static constexpr sets::interval<square_matrix<T, N>> support(O const& o, Mode...) { return detail::box<T, N>(o.dimension(), T(-1), T(1)); }
         template <class... Mode>
             requires mode_set<Mode...>
-        static constexpr square_matrix<T, N> mean(O const& o, Mode...) { return detail::box<T, N>(o.dimension(), T(0), T(0)).lower; }
+        static constexpr square_matrix<T, N> mean(O const& o, Mode...) { return detail::box<T, N>(o.dimension(), T(0), T(0)).lower(); }
     };
 
     // Matrice unitaire uniforme : de même, d'une matrice gaussienne complexe.
@@ -372,7 +372,7 @@ namespace wsl::probability::detail::rules
         }
         template <class... Mode>
             requires mode_set<Mode...>
-        static constexpr interval<square_matrix<std::complex<T>, N>> support(U const& u, Mode...)
+        static constexpr sets::interval<square_matrix<std::complex<T>, N>> support(U const& u, Mode...)
         {
             return detail::box<std::complex<T>, N>(u.dimension(), {T(-1), T(-1)}, {T(1), T(1)});
         }

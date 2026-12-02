@@ -68,7 +68,7 @@ namespace wsl::probability::laws
         constexpr T upper() const noexcept { return high_; }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<T> support(Mode...) const noexcept { return {low_, high_}; }
+        constexpr sets::interval<T> support(Mode...) const noexcept { return {low_, high_}; }
 
         template <class... Mode>
             requires mode_set<Mode...>
@@ -255,7 +255,7 @@ namespace wsl::probability::laws
         constexpr I upper() const noexcept { return high_; }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<I> support(Mode...) const noexcept { return {low_, high_}; }
+        constexpr sets::interval<I> support(Mode...) const noexcept { return {low_, high_}; }
 
         template <class... Mode>
             requires mode_set<Mode...>
@@ -442,7 +442,7 @@ namespace wsl::probability::laws
         constexpr double p() const noexcept { return p_; }
         template <class... Mode>
             requires mode_set<Mode...>
-        constexpr interval<bool> support(Mode...) const noexcept { return {p_ == 1, p_ != 0}; }
+        constexpr sets::interval<bool> support(Mode...) const noexcept { return {p_ == 1, p_ != 0}; }
 
         template <class... Mode>
             requires mode_set<Mode...>
