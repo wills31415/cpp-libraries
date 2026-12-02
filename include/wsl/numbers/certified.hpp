@@ -44,6 +44,13 @@ namespace wsl
     }
 
     template <class F>
+    class certified;
+    template <class F>
+    std::string to_string(certified<F> const& x);
+    template <class F>
+    std::string to_string(certified<F> const& x, int digits);
+
+    template <class F>
     class certified
     {
         static_assert(std::same_as<F, float> || std::same_as<F, double>, "wsl::certified<F> : F est float ou double");
@@ -255,11 +262,9 @@ namespace wsl
         }
         friend constexpr tribool operator!=(certified const& x, certified const& y) { return !(x == y); }
 
-        friend std::string to_string(certified const& x)
-        {
-            return x.lower_ == x.upper_ ? std::format("{}", x.lower_) : std::format("[{}, {}]", x.lower_, x.upper_);
-        }
-        friend std::ostream& operator<<(std::ostream& os, certified const& x) { return os << to_string(x); }
+        // Écriture (décision 76) : wsl::to_string(x), tous les chiffres garantis ; wsl::to_string(x, n),
+        // n chiffres significatifs s'ils sont décidés, sinon les chiffres garantis suivis de « … ».
+        friend std::ostream& operator<<(std::ostream& os, certified const& x) { return os << wsl::to_string(x); }
 
         // Un flottant mêlé à un certified est refusé (décision 60) : certified(x) pour le point x.
 #define WSL_CERTIFIED_REFUSE(op)                                                                                       \
@@ -300,6 +305,44 @@ namespace wsl
 
     namespace detail::numbers
     {
+        // L'écriture d'un certified selon une spécification ; sans précision : tous les chiffres
+        // garantis (un point : l'écriture la plus courte de son flottant).
+        template <class F>
+        std::string certified_text(certified<F> const& x, decimal_spec spec)
+        {
+            constexpr F inf = std::numeric_limits<F>::infinity();
+            if (x.lower() == -inf || x.upper() == inf)
+                return x.lower() == x.upper() ? std::format("{}", x.lower()) : "…";
+            rational const lo(x.lower()), hi(x.upper());
+            if (spec.precision >= 0 || spec.type != 'g')
+                return decided(lo, hi, spec);
+            if (x.lower() == x.upper())
+                return std::format("{}", x.lower());
+            int best = 0;
+            for (int n = 1; n <= std::numeric_limits<F>::max_digits10 + 2; ++n)
+            {
+                decimal_spec const s{'g', n};
+                if (!(round_decimal(lo, s) == round_decimal(hi, s)))
+                    break;
+                best = n;
+            }
+            return best == 0 ? "…" : render(round_decimal(lo, {'g', best}), {'g', best});
+        }
+    }
+
+    template <class F>
+    std::string to_string(certified<F> const& x)
+    {
+        return detail::numbers::certified_text(x, {});
+    }
+    template <class F>
+    std::string to_string(certified<F> const& x, int digits)
+    {
+        return detail::numbers::certified_text(x, {'g', digits});
+    }
+
+    namespace detail::numbers
+    {
         // Une constante nommée (π, e…) : l'encadrement le plus serré.
         template <class Tag, class F>
         struct named_value<Tag, certified<F>>
@@ -316,10 +359,17 @@ namespace wsl
 }
 
 template <class F>
-struct std::formatter<wsl::certified<F>> : std::formatter<std::string_view>
+struct std::formatter<wsl::certified<F>>
 {
+    wsl::detail::numbers::decimal_spec spec;
+    constexpr auto parse(std::format_parse_context& context)
+    {
+        return wsl::detail::numbers::parse_decimal_spec(context, spec, false, "");
+    }
     auto format(wsl::certified<F> const& x, std::format_context& context) const
     {
-        return std::formatter<std::string_view>::format(to_string(x), context);
+        auto const spec = wsl::detail::numbers::resolved(this->spec, context);
+        std::string const text = wsl::detail::numbers::certified_text(x, spec);
+        return std::ranges::copy(text, context.out()).out;
     }
 };

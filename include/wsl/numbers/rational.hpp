@@ -17,6 +17,7 @@
 #include <wsl/number.hpp>
 #include <wsl/numbers/integer.hpp>
 
+#include <algorithm>
 #include <bit>
 #include <compare>
 #include <concepts>
@@ -169,14 +170,8 @@ namespace wsl
             return detail::integers::round_scaled<F>(numerator_.negative_, q, -k, sticky);
         }
 
-        // « n/d », ou « n » si d = 1.
-        friend constexpr std::string to_string(rational const& q)
-        {
-            std::string s = to_string(q.numerator_);
-            if (!(q.denominator_ == 1))
-                s += "/" + to_string(q.denominator_);
-            return s;
-        }
+        // « n/d », ou « n » si d = 1 (aussi wsl::to_string(q) : décision 76).
+        friend constexpr std::string to_string(rational const& q);
         friend std::ostream& operator<<(std::ostream& os, rational const& q) { return os << to_string(q); }
 
         // Refus des mélanges avec un flottant (décision 60).
@@ -232,6 +227,76 @@ namespace wsl
     };
 
     // ℤ n'est pas clos par la division : le quotient exact (déclaré dans wsl::integer).
+    constexpr std::string to_string(rational const& q)
+    {
+        std::string s = to_string(q.numerator());
+        if (!(q.denominator() == 1))
+            s += "/" + to_string(q.denominator());
+        return s;
+    }
+
+    namespace detail::numbers
+    {
+        // L'arrondi correct (au pair) de q selon une spécification ('g', 'e' : chiffres
+        // significatifs ; 'f' : décimales), par division exacte.
+        inline decimal_text round_decimal(rational const& q, decimal_spec const& spec)
+        {
+            if (q.is_zero())
+                return {};
+            integer const num = abs(q.numerator()), den = q.denominator();
+            // E = ⌊log10 |q|⌋ : 10^E ≤ |q| < 10^(E+1).
+            int E = static_cast<int>(to_string(num).size()) - static_cast<int>(to_string(den).size());
+            auto ten = [](int k) { return integer(10).pow(static_cast<unsigned>(k)); };
+            bool const at_least = E >= 0 ? num >= den * ten(E) : num * ten(-E) >= den;
+            if (!at_least)
+                --E;
+            int k;
+            if (spec.type == 'f')
+                k = -(spec.precision < 0 ? 6 : spec.precision);
+            else
+                k = E - significant_digits(spec) + 1;
+            // M = arrondi au pair de |q| / 10^k.
+            integer const a = k >= 0 ? num : num * ten(-k), b = k >= 0 ? den * ten(k) : den;
+            integer M = div_euclid(a, b);
+            integer const r = rem_euclid(a, b);
+            auto const twice = r * 2;
+            if (twice > b || (twice == b && rem_euclid(M, integer(2)) == 1))
+                M = M + 1;
+            if (M.is_zero())
+                return {q.sign() < 0, "0", 0};                // −0.00, comme std::format
+            decimal_text d{q.sign() < 0, to_string(M), 0};
+            d.exponent = static_cast<int>(d.digits.size()) - 1 + k;
+            while (d.digits.size() > 1 && d.digits.back() == '0')
+                d.digits.pop_back();
+            return d;
+        }
+
+        // L'écriture d'un nombre encadré par [lo, hi] : la précision demandée si l'arrondi y est
+        // décidé (les deux bornes s'écrivent pareil), sinon les chiffres garantis suivis de « … ».
+        inline std::string decided(rational const& lo, rational const& hi, decimal_spec spec)
+        {
+            decimal_text const d = round_decimal(lo, spec);
+            if (d == round_decimal(hi, spec))
+                return render(d, spec);
+            int const p = spec.precision < 0 ? 6 : spec.precision;
+            for (int fewer = p - 1; fewer >= (spec.type == 'f' || spec.type == 'e' ? 0 : 1); --fewer)
+            {
+                decimal_spec const s{spec.type, fewer};
+                decimal_text const e = round_decimal(lo, s);
+                if (e == round_decimal(hi, s))
+                    return render(e, s) + "…";
+            }
+            return "…";
+        }
+    }
+
+    // n chiffres significatifs, arrondis au pair : wsl::to_string(rational(1, 3), 5) = "0.33333".
+    inline std::string to_string(rational const& q, int digits)
+    {
+        detail::numbers::decimal_spec const spec{'g', digits};
+        return detail::numbers::render(detail::numbers::round_decimal(q, spec), spec);
+    }
+
     constexpr rational operator/(integer const& a, integer const& b)
     {
         if (b.is_zero())
@@ -241,10 +306,19 @@ namespace wsl
 }
 
 template <>
-struct std::formatter<wsl::rational> : std::formatter<std::string_view>
+struct std::formatter<wsl::rational>
 {
+    wsl::detail::numbers::decimal_spec spec;
+    constexpr auto parse(std::format_parse_context& context)
+    {
+        return wsl::detail::numbers::parse_decimal_spec(context, spec, false, "");
+    }
+    // {} : l'écriture exacte n/d ; {:.n}, {:.nf}, {:.ne} : décimale, arrondie au pair.
     auto format(wsl::rational const& q, std::format_context& context) const
     {
-        return std::formatter<std::string_view>::format(to_string(q), context);
+        auto const spec = wsl::detail::numbers::resolved(this->spec, context);
+        namespace dn = wsl::detail::numbers;
+        std::string const text = spec.precision < 0 && spec.type == 'g' ? wsl::to_string(q) : dn::render(dn::round_decimal(q, spec), spec);
+        return std::ranges::copy(text, context.out()).out;
     }
 };

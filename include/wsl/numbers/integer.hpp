@@ -215,28 +215,8 @@ namespace wsl
                 return static_cast<I>(m);
         }
 
-        // Écriture décimale.
-        friend constexpr std::string to_string(integer const& n)
-        {
-            if (n.is_zero())
-                return "0";
-            std::string digits;
-            magnitude_type m = n.magnitude_;
-            constexpr std::uint64_t chunk = 10'000'000'000'000'000'000u;   // 10^19
-            while (!m.is_zero())
-            {
-                auto [q, r] = detail::integers::divide(m, chunk);
-                m = std::move(q);
-                for (int k = 0; k < 19 && (r != 0 || !m.is_zero()); ++k)
-                {
-                    digits.push_back(static_cast<char>('0' + r % 10));
-                    r /= 10;
-                }
-            }
-            if (n.negative_)
-                digits.push_back('-');
-            return {digits.rbegin(), digits.rend()};
-        }
+        // Écriture décimale (aussi wsl::to_string(n) : décision 76).
+        friend constexpr std::string to_string(integer const& n);
 
         friend std::ostream& operator<<(std::ostream& os, integer const& n) { return os << to_string(n); }
 
@@ -296,13 +276,63 @@ namespace wsl
         bool negative_ = false;
         magnitude_type magnitude_;
     };
+
+    constexpr std::string to_string(integer const& n)
+    {
+        if (n.is_zero())
+            return "0";
+        std::string digits;
+        auto m = n.magnitude_;
+        constexpr std::uint64_t chunk = 10'000'000'000'000'000'000u;   // 10^19
+        while (!m.is_zero())
+        {
+            auto [q, r] = detail::integers::divide(m, chunk);
+            m = std::move(q);
+            for (int k = 0; k < 19 && (r != 0 || !m.is_zero()); ++k)
+            {
+                digits.push_back(static_cast<char>('0' + r % 10));
+                r /= 10;
+            }
+        }
+        if (n.negative_)
+            digits.push_back('-');
+        return {digits.rbegin(), digits.rend()};
+    }
+
+    // n chiffres significatifs, arrondis au pair : wsl::to_string(integer(12345), 2) = "1.2e+04".
+    inline std::string to_string(integer const& n, int digits)
+    {
+        std::string const text = to_string(n);
+        bool const negative = text[0] == '-';
+        detail::numbers::decimal_text d{negative, negative ? text.substr(1) : text, 0};
+        d.exponent = static_cast<int>(d.digits.size()) - 1;
+        detail::numbers::decimal_spec const spec{'g', digits};
+        return detail::numbers::render(detail::numbers::round_digits_at(d, d.exponent - detail::numbers::significant_digits(spec) + 1), spec);
+    }
 }
 
 template <>
-struct std::formatter<wsl::integer> : std::formatter<std::string_view>
+struct std::formatter<wsl::integer>
 {
+    wsl::detail::numbers::decimal_spec spec;
+    constexpr auto parse(std::format_parse_context& context)
+    {
+        return wsl::detail::numbers::parse_decimal_spec(context, spec, false, "");
+    }
     auto format(wsl::integer const& n, std::format_context& context) const
     {
-        return std::formatter<std::string_view>::format(to_string(n), context);
+        auto const spec = wsl::detail::numbers::resolved(this->spec, context);
+        namespace dn = wsl::detail::numbers;
+        std::string text = wsl::to_string(n);
+        if (spec.precision >= 0 || spec.type != 'g')
+        {
+            bool const negative = text[0] == '-';
+            dn::decimal_text d{negative, negative ? text.substr(1) : text, 0};
+            d.exponent = static_cast<int>(d.digits.size()) - 1;
+            int const k = spec.type == 'f' ? -(spec.precision < 0 ? 6 : spec.precision)
+                                           : d.exponent - dn::significant_digits(spec) + 1;
+            text = dn::render(dn::round_digits_at(d, k), spec);
+        }
+        return std::ranges::copy(text, context.out()).out;
     }
 };

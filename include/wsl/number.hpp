@@ -24,9 +24,12 @@
 
 #include <wsl/modes.hpp>
 #include <wsl/number/constant.hpp>
+#include <wsl/number/detail/decimal.hpp>
 #include <wsl/number/tribool.hpp>
 
 #include <concepts>
+#include <format>
+#include <string>
 #include <type_traits>
 
 namespace wsl
@@ -167,5 +170,37 @@ namespace wsl
                           "0.1_q (using namespace wsl::literals), ou wsl::rational(x) pour la valeur exacte "
                           "du flottant x (design/interfaces.md, décision 60)");
         }
+    }
+
+    // Écriture décimale (décision 76) : wsl::to_string(x) et wsl::to_string(x, n) (n chiffres
+    // significatifs) pour tous les nombres, les types de la machine compris : le même texte que
+    // std::format("{}") et std::format("{:.n}").
+    template <detail::numbers::machine_integer I>
+    std::string to_string(I n)
+    {
+        return std::to_string(n);
+    }
+    template <detail::numbers::machine_integer I>
+    std::string to_string(I n, int digits)
+    {
+        std::string const magnitude = std::to_string(n);
+        bool const negative = n < 0;
+        detail::numbers::decimal_text d{negative, negative ? magnitude.substr(1) : magnitude, 0};
+        d.exponent = static_cast<int>(d.digits.size()) - 1;
+        detail::numbers::decimal_spec const spec{'g', digits};
+        int const P = detail::numbers::significant_digits(spec);
+        return detail::numbers::render(detail::numbers::round_digits_at(d, d.exponent - P + 1), spec);
+    }
+    template <std::floating_point F>
+        requires number<F>
+    std::string to_string(F x)
+    {
+        return std::format("{}", x);
+    }
+    template <std::floating_point F>
+        requires number<F>
+    std::string to_string(F x, int digits)
+    {
+        return std::format("{:.{}}", x, digits);
     }
 }
