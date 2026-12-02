@@ -50,6 +50,17 @@ Comportement :
 - Le résumé d'un job avertit quand un test dépasse la moitié de son délai : relever son
   `// Délai :` et consigner l'événement ici.
 
+## 2026-12-02 — fusion automatique de #119 bloquée (branche en retard)
+
+- **Où** : PR #119, après la fusion de #120.
+- **Symptôme** : CI verte, fusion automatique active, mais état `BEHIND` : rien ne part.
+- **Cause** : #120, ouverte en parallèle, a été fusionnée la première ; `main` exige une branche à
+  jour.
+- **Action** : rebase de #119 sur `main` (jamais « Update branch »), nouvelle CI. Leçon : en
+  autonomie, ne pas ouvrir une PR indépendante pendant qu'une PR empilée attend sa fusion, ou
+  s'attendre à un recalage.
+- **État** : clos.
+
 ## 2026-12-02 — tests `compile_fail` de mdarray à plus de la moitié de leur délai (Apple Clang)
 
 - **Où** : PR #118, run 46786099105, jobs FMA et Release · Apple Clang (tout testé : CMakeLists.txt

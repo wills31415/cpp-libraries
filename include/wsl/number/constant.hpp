@@ -31,9 +31,16 @@ namespace wsl
 {
     class integer;
     class rational;
+    template <class T>
+    class interval;
 
     namespace detail::numbers
     {
+        template <class T>
+        inline constexpr bool is_interval = false;
+        template <class T>
+        inline constexpr bool is_interval<interval<T>> = true;
+
         // Marque des constantes (feuilles et expressions).
         struct constant_base
         {
@@ -56,7 +63,7 @@ namespace wsl
         // Les types vers lesquels une constante se convertit implicitement (elle y est évaluée).
         template <class T>
         concept conversion_target = std::floating_point<T> || machine_integer_type<T> || std::same_as<T, integer>
-                                 || std::same_as<T, rational>;
+                                 || std::same_as<T, rational> || is_interval<T>;
 
         template <class T, class C>
         constexpr T evaluate(C const& c);

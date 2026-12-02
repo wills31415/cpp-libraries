@@ -5,9 +5,11 @@
 //
 //   <wsl/numbers/integer>     wsl::integer : ℤ, sans borne
 //   <wsl/numbers/rational>    wsl::rational : ℚ
+//   <wsl/numbers/interval>    wsl::interval<T> : [a, b] certifié (flottants), ⟦a, b⟧ (entiers)
 //   <wsl/numbers/constants>   wsl::numbers::pi, e… (comme std::numbers)
 
 #include <wsl/number.hpp>
 #include <wsl/numbers/integer.hpp>
+#include <wsl/numbers/interval.hpp>
 #include <wsl/numbers/rational.hpp>
 #include <wsl/numbers/constants.hpp>

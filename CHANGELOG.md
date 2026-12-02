@@ -19,6 +19,16 @@ par bibliothèque, pour savoir quoi vérifier en montant de version dans un proj
   l'algorithme D de Knuth, pgcd binaire en place. Cibles `wsl::number`,
   `wsl::integer`, `wsl::rational`, `wsl::numbers` (décision 74).
 
+### numbers (intervalles)
+- Nouveauté : `wsl::interval<T>` (décisions 61, 64, 74 et 75 ; #106) : [a, b] certifié pour
+  `float` et `double` (arrondi vers l'extérieur par les arrondis dirigés de `fpa`, encadrement le
+  plus serré, IEEE 1788 : division par un intervalle qui contient 0, `sqrt` coupée au domaine,
+  intervalle vide, bornes infinies), ⟦a, b⟧ exact pour un type entier ; `lower`, `upper`,
+  `midpoint`, `radius`, `width`, `magnitude`, `mignitude`, `contains`, `subset_of`, `is_empty`,
+  `is_entire`, `intersection`, `convex_hull` ; comparaisons à trois valeurs par `wsl::tribool`
+  (`wsl::undecided`, connecteurs de Kleene, `wsl::undecidable` sur conversion en bool) ; constantes
+  (`pi_v<interval<double>>`) et littéraux `_q` encadrés au plus juste. Cible `wsl::interval`.
+
 ### number, numbers (constantes)
 - Nouveauté : constantes exactes évaluées dans le type rencontré (décisions 70 et 75 ; #105) : le
   littéral `_q` (`0.1_q` vaut 1/10 ; `using namespace wsl::literals;`), dans `<wsl/number>`, arrondi

@@ -23,25 +23,29 @@ namespace wsl::numbers
 {
     namespace constants
     {
-#define WSL_NAMED_CONSTANT(name)                                                                                       \
+        // Les arrondis corrects (ceux de <numbers>) et le côté où ils tombent (sous la valeur exacte
+        // ou au-dessus ; relevé avec mpmath à 400 bits), pour l'encadrement le plus serré d'interval.
+#define WSL_NAMED_CONSTANT(name, double_side, float_side)                                                              \
         struct name##_tag                                                                                              \
         {                                                                                                              \
             static constexpr double as_double = std::numbers::name##_v<double>;                                        \
             static constexpr float as_float = std::numbers::name##_v<float>;                                           \
+            static constexpr bool double_below = double_side;                                                          \
+            static constexpr bool float_below = float_side;                                                            \
         };
-        WSL_NAMED_CONSTANT(e)
-        WSL_NAMED_CONSTANT(log2e)
-        WSL_NAMED_CONSTANT(log10e)
-        WSL_NAMED_CONSTANT(pi)
-        WSL_NAMED_CONSTANT(inv_pi)
-        WSL_NAMED_CONSTANT(inv_sqrtpi)
-        WSL_NAMED_CONSTANT(ln2)
-        WSL_NAMED_CONSTANT(ln10)
-        WSL_NAMED_CONSTANT(sqrt2)
-        WSL_NAMED_CONSTANT(sqrt3)
-        WSL_NAMED_CONSTANT(inv_sqrt3)
-        WSL_NAMED_CONSTANT(egamma)
-        WSL_NAMED_CONSTANT(phi)
+        WSL_NAMED_CONSTANT(e, true, true)
+        WSL_NAMED_CONSTANT(log2e, true, true)
+        WSL_NAMED_CONSTANT(log10e, true, false)
+        WSL_NAMED_CONSTANT(pi, true, false)
+        WSL_NAMED_CONSTANT(inv_pi, false, true)
+        WSL_NAMED_CONSTANT(inv_sqrtpi, true, false)
+        WSL_NAMED_CONSTANT(ln2, true, false)
+        WSL_NAMED_CONSTANT(ln10, false, false)
+        WSL_NAMED_CONSTANT(sqrt2, false, true)
+        WSL_NAMED_CONSTANT(sqrt3, true, true)
+        WSL_NAMED_CONSTANT(inv_sqrt3, true, true)
+        WSL_NAMED_CONSTANT(egamma, false, false)
+        WSL_NAMED_CONSTANT(phi, false, false)
 #undef WSL_NAMED_CONSTANT
     }
 
