@@ -31,19 +31,19 @@ constexpr double c = ef::log(2.0);
   s'arrondissent au pair.
 - Valeurs particulières, signe des zéros, infinis et NaN : ceux de l'annexe F du standard C.
 
-**Sur les intervalles** (`wsl::interval<float>`, `wsl::interval<double>` ; #107) : `exp`, `exp2`,
-`expm1`, `log`, `log2`, `log10`, `log1p`, `sqrt`, `cbrt`, `atan`, `sin`, `cos`, `tan`, `hypot`,
-`pow` rendent un intervalle qui contient f(x) pour tout x de l'argument. Les bornes viennent de
-l'arrondi correct (la valeur exacte est entre son prédécesseur et son successeur) : à un ulp au plus
-de l'enveloppe des arrondis corrects (`sqrt` : l'encadrement le plus serré). Domaines comme IEEE
-1788 (`log([−1, 2])` = [−∞, log 2], `log([−2, −1])` = ∅) ; `sin` et `cos` repèrent leurs sommets
-k π/2 avec π/2 encadré ; un pôle de `tan` dans l'argument donne tout ℝ ; `pow` sur x ≥ 0. Pas encore :
-`atan2`, et les fonctions spéciales (bornes d'erreur mesurées, non prouvées).
+**Sur les encadrements** (`wsl::certified<float>`, `wsl::certified<double>` ; #107, #128) : `exp`,
+`exp2`, `expm1`, `log`, `log2`, `log10`, `log1p`, `sqrt`, `cbrt`, `atan`, `sin`, `cos`, `tan`,
+`hypot`, `pow` encadrent f du nombre encadré. Les bornes viennent de l'arrondi correct (la valeur
+exacte est entre son prédécesseur et son successeur) : à un ulp au plus de l'enveloppe des arrondis
+corrects (`sqrt` : l'encadrement le plus serré). Domaines (décision 76) : entièrement dehors,
+`std::domain_error` ; à cheval sur le bord, `wsl::undecidable` (`log` de [−1, 2], un pôle de `tan`
+peut-être atteint) ; `sin` et `cos` repèrent leurs sommets k π/2 avec π/2 encadré ; `pow` : x > 0,
+ou x = 0 et y > 0. Pas encore : `atan2`, et les fonctions spéciales (#125).
 
 ```cpp
-wsl::interval<double> I(1, 2);
-ef::exp(I);       // [e, e²], à un ulp près
-ef::sin(wsl::interval(0.0, 3.2));   // [sin 3,2, 1] : le sommet π/2 est dedans
+wsl::certified<double> x(1);
+ef::exp(x);       // [e⁻, e⁺], à un ulp près
+ef::sin(x * 3);   // encadre sin 3
 ```
 
 **Sur les réels calculables** (`wsl::real` ; #108) : `ef::exp(x)`… rendent le réel f(x), calculé en

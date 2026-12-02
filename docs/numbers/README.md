@@ -11,8 +11,7 @@ le type d'un résultat vient de la **clôture** de l'ensemble par l'opération (
 | entiers machine | — | ℤ (sauf débordement) | exacte |
 | `wsl::integer` | `<wsl/numbers/integer>` | ℤ, sans borne | exacte |
 | `wsl::rational` | `<wsl/numbers/rational>` | ℚ | exacte |
-| `wsl::interval<float>`, `wsl::interval<double>` | `<wsl/numbers/interval>` | ℝ | certifiée |
-| `wsl::interval<entier>` | `<wsl/numbers/interval>` | ℤ | exacte |
+| `wsl::certified<float>`, `wsl::certified<double>` | `<wsl/numbers/certified>` | ℝ | certifiée |
 | `wsl::real` | `<wsl/numbers/real>` | ℝ, réels calculables | exacte (lecture : arrondi correct) |
 
 ```cpp
@@ -74,39 +73,39 @@ wsl::numbers::pi_v<double>;                    // le type nommé, comme std::num
   s'affiche (`std::format`) en `double`. Une fonction de l'utilisateur surchargée pour `float` et
   `double` est ambiguë avec une constante : écrire `f(double(pi))`.
 
-## Intervalles : `wsl::interval<T>`
+## Encadrements : `wsl::certified<F>`
 
-L'intervalle de l'ensemble ordonné représenté par `T` (décision 74) : [a, b] ⊂ ℝ pour `float`
-et `double`, bornes éventuellement infinies, arithmétique **certifiée** (IEEE 1788) ; ⟦a, b⟧ ⊂ ℤ
-pour un type entier, arithmétique exacte. Une opération sur des intervalles de flottants rend
-l'encadrement le plus serré de tous ses résultats exacts, par les arrondis dirigés de
-[`fpa`](../floating_point_arithmetic/README.md), sans toucher au mode du processeur : mêmes bits
-partout.
+Un réel connu par un encadrement [a, b] de flottants `F` (`float`, `double` ; décision 76). Ce
+n'est pas un objet mathématique, c'est un **procédé de calcul** : garder la garantie plus vite
+qu'avec `wsl::real`. Chaque opération rend l'encadrement le plus serré de son résultat exact, par
+les arrondis dirigés de [`fpa`](../floating_point_arithmetic/README.md), sans toucher au mode du
+processeur : mêmes bits partout. Les intervalles, eux, sont des ensembles :
+[`wsl::sets::interval`](../sets/README.md).
 
 ```cpp
-wsl::interval<double> I(1, 3), J(2, 5);
-I + J;  I * J;  I / J;  sqrt(I);             // [3, 8], [2, 15], [0.2, 1.5], [1, 1.7320508075688774]
-wsl::intersection(I, J);                     // [2, 3]
-wsl::convex_hull(I, J);                      // [1, 5]
-I.lower(); I.upper(); I.midpoint(); I.radius(); I.width(); I.magnitude(); I.mignitude();
-I.contains(2.5); I.subset_of(J); I.is_empty(); I.is_entire();
-wsl::interval<double>::empty(); wsl::interval<double>::entire();
-wsl::numbers::pi_v<wsl::interval<double>>;   // [3.141592653589793, 3.1415926535897936]
-wsl::interval<double> T = 0.1_q;             // l'encadrement le plus serré de 1/10
+wsl::certified<double> x(2), y = wsl::numbers::pi;
+auto z = sqrt(x) * y + 0.1_q;        // 0.1_q : son encadrement le plus serré
+z.lower(); z.upper();                // le nombre est entre les deux
+z.midpoint(); z.radius();            // une valeur approchée, et l'écart au plus
+double(z);                           // l'arrondi correct, ou wsl::undecidable
+float(z);                            // souvent décidé : l'encadrement tient dans un seul float
+wsl::certified<double>(wsl::real(2) / 3);   // un réel : l'encadrement le plus serré (un ulp)
 ```
 
-- **Comparaisons à trois valeurs** (décision 64) : `I < J` rend un `wsl::tribool`, vrai si
-  I est entièrement sous J, faux si J est sous I, `wsl::undecided` s'ils se chevauchent ;
-  `if (I < J)` lève `wsl::undecidable` sur l'indécis. Connecteurs de Kleene : `&&`, `||`, `!`.
-- **Division par un intervalle qui contient 0** (IEEE 1788) : l'enveloppe convexe des quotients
-  ([1, 2] / [0, 4] = [0,25, +∞) ; [1, 2] / [−1, 1] = ℝ ; [1, 2] / [0, 0] = ∅). `sqrt` coupe au
-  domaine : √[−1, 4] = [0, 2].
-- **L'intervalle vide** est un intervalle (l'intersection de deux disjoints) ; construire
-  `wsl::interval(3, 1)` est une erreur (`std::domain_error`), comme un point infini.
-- **Mélanges** : un entier, une constante (`0.1_q`, `pi`) se mêlent à un intervalle ; un `double`
-  est refusé (décision 60) : `wsl::interval(x)` pour le point x.
-- **La dépendance n'est pas suivie** : I − I vaut [−2, 2] pour I = [1, 3], et non 0 ; `wsl::real`
-  (à venir) n'aura pas cette limite.
+- **Naissance** : d'une valeur exacte (entier, `wsl::integer`, `wsl::rational`, `wsl::real`,
+  constante, `wsl::certified<double>(x)` pour la valeur exacte d'un double) ou d'un calcul (`+ − × ÷`,
+  `sqrt`, `abs`, `min`, `max`, fonctions de `ef`) ; jamais de bornes données.
+- **Domaines** : un encadrement entièrement hors du domaine, `std::domain_error` ; à cheval sur son
+  bord, `wsl::undecidable` (`1 / x` avec x ∈ [−1, 1], `sqrt` de [−1, 4]). Une hypothèse s'écrit :
+  `sqrt(max(x, 0))`.
+- **Comparaisons à trois valeurs** (décision 64) : `x < y` rend un `wsl::tribool`, vrai si x est
+  entièrement sous y, faux si y est sous x, `wsl::undecided` s'ils se chevauchent ; `if (x < y)`
+  lève `wsl::undecidable` sur l'indécis. Connecteurs de Kleene : `&&`, `||`, `!`.
+- **Mélanges** (décision 59) : un entier, un `rational`, une constante (`0.1_q`, `pi`), un `real`
+  donnent un `certified` ; `certified<float>` et `certified<double>`, un `certified<double>` ; un
+  `double` est refusé (décision 60).
+- **La dépendance n'est pas suivie** : x − x contient 0 sans valoir 0 ; `wsl::real` n'a pas cette
+  limite.
 
 ## Réels calculables : `wsl::real`
 
@@ -122,7 +121,7 @@ wsl::real s = sqrt(two);
 static_cast<double>(s);              // l'arrondi correct de √2
 wsl::real e = (wsl::real(x) + y) * wsl::rational(1, 3) - wsl::real(x) / 7;
 static_cast<double>(e);              // l'arrondi correct de toute l'expression
-s.enclosure(200);                    // wsl::interval<wsl::rational> de largeur ≤ 2⁻²⁰⁰
+wsl::certified<double>(s);           // l'encadrement le plus serré, pour calculer vite ensuite
 s < 1.5_q;                           // wsl::tribool : vrai
 s * s == 2;                          // wsl::undecided : l'égalité de deux réels n'est pas décidable
 ```

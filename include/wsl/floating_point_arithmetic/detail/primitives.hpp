@@ -188,7 +188,7 @@ namespace wsl::floating_point_arithmetic::detail
         return unfused_mul(x, power_of_two(n));
     }
 
-    inline constexpr double infinity = std::numeric_limits<double>::infinity();
+    inline constexpr double infinity_v = std::numeric_limits<double>::infinity();
     inline constexpr double quiet_nan = std::numeric_limits<double>::quiet_NaN();
 
     // Racine carrée correctement arrondie, en arithmétique entière : sert à l'évaluation
@@ -245,7 +245,7 @@ namespace wsl::floating_point_arithmetic::detail
     {
         if (!std::is_constant_evaluated())
             return __builtin_sqrt(x);                                   // IEEE 754 : arrondi correct
-        if (!(x == x) || x == 0 || x == infinity)
+        if (!(x == x) || x == 0 || x == infinity_v)
             return x;
         if (x < 0)
             return quiet_nan;

@@ -8,7 +8,7 @@
 //   wsl::real x = wsl::real(2);
 //   wsl::real y = sqrt(x) * sqrt(x) - 2;      // rien n'est calculé : un graphe
 //   static_cast<double>(sqrt(x));             // l'arrondi correct de √2
-//   y.enclosure(200);                         // [a, b] rationnels, b − a ≤ 2⁻²⁰⁰, contient y
+//   wsl::certified<double>(sqrt(x));          // l'encadrement le plus serré, pour calculer vite ensuite
 //   sqrt(x) < 1.5_q;                          // wsl::tribool : tranché (vrai)
 //   y == 0;                                   // indécis : l'égalité d'un réel n'est pas décidable
 //
@@ -22,11 +22,12 @@
 // graphe et du niveau, jamais de l'ordre des lectures.
 //
 // Mélange : entiers, wsl::integer, wsl::rational et constantes (0.1_q) se convertissent sans
-// perte ; un flottant est refusé (décision 60) : wsl::real(x) prend la valeur exacte du flottant x.
+// perte ; un flottant est refusé (décision 60) : wsl::real(x) prend la valeur exacte du flottant x ;
+// avec un wsl::certified, le résultat est certifié (décision 59 : le réel est encadré).
 
 #include <wsl/number.hpp>
 #include <wsl/numbers/integer.hpp>
-#include <wsl/numbers/interval.hpp>
+#include <wsl/numbers/certified.hpp>
 #include <wsl/numbers/rational.hpp>
 #include <wsl/numbers/real/detail/ball.hpp>
 #include <wsl/numbers/real/detail/functions.hpp>
@@ -207,6 +208,24 @@ namespace wsl
             return integers::round_scaled<F>(x.negative, x.m, static_cast<int>(x.e));
         }
 
+        // L'arrondi dirigé d'un dyadique dans F : vers +∞ (up) ou vers −∞.
+        template <class F>
+        F round_toward(dyadic const& x, bool up)
+        {
+            constexpr F inf = std::numeric_limits<F>::infinity(), big = std::numeric_limits<F>::max();
+            F const r = round_to<F>(x);
+            if (r == inf)
+                return up ? r : big;
+            if (r == -inf)
+                return up ? -big : r;
+            auto const c = compare(of_double(static_cast<double>(r)), x);
+            if (up && c < 0)
+                return floating_point_arithmetic::successor(r);
+            if (!up && c > 0)
+                return floating_point_arithmetic::predecessor(r);
+            return r;
+        }
+
         inline rational to_rational(dyadic const& x)
         {
             integer m;
@@ -222,6 +241,11 @@ namespace wsl
                 return rational(m * integer(2).pow(static_cast<unsigned>(x.e)));
             return rational(m, integer(2).pow(static_cast<unsigned>(-x.e)));
         }
+    }
+
+    namespace detail::reals
+    {
+        struct inspector;
     }
 
     class real
@@ -270,22 +294,6 @@ namespace wsl
                     return a;
                 if (a == 0 && c == 0)
                     return F(0);       // à cheval sur 0, sous le plus petit sous-normal : la valeur 0 (signe +)
-            }
-            throw undecidable();
-        }
-
-        // Un encadrement rationnel [a, b] de largeur au plus 2^−bits ; wsl::undecidable si le
-        // plafond de précision ne suffit pas.
-        interval<rational> enclosure(int bits) const
-        {
-            for (int level = 0; level < detail::reals::levels; ++level)
-            {
-                auto const b = node_->evaluate(level);
-                if (!b.radius.infinite && b.radius.log2_ceiling() < -static_cast<std::int64_t>(bits))
-                {
-                    auto const [low, high] = detail::reals::bounds(b);
-                    return interval<rational>(detail::reals::to_rational(low), detail::reals::to_rational(high));
-                }
             }
             throw undecidable();
         }
@@ -397,6 +405,10 @@ namespace wsl
 #undef WSL_REAL_REFUSE
 
     private:
+        template <class U, class G>
+        friend struct detail::numbers::encloser;
+        friend struct detail::reals::inspector;
+
         explicit real(node_ptr n) : node_(std::move(n)) {}
 
         static real make(detail::reals::operation op, real const& a, real const& b)
@@ -447,6 +459,71 @@ namespace wsl
 
         node_ptr node_;
     };
+
+    namespace detail::numbers
+    {
+        // real → certified<F> : l'encadrement le plus serré (un ulp), affiné niveau par niveau ;
+        // au plafond, ce qui est prouvé (deux ulps autour d'un flottant égal au réel sans preuve).
+        template <class F>
+        struct encloser<real, F>
+        {
+            static std::pair<F, F> bounds(real const& x)
+            {
+                constexpr F inf = std::numeric_limits<F>::infinity();
+                std::pair<F, F> best{-inf, inf};
+                for (int level = 0; level < reals::levels; ++level)
+                {
+                    auto const b = x.node_->evaluate(level);
+                    if (b.radius.infinite)
+                        continue;
+                    auto const [low, high] = reals::bounds(b);
+                    best = {reals::round_toward<F>(low, false), reals::round_toward<F>(high, true)};
+                    if (best.second <= floating_point_arithmetic::successor(best.first))
+                        break;
+                }
+                return best;
+            }
+        };
+    }
+
+    namespace detail::reals
+    {
+        // Pour les tests : un encadrement rationnel [a, b] de x, b − a ≤ 2^−bits (ou au plafond).
+        struct inspector
+        {
+            static std::pair<rational, rational> enclosure(real const& x, int bits)
+            {
+                for (int level = 0; level < levels; ++level)
+                {
+                    auto const b = x.node_->evaluate(level);
+                    if (!b.radius.infinite && (b.radius.log2_ceiling() < -static_cast<std::int64_t>(bits) || level + 1 == levels))
+                    {
+                        auto const [low, high] = reals::bounds(b);
+                        return {to_rational(low), to_rational(high)};
+                    }
+                }
+                throw undecidable();
+            }
+        };
+    }
+
+    // certified et real : certifié (décision 59), le réel encadré au plus serré.
+#define WSL_REAL_CERTIFIED(op)                                                                                         \
+    template <class F>                                                                                                 \
+    certified<F> operator op(certified<F> const& x, real const& y)                                                     \
+    {                                                                                                                  \
+        return x op certified<F>(y);                                                                                   \
+    }                                                                                                                  \
+    template <class F>                                                                                                 \
+    certified<F> operator op(real const& x, certified<F> const& y)                                                     \
+    {                                                                                                                  \
+        return certified<F>(x) op y;                                                                                   \
+    }
+    WSL_REAL_CERTIFIED(+)
+    WSL_REAL_CERTIFIED(-)
+    WSL_REAL_CERTIFIED(*)
+    WSL_REAL_CERTIFIED(/)
+#undef WSL_REAL_CERTIFIED
 
     namespace detail::numbers
     {

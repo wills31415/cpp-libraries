@@ -44,7 +44,7 @@ namespace wsl::probability::detail
         double const a = negative ? -n : n, a_error = negative ? -n_error : n_error;
         int const e = sd::exponent_of(a) + doubled - sigma_exponent(sigma);
         if (e > 600)
-            return {negative ? -sd::infinity : sd::infinity, 0.0};
+            return {negative ? -sd::infinity_v : sd::infinity_v, 0.0};
         if (e < -600)
             return {0.0, 0.0};
         scaled q = normalized(a, a_error) / sigma;

@@ -64,7 +64,7 @@ namespace wsl::probability::detail
             return s;
         };
         double lo = b.lo, hi = b.hi, u = b.start;
-        constexpr double infinity = std::numeric_limits<double>::infinity();
+        constexpr double infinity_v = std::numeric_limits<double>::infinity();
         for (int iteration = 0; iteration < iterations; ++iteration)
         {
             step const s = newton({u, 0.0});
@@ -85,7 +85,7 @@ namespace wsl::probability::detail
             }
             bool const inside = s.finite && next > lo && next < hi && !(s.du.hi > b.max_step) && !(-b.max_step > s.du.hi);
             if (!inside)
-                next = lo > -infinity && hi < infinity ? midpoint(lo, hi) : outward(u, s.side);
+                next = lo > -infinity_v && hi < infinity_v ? midpoint(lo, hi) : outward(u, s.side);
             if (next == u)
                 return s.at;
             u = next;

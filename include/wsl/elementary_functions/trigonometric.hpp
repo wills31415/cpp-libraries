@@ -271,7 +271,7 @@ namespace wsl::elementary_functions
             return {hi, lo};
         }
 
-        constexpr bool is_infinite(double x) noexcept { return x == infinity || x == -infinity; }
+        constexpr bool is_infinite(double x) noexcept { return x == infinity_v || x == -infinity_v; }
     }
 
     // -----------------------------------------------------------------------

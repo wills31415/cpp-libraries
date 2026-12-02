@@ -91,7 +91,7 @@ namespace wsl::elementary_functions
     constexpr double cbrt(double x) noexcept
     {
         using namespace detail;
-        if (!(x == x) || x == 0 || x == infinity || x == -infinity)
+        if (!(x == x) || x == 0 || x == infinity_v || x == -infinity_v)
             return x;
         bool const negative = x < 0;
         int q = 0;
@@ -137,8 +137,8 @@ namespace wsl::elementary_functions
         using namespace detail;
         double ax = x < 0 ? -x : x;
         double ay = y < 0 ? -y : y;
-        if (ax == infinity || ay == infinity)
-            return infinity;                                            // même si l'autre est NaN
+        if (ax == infinity_v || ay == infinity_v)
+            return infinity_v;                                            // même si l'autre est NaN
         if (!(ax == ax) || !(ay == ay))
             return x + y;
         double a = ax > ay ? ax : ay;
@@ -236,7 +236,7 @@ namespace wsl::elementary_functions
     template <class T>
     constexpr T cbrt_correct(double x) noexcept
     {
-        if (!(x == x) || x == 0 || x == infinity || x == -infinity)
+        if (!(x == x) || x == 0 || x == infinity_v || x == -infinity_v)
             return static_cast<T>(x);
         bool const negative = x < 0;
         int q = 0;
@@ -254,8 +254,8 @@ namespace wsl::elementary_functions
     {
         double const ax = x < 0 ? -x : x;
         double const ay = y < 0 ? -y : y;
-        if (ax == infinity || ay == infinity)
-            return static_cast<T>(infinity);
+        if (ax == infinity_v || ay == infinity_v)
+            return static_cast<T>(infinity_v);
         if (!(ax == ax) || !(ay == ay))
             return static_cast<T>(x + y);
         double a = ax > ay ? ax : ay;
@@ -289,7 +289,7 @@ namespace wsl::elementary_functions
 
     constexpr double cbrt_exact(double x) noexcept
     {
-        if (!(x == x) || x == 0 || x == infinity || x == -infinity)
+        if (!(x == x) || x == 0 || x == infinity_v || x == -infinity_v)
             return x;
         bool const negative = x < 0;
         int q = 0;

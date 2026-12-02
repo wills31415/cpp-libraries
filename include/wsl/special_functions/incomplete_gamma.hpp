@@ -292,11 +292,11 @@ namespace wsl::special_functions
         {
             if (!(a == a) || !(x == x))
                 result = opaque(a + x);
-            else if (!(a > 0) || !(x >= 0) || (a == infinity && x == infinity))
+            else if (!(a > 0) || !(x >= 0) || (a == infinity_v && x == infinity_v))
                 result = quiet_nan;
-            else if (x == 0 || a == infinity)
+            else if (x == 0 || a == infinity_v)
                 result = upper ? 1.0 : 0.0;
-            else if (x == infinity)
+            else if (x == infinity_v)
                 result = upper ? 0.0 : 1.0;
             else
                 return false;
@@ -369,7 +369,7 @@ namespace wsl::special_functions
             auto const [v, v_upper] = incomplete_gamma(a, x);
             xd::scaled const value = v_upper == upper ? v : one_minus_scaled(v);
             if (value.hi == 0)
-                return {{-infinity, 0.0}, infinity};
+                return {{-infinity_v, 0.0}, infinity_v};
             return {xd::log(value), density.hi == 0 ? 0.0 : xd::rounded(xd::quotient(density, value))};
         }
 
@@ -414,7 +414,7 @@ namespace wsl::special_functions
                     return {0.0, 0.0};
             }
             double x = gamma_inverse_start(a, t, upper);
-            double low = 0, high = infinity;                                // encadrement de x
+            double low = 0, high = infinity_v;                                // encadrement de x
             for (int iteration = 0; iteration < 200; ++iteration)
             {
                 auto const [l, slope] = gamma_side(a, x, upper);
@@ -439,7 +439,7 @@ namespace wsl::special_functions
                 }
                 if (!(next > low && next < high))                           // bissection, en log
                 {
-                    if (low > 0 && high < infinity)
+                    if (low > 0 && high < infinity_v)
                         next = detail::exp((detail::log(low) + detail::log(high)) * 0.5);
                     else
                         next = x * (too_far ? 0x1.2c1599b2a5cb3p-6 : 0x1.b4c902e273a58p+5);   // e^∓4
@@ -450,10 +450,10 @@ namespace wsl::special_functions
                         return {0.0, 0.0};
                     next = 0x1p-1074;
                 }
-                if (!(next < infinity))
+                if (!(next < infinity_v))
                 {
                     if (low >= 0x1.fffffffffffffp+1023)
-                        return {infinity, 0.0};
+                        return {infinity_v, 0.0};
                     next = 0x1.fffffffffffffp+1023;
                 }
                 x = next;
@@ -471,12 +471,12 @@ namespace wsl::special_functions
         {
             if (!(a == a) || !(p == p))
                 result = opaque(a + p);
-            else if (!(a > 0) || a == infinity || !(p >= 0 && p <= 1))
+            else if (!(a > 0) || a == infinity_v || !(p >= 0 && p <= 1))
                 result = quiet_nan;
             else if (p == 0)
                 result = 0.0;
             else if (p == 1)
-                result = infinity;
+                result = infinity_v;
             else
                 return false;
             return true;
@@ -527,12 +527,12 @@ namespace wsl::special_functions
     {
         if (!(a == a) || !(q == q))
             return detail::opaque(a + q);
-        if (!(a > 0) || a == detail::infinity || !(q >= 0 && q <= 1))
+        if (!(a > 0) || a == detail::infinity_v || !(q >= 0 && q <= 1))
             return detail::quiet_nan;
         if (q == 1)
             return 0.0;
         if (q == 0)
-            return detail::infinity;
+            return detail::infinity_v;
         return q <= 0.5 ? detail::gamma_inverse(a, q, true) : detail::gamma_inverse(a, 1.0 - q, false);
     }
     }

@@ -20,11 +20,11 @@ wsl::rational f(wsl::rational const& q, wsl::integer const& n)
 #elif CASE == 4
     return n == 2.0 ? q : n;
 #elif CASE == 5
-    return (wsl::interval(1.0, 2.0) * 0.5).lower() > 0 ? q : n;
+    return (wsl::certified<double>(2) * 0.5).lower() > 0 ? q : n;
 #elif CASE == 6
     return static_cast<double>(wsl::real(q) + 0.5) > 0 ? q : n;
 #else
-    (void)(wsl::interval(1.0, 2.0) * wsl::interval(0.5) + 2);
+    (void)(wsl::certified<double>(2) * wsl::certified<double>(0.5) + 2);
     (void)(wsl::real(q) * wsl::real(0.5) + n);
     return q + 1 + n * 2 + wsl::rational(0.1) + n / 3;
 #endif

@@ -94,9 +94,10 @@ int main()
     }
     // Encadrements : largeur et contenu.
     real const two = 2, root2 = sqrt(two);
-    auto const E = root2.enclosure(300);
-    assert(E.upper() - E.lower() <= rational(1, integer(2).pow(300)) && E.lower() * E.lower() < 2 && 2 < E.upper() * E.upper());
-    assert(real(rational(1, 10)).enclosure(80).contains(rational(1, 10)));
+    auto const [lo, hi] = wsl::detail::reals::inspector::enclosure(root2, 300);
+    assert(hi - lo <= rational(1, integer(2).pow(300)) && lo * lo < 2 && 2 < hi * hi);
+    auto const [tl, th] = wsl::detail::reals::inspector::enclosure(real(rational(1, 10)), 80);
+    assert(tl <= rational(1, 10) && rational(1, 10) <= th);
     // Valeurs exactes qui ne sont pas des milieux : tranchées.
     assert(static_cast<double>(root2 / sqrt(real(8))) == 0.5 && static_cast<double>(real(rational(1, 3)) * 3) == 1);
     assert(static_cast<double>(root2 * root2 - 2) == 0);

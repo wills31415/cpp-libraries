@@ -19,6 +19,10 @@
           - 'tests/numbers/**'
           - 'docs/numbers/**'
           - 'examples/numbers/**'
+          - 'include/wsl/sets.hpp'
+          - 'include/wsl/sets/**'
+          - 'tests/sets/**'
+          - 'docs/sets/**'
 "floating_point_arithmetic":
   - changed-files:
       - any-glob-to-any-file:

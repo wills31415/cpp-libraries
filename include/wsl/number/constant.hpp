@@ -32,15 +32,15 @@ namespace wsl
     class integer;
     class rational;
     class real;
-    template <class T>
-    class interval;
+    template <class F>
+    class certified;
 
     namespace detail::numbers
     {
         template <class T>
-        inline constexpr bool is_interval = false;
-        template <class T>
-        inline constexpr bool is_interval<interval<T>> = true;
+        inline constexpr bool is_certified = false;
+        template <class F>
+        inline constexpr bool is_certified<certified<F>> = true;
         template <class T>
         inline constexpr bool is_real = std::same_as<std::remove_cvref_t<T>, real>;
 
@@ -102,7 +102,7 @@ namespace wsl
         // Les types vers lesquels une constante se convertit implicitement (elle y est évaluée).
         template <class T>
         concept conversion_target = std::floating_point<T> || machine_integer_type<T> || std::same_as<T, integer>
-                                 || std::same_as<T, rational> || std::same_as<T, real> || is_interval<T>;
+                                 || std::same_as<T, rational> || std::same_as<T, real> || is_certified<T>;
 
         template <class T, class C>
         constexpr T evaluate(C const& c);
@@ -245,7 +245,7 @@ namespace wsl
         };
 
         // La valeur d'une constante nommée dans un type exact ou rigoureux : spécialisée par les
-        // types qui savent la représenter (real, interval, à venir) ; rational la refuse.
+        // types qui savent la représenter (real, certified) ; rational la refuse.
         template <class Tag, class T>
         struct named_value
         {

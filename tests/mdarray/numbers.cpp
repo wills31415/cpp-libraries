@@ -1,5 +1,5 @@
 // mdarray sur les nombres de la bibliothèque (design/interfaces.md, décisions 59 et 71 ; #110) :
-// rationnels (contractions et sommes exactes), intervalles (encadrements certifiés, fonctions),
+// rationnels (contractions et sommes exactes), encadrements certifiés (certified, fonctions),
 // réels calculables (une composition entière lue d'un seul arrondi), entiers sans borne.
 #include <wsl/elementary_functions.hpp>
 #include <wsl/mdarray.hpp>
@@ -11,7 +11,7 @@
 
 using Q = wsl::rational;
 using R = wsl::real;
-using I = wsl::interval<double>;
+using I = wsl::certified<double>;
 namespace ef = wsl::elementary_functions;
 
 int main()
@@ -38,12 +38,13 @@ int main()
     assert(sum(n) == wsl::integer(2).pow(100) - 1 + wsl::integer(3).pow(50));
     // Intervalles : encadrements, fonctions élément par élément.
     wsl::mdarray<I, wsl::dims<1>> u(2);
-    u[0] = I(1, 2);
-    u[1] = I(-1, 1);
+    u[0] = 2;
+    u[1] = I(Q(1, 3));
     wsl::mdarray<I, wsl::dims<1>> v = u * u + u;
-    assert(v[0].identical(I(2, 6)) && v[1].identical(I(-2, 2)) && sum(u).identical(I(0, 3)));
+    auto holds = [](I const& x, Q const& q) { return Q(x.lower()) <= q && q <= Q(x.upper()); };
+    assert(double(v[0]) == 6 && holds(v[1], Q(4, 9)) && holds(sum(u), Q(7, 3)));
     wsl::mdarray<I, wsl::dims<1>> w = exp(u);
-    assert(w[0].contains(std::exp(1.0)) && w[0].contains(ef::exp(2.0, wsl::exact)) && w[1].contains(1.0));
+    assert(w[0].lower() < ef::exp(2.0, wsl::exact) && ef::exp(2.0, wsl::exact) < w[0].upper());
     // Réels : chaque élément est une expression entière, lue d'un seul arrondi.
     wsl::mdarray<R, wsl::dims<1>> r(3);
     r[0] = 1;

@@ -34,11 +34,11 @@ A[i, i] = 1;
   superaccumulateur) ; produit scalaire : de 20 à 45 fois, 8 fois au-delà ; à réduire (#71).
 
 - **Éléments** (décisions 59 et 71 ; #110) : tout nombre de la bibliothèque, pas seulement `double`.
-  `mdarray<wsl::rational>` : contractions et sommes exactes ; `mdarray<wsl::interval<double>>` :
+  `mdarray<wsl::rational>` : contractions et sommes exactes ; `mdarray<wsl::certified<double>>` :
   encadrements certifiés, fonctions élémentaires comprises ; `mdarray<wsl::real>` : chaque élément
   est une expression entière, lue d'un seul arrondi (`static_cast<double>(s[0])`) ;
   `mdarray<wsl::integer>`. Les opérations disponibles suivent l'ensemble de l'élément (une somme
-  demande un anneau). Un intervalle initialisé par défaut est le point [0, 0].
+  demande un anneau). Un `certified` initialisé par défaut est le point 0.
 
 Feuille de route (vues, algèbre linéaire, tenseurs) : [design/mdarray.md](../../design/mdarray.md)
 et [design/algebra.md](../../design/algebra.md). Exemple :

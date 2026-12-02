@@ -291,11 +291,11 @@ namespace wsl::special_functions
         {
             if (!(a == a) || !(b == b) || !(x == x))
                 result = opaque(a + b + x);
-            else if (!(a > 0) || !(b > 0) || !(x >= 0 && x <= 1) || (a == infinity && b == infinity))
+            else if (!(a > 0) || !(b > 0) || !(x >= 0 && x <= 1) || (a == infinity_v && b == infinity_v))
                 result = quiet_nan;
-            else if (x == 0 || a == infinity)
+            else if (x == 0 || a == infinity_v)
                 result = complement ? 1.0 : 0.0;
-            else if (x == 1 || b == infinity)
+            else if (x == 1 || b == infinity_v)
                 result = complement ? 0.0 : 1.0;
             else
                 return false;
@@ -380,7 +380,7 @@ namespace wsl::special_functions
             auto const [v, complement] = incomplete_beta(a, b, u);
             xd::scaled const value = complement == upper ? v : one_minus_scaled(v);
             if (value.hi == 0)
-                return {{-infinity, 0.0}, infinity};
+                return {{-infinity_v, 0.0}, infinity_v};
             return {xd::log(value), density.hi == 0 ? 0.0 : xd::rounded(xd::quotient(density, value))};
         }
 
@@ -480,8 +480,8 @@ namespace wsl::special_functions
             return detail::opaque(a + b);
         if (!(a > 0) || !(b > 0))
             return detail::quiet_nan;
-        if (a == detail::infinity || b == detail::infinity)
-            return -detail::infinity;
+        if (a == detail::infinity_v || b == detail::infinity_v)
+            return -detail::infinity_v;
         if (a == 1 || b == 1)                                               // B(1, b) = 1/b
             return -detail::log(a == 1 ? b : a);
         auto const [hi, lo] = detail::extended::log_beta(a, b);
@@ -497,13 +497,13 @@ namespace wsl::special_functions
             return detail::opaque(a + b);
         if (!(a > 0) || !(b > 0))
             return detail::quiet_nan;
-        if (a == detail::infinity || b == detail::infinity)
+        if (a == detail::infinity_v || b == detail::infinity_v)
             return 0.0;
         if (a == 1 || b == 1)
             return 1.0 / (a == 1 ? b : a);
         auto const [hi, lo] = detail::extended::log_beta(a, b);
         if (hi > 1400)
-            return detail::infinity;
+            return detail::infinity_v;
         if (hi < -1500)
             return 0.0;
         return detail::extended::rounded(detail::extended::exp_scaled(hi, lo));
@@ -543,7 +543,7 @@ namespace wsl::special_functions
     {
         if (!(a == a) || !(b == b) || !(p == p))
             return detail::opaque(a + b + p);
-        if (!(a > 0) || !(b > 0) || a == detail::infinity || b == detail::infinity || !(p >= 0 && p <= 1))
+        if (!(a > 0) || !(b > 0) || a == detail::infinity_v || b == detail::infinity_v || !(p >= 0 && p <= 1))
             return detail::quiet_nan;
         if (p == 0 || p == 1)
             return p;
@@ -557,7 +557,7 @@ namespace wsl::special_functions
     {
         if (!(a == a) || !(b == b) || !(q == q))
             return detail::opaque(a + b + q);
-        if (!(a > 0) || !(b > 0) || a == detail::infinity || b == detail::infinity || !(q >= 0 && q <= 1))
+        if (!(a > 0) || !(b > 0) || a == detail::infinity_v || b == detail::infinity_v || !(q >= 0 && q <= 1))
             return detail::quiet_nan;
         if (q == 0 || q == 1)
             return 1.0 - q;

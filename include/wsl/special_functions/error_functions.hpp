@@ -292,7 +292,7 @@ namespace wsl::special_functions
         if (ay > 1.0)
             return quiet_nan;
         if (ay == 1.0)
-            return y < 0 ? -infinity : infinity;
+            return y < 0 ? -infinity_v : infinity_v;
         if (y == 0)
             return y;                                                           // garde le signe de −0
         double x = 0;
@@ -323,9 +323,9 @@ namespace wsl::special_functions
         if (z < 0 || z > 2)
             return quiet_nan;
         if (z == 0)
-            return infinity;
+            return infinity_v;
         if (z == 2)
-            return -infinity;
+            return -infinity_v;
         if (z <= 0.5)
             return erfcinv_refine(z, erfinv_initial(1.0 - z, z));
         if (z < 1.5)

@@ -8,7 +8,8 @@ domaine (choix, algorithmes, mesures) est dans [`design/`](../design).
 
 | Domaine | Alias conseillé | En-tête | Cible CMake | Contenu |
 |---|---|---|---|---|
-| [`wsl::integer`, `wsl::rational`](numbers/README.md) | — | `<wsl/numbers>`, `<wsl/number>` | `wsl::numbers`, `wsl::integer`, `wsl::rational`, `wsl::number` | les nombres exacts, le concept `wsl::number` |
+| [`wsl::integer`, `wsl::rational`, `wsl::real`, `wsl::certified`](numbers/README.md) | — | `<wsl/numbers>`, `<wsl/number>` | `wsl::numbers`, `wsl::integer`, `wsl::rational`, `wsl::real`, `wsl::certified`, `wsl::number` | les nombres exacts, réels et certifiés, le concept `wsl::number` |
+| [`wsl::sets`](sets/README.md) | `sets` | `<wsl/sets>` | `wsl::sets` | intervalles (supports, domaines) |
 | [`wsl::floating_point_arithmetic`](floating_point_arithmetic/README.md) | `fpa` | `<wsl/floating_point_arithmetic>` | `wsl::floating_point_arithmetic` | théorie des flottants : représentation, transformations exactes, arrondis dirigés, sommes |
 | [`wsl::elementary_functions`](elementary_functions/README.md) | `ef` | `<wsl/elementary_functions>` | `wsl::elementary_functions` | `exp`, `log`, `pow`, `sin`, `sqrt`… reproductibles |
 | [`wsl::special_functions`](special_functions/README.md) | `sf` | `<wsl/special_functions>` | `wsl::special_functions` | gamma, erreur, bêta et gamma incomplètes, Bessel |
@@ -37,7 +38,7 @@ Une seule étiquette, la même dans toutes les bibliothèques (`<wsl/modes>`, d�
 de [design/interfaces.md](../design/interfaces.md)). Sans étiquette : la voie la plus rapide,
 d'erreur bornée et documentée ; `wsl::exact` exige l'arrondi correct de l'opération prise
 isolément (tirage exact, pour un tirage). À terme, la garantie d'une composition entière sera
-portée par le type des nombres (`interval`, `real`, `rational` : décision 58, ticket #102).
+portée par le type des nombres (`certified`, `real`, `rational` : décisions 58 et 76, ticket #102).
 
 ```cpp
 double y = ef::exp(x);                             // approché (erreur < 0,51 ulp)
