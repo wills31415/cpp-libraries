@@ -49,6 +49,15 @@ double u = N(g, wsl::exact);                       // tirage exact d'une loi
 - **Reproductibilité** (décision 51), sans étiquette : à build égal, mêmes bits ; d'une
   plateforme à l'autre, même résultat à la borne d'erreur près (le compilateur peut fusionner
   des produits en fma) ; en `wsl::exact`, mêmes bits partout, tirages compris.
+- **Critère de reproductibilité** (décision 77) : un résultat ne dépend que des valeurs passées,
+  des graines, et de **l'ordre des appels qui consomment du hasard ou créent des identités**
+  (tirage sur un générateur, création d'une variable, `X()`). Ordre déterministe : résultat
+  reproductible (au sens ci-dessus). Ce qui rend cet ordre non déterministe sort de la garantie,
+  le résultat restant juste en loi : créer des variables dans plusieurs fils en même temps,
+  partager un générateur entre fils, `X()` avec la graine globale dans un programme à plusieurs
+  fils, un ordre qui dépend de l'ordonnanceur ou de l'itération d'un conteneur non ordonné. Lire
+  en parallèle reste reproductible (`Z(proba::outcome(g[i]))`, un générateur par fil) : créer les
+  variables avant de lancer les fils.
 - `wsl::exact`, qu'une fonction ne sait pas honorer, est **refusé à la compilation**, par une
   contrainte détectable (`N(g, wsl::exact)` pour une loi sans tirage exact ;
   `requires { sf::erf(x, wsl::exact); }` est faux).
